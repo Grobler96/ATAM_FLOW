@@ -1,4 +1,4 @@
--- 28 Nov 2026: a delivery choice when raising a DTF order (NOT APPLIED yet).
+-- 28 Nov 2026: a delivery choice when raising a DTF order (APPLIED to the live project 29 Nov 2026 as "flow_dtf_delivery"; the n8n Pre-production actions workflow was published the same day).
 -- Daniel's suggestion: when raising a DTF order we need to be able to ask Super Print for next day delivery (before 12) when we need the prints quickly.
 --   1. flow.dtf_batches.delivery: 'standard' (default) or 'next_day_pre12'.
 --   2. flow.dtf_build_order / public.flow_dtf_build_order take a fifth argument p_delivery (default null = standard). The old four-argument versions are removed so the

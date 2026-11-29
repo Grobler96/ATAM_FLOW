@@ -79,7 +79,7 @@ Daniel asked for a section within **In house** just for ordering and managing th
 
 ## DTF order delivery and approving from the DTF page (28 Nov 2026)
 
-Daniel's suggestion. Migration `20261128000093_flow_dtf_delivery.sql` (pending until applied):
+Daniel's suggestion. Migration `20261128000093_flow_dtf_delivery.sql` (applied 29 Nov 2026; the n8n workflow change is published):
 - `flow.dtf_batches.delivery` is `standard` (default) or `next_day_pre12`.
 - `flow.dtf_build_order` and `public.flow_dtf_build_order` take a fifth argument `p_delivery`; the four-argument versions are dropped. For next day the email gets one bold line, "Please can we have this Tomorrow on Pre 12 next day delivery.", straight under the opening paragraph (plain text copy too). Anything other than standard or next day is refused.
 - `public.ui_dtf_batches` also returns `comm_id` and `delivery`.
