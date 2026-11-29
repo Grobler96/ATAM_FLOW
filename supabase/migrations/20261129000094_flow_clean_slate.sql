@@ -1,4 +1,4 @@
--- 29 Nov 2026: a clean slate for orders (NOT APPLIED yet).
+-- 29 Nov 2026: a clean slate for orders (APPLIED to the live project 29 Nov 2026 as "flow_clean_slate"; the run was done the same day, batch 0cd9ed7c-1892-48e4-9866-42d49267bd60).
 -- Daniel asked to clear all current order data from Flow and start pulling in new orders only. Decided with Oliver: a true clean slate (live orders too),
 -- starting from 30 Nov 2026, and nothing is lost: everything removed is first copied into a private archive schema (flow_archive), tagged with the run.
 -- Why not just hide: the order sync switches an order back on whenever it sees it again, and 11 of the screens' lists do not look at "active" at all.

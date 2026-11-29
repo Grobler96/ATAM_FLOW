@@ -2,9 +2,13 @@
 
 Daniel asked to clear all current order data from Flow and only pull in new orders. Decided with Oliver: a true clean slate (live orders included), starting from **30 Nov 2026**. Nothing is lost: every removed row is copied into a private archive first.
 
-Migration `20261129000094_flow_clean_slate.sql` (pending until applied) adds the tooling. **Applying it changes nothing visible by itself**: the sync has no start date until one is set, and nothing is removed until the clean slate is run.
+Migration `20261129000094_flow_clean_slate.sql` added the tooling (applied 29 Nov 2026).
 
-## Order of events (each step waits for Oliver's go)
+**Done 29 Nov 2026:** start date set to 00:00 on 30 Nov 2026, dry run checked, then the real run (batch `0cd9ed7c-1892-48e4-9866-42d49267bd60`): 395 orders, 1,643 lines, 2,066 allocations, 1,075 artwork files, 611 DTF prints, 1,148 exceptions, 3,876 notifications and the Drive file list were archived and removed. Afterwards: 0 orders, 570 purchase orders and all stock kept, the append-only guards back on.
+
+The steps below are how it was done, and how to do it again.
+
+## Order of events (each step waited for Oliver's go)
 1. Apply the migration.
 2. Set the start date: `select flow.set_intake_start('2026-11-30 00:00+00', 'oliver');` (the order sync then only pulls orders ordered on or after it).
 3. Dry run (changes nothing, reports what it would do in the error text): `select flow.clean_slate('2026-11-30 00:00+00', 'oliver', 'CLEAN SLATE');`
