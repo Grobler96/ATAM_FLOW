@@ -1,4 +1,4 @@
--- 1 Dec 2026: artwork facts from the files, and one file format per area (NOT APPLIED yet).
+-- 1 Dec 2026: artwork facts from the files, and one file format per area (APPLIED to the live project 1 Dec 2026 as "flow_artwork_facts"; the n8n workflow "ATAM_FLOW · Artwork facts" was published the same day).
 -- Daniel (30 Nov): for each order's artwork, Flow should know the image size, stitch count and colours, always use the DST file for embroidery, and for print files use the
 -- PDF first and the PNG only if there is no PDF.
 --   1. flow.artwork_files gains colour_changes, px_width, px_height and facts_status / facts_error / facts_at. stitch_count, width_mm and height_mm already existed but were empty.
