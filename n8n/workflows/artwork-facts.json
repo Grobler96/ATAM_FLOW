@@ -1,0 +1,209 @@
+{
+  "name": "ATAM_FLOW · Artwork facts",
+  "nodes": [
+    {
+      "id": "64806922-f5af-4b19-bdff-2f9bf23a3f6d",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "13798d39-90fc-41f2-88c9-011a4ebf18ef",
+      "name": "What needs reading",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aobosyvlhgkxhjxkfzlz.supabase.co/rest/v1/rpc/flow_artwork_facts_todo",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"p_limit\": 25}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "kMkjVWlBKm1G4EyA",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "id": "a2f816e4-f3bd-4a0b-838f-5895003a5247",
+      "name": "Fetch the start of the file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://aobosyvlhgkxhjxkfzlz.supabase.co/storage/v1/object/authenticated/artwork/{{ $json.storage_path.split(\"/\").map(encodeURIComponent).join(\"/\") }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Range",
+              "value": "bytes=0-16383"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "kMkjVWlBKm1G4EyA",
+          "name": "Supabase account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5601112b-b5de-424f-ba50-bd0297098420",
+      "name": "Read the facts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Embedded from packages/engine/artwork-facts.js (tested there). Reads the facts held in the first bytes of a DST or PNG file.\nconst DST_HEADER = 512;\n\nfunction toText(bytes, from, to) {\n  let s = '';\n  for (let i = from; i < Math.min(to, bytes.length); i++) s += String.fromCharCode(bytes[i]);\n  return s;\n}\n\nfunction dstFacts(bytes) {\n  if (bytes.length < DST_HEADER) return { ok: false, error: 'The file is too short to be a DST embroidery file.' };\n  const head = toText(bytes, 0, DST_HEADER);\n  const field = (key) => { const m = head.match(new RegExp(key + ':\\\\s*(-?\\\\d+)')); return m ? parseInt(m[1], 10) : null; };\n  const st = field('ST'), co = field('CO'), px = field('\\\\+X'), nx = field('-X'), py = field('\\\\+Y'), ny = field('-Y');\n  if (st === null || st <= 0) return { ok: false, error: 'The DST header has no stitch count.' };\n  const out = { ok: true, format: 'dst', stitch_count: st, colour_changes: co !== null && co >= 0 ? co : null, width_mm: null, height_mm: null, px_width: null, px_height: null };\n  if (px !== null && nx !== null && py !== null && ny !== null) {\n    const w = Math.abs(px) + Math.abs(nx), h = Math.abs(py) + Math.abs(ny);   // tenths of a millimetre\n    if (w > 0 && h > 0) { out.width_mm = Math.round(w) / 10; out.height_mm = Math.round(h) / 10; }\n  }\n  return out;\n}\n\nfunction u32(bytes, at) { return ((bytes[at] * 16777216) + (bytes[at + 1] << 16) + (bytes[at + 2] << 8) + bytes[at + 3]) >>> 0; }\n\nfunction pngFacts(bytes) {\n  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];\n  if (bytes.length < 33 || sig.some((b, i) => bytes[i] !== b) || toText(bytes, 12, 16) !== 'IHDR') return { ok: false, error: 'The file is not a readable PNG picture.' };\n  const w = u32(bytes, 16), h = u32(bytes, 20);\n  if (!(w > 0 && h > 0)) return { ok: false, error: 'The PNG says it has no size.' };\n  const out = { ok: true, format: 'png', stitch_count: null, colour_changes: null, width_mm: null, height_mm: null, px_width: w, px_height: h };\n  // chunks follow the header; the print resolution (pHYs) comes before the picture data, so the first few kilobytes are enough\n  let at = 8;\n  while (at + 12 <= bytes.length) {\n    const len = u32(bytes, at), type = toText(bytes, at + 4, at + 8);\n    if (type === 'pHYs' && len === 9 && at + 8 + 9 <= bytes.length) {\n      const ppuX = u32(bytes, at + 8), ppuY = u32(bytes, at + 12), unit = bytes[at + 16];\n      if (unit === 1 && ppuX > 0 && ppuY > 0) {   // pixels per metre\n        out.width_mm = Math.round((w / ppuX) * 10000) / 10;\n        out.height_mm = Math.round((h / ppuY) * 10000) / 10;\n      }\n      break;\n    }\n    if (type === 'IDAT' || type === 'IEND') break;\n    at += 12 + len;\n  }\n  return out;\n}\n\n// factsFor('dst' | 'png', bytes) -> facts, or { ok: false, error }\nfunction factsFor(format, bytes) {\n  const f = String(format || '').toLowerCase();\n  if (!bytes || !bytes.length) return { ok: false, error: 'The file is empty.' };\n  if (f === 'dst') return dstFacts(bytes);\n  if (f === 'png') return pngFacts(bytes);\n  return { ok: false, error: 'Flow does not read ' + (f ? f.toUpperCase() : 'this kind of') + ' files yet.' };\n}\n\nconst todo = $('What needs reading').all();\nconst got = $input.all();\nconst out = [];\nfor (let i = 0; i < got.length; i++) {\n  const src = todo[i] && todo[i].json;\n  // a file that could not be fetched is left alone, so the next run tries it again (it is never marked unreadable for a network problem)\n  if (!src || !src.id || !got[i].binary || !got[i].binary.data) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  out.push({ json: { id: src.id, facts: factsFor(src.file_format, buf) } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "a740ad3b-f737-4185-9c2c-b5f4cc5a37a6",
+      "name": "Save what was read",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aobosyvlhgkxhjxkfzlz.supabase.co/rest/v1/rpc/flow_artwork_facts_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_id: $json.id, p_facts: $json.facts, p_actor: \"n8n artwork facts\" }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "kMkjVWlBKm1G4EyA",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "id": "a9fbb728-667c-4e3b-8d22-9ba465f0d3cc",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "What needs reading",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What needs reading": {
+      "main": [
+        [
+          {
+            "node": "Fetch the start of the file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch the start of the file": {
+      "main": [
+        [
+          {
+            "node": "Read the facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the facts": {
+      "main": [
+        [
+          {
+            "node": "Save what was read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "What needs reading",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
