@@ -11,14 +11,14 @@ const SIZE_ORDER = ['xxs', 'xs', 'extra small', 's', 'small', 'm', 'medium', 'l'
 const sizeRank = (s: string | null): number => { const i = SIZE_ORDER.indexOf((s ?? '').trim().toLowerCase()); return i === -1 ? 999 : i; };
 const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
-export interface WsDesign { area: string; process: string; format: string; version: number; size: string | null; position: string | null; stitches: number | null; approval: string; picture: string; stored: boolean }
+export interface WsDesign { area: string; process: string; format: string; version: number; size: string | null; position: string | null; stitches: number | null; colourChanges: number | null; approval: string; picture: string; stored: boolean }
 export interface WsGarment { key: string; product: string; colour: string; sizes: { size: string; qty: number }[]; total: number; designs: WsDesign[] }
 export interface Worksheet { ref: string; customer: string; po: string | null; due: string | null; method: string | null; address: string[]; collection: boolean; garments: WsGarment[]; orderDesigns: WsDesign[]; units: number; gaps: string[] }
 
 const cm = (mm: number): string => `${(mm / 10).toFixed(2).replace(/\.?0+$/, '')}`;
 const designOf = (f: ArtworkFileRow): WsDesign => ({
   area: f.area, process: (f.process ?? '').trim() || '—', format: f.file_format ? f.file_format.toUpperCase() : '—', version: f.version,
-  size: f.width_mm && f.height_mm ? `${cm(f.width_mm)} x ${cm(f.height_mm)} cm` : null, position: f.placement?.trim() || null, stitches: f.stitch_count && f.stitch_count > 0 ? f.stitch_count : null,
+  size: f.width_mm && f.height_mm ? `${cm(f.width_mm)} x ${cm(f.height_mm)} cm` : f.px_width && f.px_height ? `${f.px_width} x ${f.px_height} px (print size not recorded)` : null, position: f.placement?.trim() || null, stitches: f.stitch_count && f.stitch_count > 0 ? f.stitch_count : null, colourChanges: typeof f.colour_changes === 'number' && f.colour_changes >= 0 ? f.colour_changes : null,
   approval: f.approval_status === 'approved' ? 'Approved' : f.approval_status === 'rejected' ? 'Rejected' : f.approval_status === 'pending' ? 'Waiting for the customer' : 'Not known', picture: safeUrl(f.thumbnail_url), stored: f.storage_status === 'stored' || f.storage_status === 'manual' });
 
 export function buildWorksheet(order: Pick<OrderRow, 'order_ref' | 'customer_name' | 'due_date'>, dispatch: QueueRow | null, lines: OrderLineRow[], files: ArtworkFileRow[]): Worksheet {
@@ -54,7 +54,7 @@ const CSS = `*{box-sizing:border-box}body{font:12px/1.35 Arial,Helvetica,sans-se
 @media print{.pg{padding:8mm}}`;
 
 const designRows = (ds: WsDesign[]): string => ds.length === 0 ? '<tr><td colspan="7" class="none">No design held in Flow for this item.</td></tr>' : ds.map((d) => `<tr><td class="pic">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none">no picture</span>'}</td><td><b>${esc(d.area)}</b><br><span class="dim">${esc(d.process)}</span></td>
-<td>${d.size ? esc(d.size) : '<span class="none">not recorded</span>'}</td><td>${d.position ? esc(d.position) : '<span class="none">not recorded</span>'}</td><td>${d.stitches !== null ? d.stitches.toLocaleString('en-GB') : d.process.toLowerCase() === 'embroidery' ? '<span class="none">not recorded</span>' : '—'}</td>
+<td>${d.size ? esc(d.size) : '<span class="none">not recorded</span>'}</td><td>${d.position ? esc(d.position) : '<span class="none">not recorded</span>'}</td><td>${d.stitches !== null ? d.stitches.toLocaleString('en-GB') + (d.colourChanges !== null ? `<br><span class="dim">${d.colourChanges} colour change${d.colourChanges === 1 ? '' : 's'}</span>` : '') : d.process.toLowerCase() === 'embroidery' ? '<span class="none">not recorded</span>' : '—'}</td>
 <td>${esc(d.format)} v${d.version}${d.stored ? '' : '<br><span class="none">file not stored</span>'}</td><td>${esc(d.approval)}</td></tr>`).join('');
 const DHEAD = '<thead><tr><th>Picture</th><th>Placement</th><th>Size</th><th>Position</th><th>Stitches</th><th>File</th><th>Customer approval</th></tr></thead>';
 

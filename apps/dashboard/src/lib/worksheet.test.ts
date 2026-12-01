@@ -20,6 +20,12 @@ describe('buildWorksheet', () => {
     expect(w.garments[0].designs.map((d) => d.area)).toEqual(['Back', 'Left chest']); expect(w.orderDesigns.map((d) => d.area)).toEqual(['Whole order']);
     const e = w.garments[0].designs[1]; expect(e.size).toBe('5.05 x 1.14 cm'); expect(e.stitches).toBe(1258); expect(e.format).toBe('DST');
   });
+  it('shows colour changes with the stitches, and pixel size when the print size is not known', () => {
+    const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst', stitch_count: 5231, colour_changes: 3, width_mm: 79.5, height_mm: 47.8 }), art({ area: 'Back', px_width: 800, px_height: 600 })]);
+    const d = w.garments[0].designs; const emb = d.find((x) => x.area === 'Left chest')!, prt = d.find((x) => x.area === 'Back')!;
+    expect(emb.colourChanges).toBe(3); expect(prt.colourChanges).toBeNull(); expect(prt.size).toBe('800 x 600 px (print size not recorded)');
+    const html = worksheetHtml(w); expect(html).toContain('5,231'); expect(html).toContain('3 colour changes'); expect(html).not.toContain('0 colour change');
+  });
   it('says what is missing instead of guessing it', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery' }), art({ area: 'Back' })]);
     const t = w.gaps.join(' | '); expect(t).toMatch(/2 of 2 designs have no size/); expect(t).toMatch(/no position/); expect(t).toMatch(/no stitch count/); expect(t).toMatch(/no picture/); expect(t).toMatch(/Garment pictures/);
