@@ -29,11 +29,11 @@ insert into r select 'plan1', flow.drive_plan('[
  {"id":"d-nolines","name":"order-900001-9999999999-Front-Left_Chest-EMB.dst","md5":"m3","size":"5000"},
  {"id":"d-noorder","name":"order-999999-1-Front-Left_Chest-EMB.dst","md5":"m4","size":"5000"},
  {"id":"d-other","name":"notes.txt","md5":"m5","size":"10"}]'::jsonb);
-select pg_temp.assert((select (j->>'ok')::bool and jsonb_array_length(j->'to_import') = 2 and (j->>'waiting')::int = 2 and (j->>'ignored')::int = 2 from r where k = 'plan1'), 'plan: 2 to fetch, 2 waiting, 2 ignored: ' || (select j::text from r where k = 'plan1'));
+select pg_temp.assert((select (j->>'ok')::bool and jsonb_array_length(j->'to_import') = 3 and (j->>'waiting')::int = 2 and (j->>'ignored')::int = 1 from r where k = 'plan1'), 'plan: the worksheet and 2 designs to fetch, 2 waiting, 1 ignored: ' || (select j::text from r where k = 'plan1'));
 select pg_temp.assert((select status from flow.drive_files where drive_file_id = 'd-nolines') = 'waiting' and (select reason from flow.drive_files where drive_file_id = 'd-nolines') like '%line%', 'missing line waits');
 select pg_temp.assert((select reason from flow.drive_files where drive_file_id = 'd-noorder') like '%not in Flow%', 'missing order waits');
 select pg_temp.assert((select count(*) from public.ui_drive_files) = 3, 'the list shows 2 waiting + 1 unrecognised, not the worksheet');
-select pg_temp.assert((select j->'to_import'->0->>'storage_path' from r where k = 'plan1') = 'drive/900001/3730138646/d-lc-order-900001-3730138646-Front-Left_Chest-EMB.dst', 'storage path is safe and unique');
+select pg_temp.assert((select x->>'storage_path' from r, jsonb_array_elements(j->'to_import') x where k = 'plan1' and x->>'drive_file_id' = 'd-lc') = 'drive/900001/3730138646/d-lc-order-900001-3730138646-Front-Left_Chest-EMB.dst', 'storage path is safe and unique');
 
 -- ---- import: a new version on the existing row, unapproved, details kept ----
 insert into r select 'imp1', flow.drive_import('d-lc', 'drive/900001/3730138646/d-lc-x.dst');

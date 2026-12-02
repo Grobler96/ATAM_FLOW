@@ -9,6 +9,8 @@ import { APPROVAL_LABEL, APPROVAL_TONE, artworkReplace, packBuild, packMarkSent,
 import { href } from '../router';
 import type { ActionResult } from '../types';
 import type { JobPackRow, ProducerRow } from '../data/types';
+import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
+import { SheetFacts } from './SheetFacts';
 
 const PROCESSES: [string, string][] = [['embroidery', 'Embroidery'], ['dtf', 'DTF'], ['dtg', 'DTG'], ['uv', 'UV'], ['screen', 'Screen print'], ['transfer', 'Heat transfer'], ['other', 'Other']];
 type Dlg = null | { kind: 'upload'; file?: ArtworkFileRow } | { kind: 'approval'; file: ArtworkFileRow } | { kind: 'view'; path: string; name: string; title: string } | { kind: 'proof' } | { kind: 'pack' } | { kind: 'packsent'; pack: JobPackRow }
@@ -20,11 +22,12 @@ const Err = ({ m }: { m: string | null }) => (m ? <div className="callout" role=
 export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose: () => void }) {
   const ref = '#' + orderRef; const { role, senior } = useCtx(); const toast = useToast();
   const files = useView<ArtworkFileRow>('ui_artwork_files'), proofs = useView<ProofRow>('ui_artwork_proofs'); const orders = useView<{ id: string; order_ref: string; customer_name: string | null; due_date: string | null }>('ui_orders');
-  const packs = useView<JobPackRow>('ui_job_packs'); const [dlg, setDlg] = useState<Dlg>(null); const [open, setOpen] = useState<Record<string, boolean>>({}); const [dlErr, setDlErr] = useState<string | null>(null);
+  const packs = useView<JobPackRow>('ui_job_packs'), sheetDesigns = useView<WorksheetDesignRow>('ui_worksheet_designs'); const [dlg, setDlg] = useState<Dlg>(null); const [open, setOpen] = useState<Record<string, boolean>>({}); const [dlErr, setDlErr] = useState<string | null>(null);
   const canWrite = role === 'admin' || role === 'manager' || role === 'production';
   const all = useMemo(() => files.rows.filter((f) => f.order_ref === ref), [files.rows, ref]);
   const current = useMemo(() => all.filter((f) => f.is_current).sort((a, b) => a.area.localeCompare(b.area)), [all]);
   const order = orders.rows.find((o) => o.order_ref === ref); const orderId = order?.id ?? all[0]?.order_id ?? '';
+  const mySheet = useMemo(() => sheetDesigns.rows.filter((w) => w.order_ref === ref), [sheetDesigns.rows, ref]);
   const myPacks = useMemo(() => packs.rows.filter((k) => k.order_ref === ref).sort((a, b) => b.built_at.localeCompare(a.built_at)), [packs.rows, ref]);
   const myProofs = useMemo(() => proofs.rows.filter((p) => p.order_ref === ref).sort((a, b) => b.created_at.localeCompare(a.created_at)), [proofs.rows, ref]);
   const refresh = async () => { await Promise.all([files.refresh(), proofs.refresh(), packs.refresh()]); };
@@ -50,6 +53,7 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
                 {!f.storage_path && f.source === 'deconetwork' && <div className="callout soft" role="note">DecoNetwork has this design{f.stitch_count ? ` (${f.stitch_count.toLocaleString('en-GB')} stitches)` : ''}, but ATAM_FLOW cannot fetch the real file yet. {canWrite ? 'Use Upload a new version to add the file by hand, then approve it.' : 'A manager needs to upload the file by hand.'}</div>}
                 {f.thumbnail_url && <a href={f.thumbnail_url} target="_blank" rel="noreferrer" title="Preview from DecoNetwork (not the production file). Opens full size."><img src={f.thumbnail_url} alt={`${f.area} preview from DecoNetwork`} loading="lazy" style={{ maxHeight: 120, maxWidth: '100%', borderRadius: 6, border: '1px solid var(--border)', background: '#fff' }} /></a>}
                 <div className="dim">{[f.stitch_count ? `${f.stitch_count.toLocaleString('en-GB')} stitches` : null, typeof f.colour_changes === 'number' ? `${f.colour_changes} colour change${f.colour_changes === 1 ? '' : 's'}` : null, f.width_mm && f.height_mm ? `${f.width_mm} × ${f.height_mm} mm` : f.px_width && f.px_height ? `${f.px_width} × ${f.px_height} px` : null, f.placement, `${f.created_by ?? 'sync'} · ${dateTime(f.created_at)}`].filter(Boolean).join(' · ')}</div>
+                {(() => { const w = matchWorksheetDesign(f, mySheet); return w ? <SheetFacts d={w} /> : null; })()}
                 {f.note && <div className="muted" style={{ whiteSpace: 'pre-line', fontSize: 12 }}>{f.note.split('\n').slice(-2).join('\n')}</div>}
                 {f.has_deconetwork_proof && f.proof_url && <div className="dim">DecoNetwork has its own proof for this area: <a href={f.proof_url} target="_blank" rel="noreferrer">open it</a></div>}
                 <div className="row wrap" style={{ gap: 8 }}>
