@@ -90,3 +90,5 @@ Daniel (1 Dec): the thread colours live in the production sheet that DecoNetwork
 - **Not done:** the third-party portal view, the mock-up image (still waiting for Daniel's answer), and checking the reader on sheets with several items.
 
 **Checked on real data (2 Dec 2026):** the first 7 sheets in the folder (orders 636848, 636994, 637001, 637004, 637005, 637009, 637010: up to 7 items and 3 pages) were stored and read. Order 637001's embroidery says 6,856 stitches on the sheet and 6,856 in the DST file itself. Items with an empty design box (a trouser, a boot) are noted in `parse_note` as having no designs: that is correct, not an error. "BADGE PRINTING" (name badges) is kept as its own process.
+
+**Which size wins (2 Dec 2026):** the size on DecoNetwork's production sheet is where the design is placed on the garment, so the worksheet and the drawer use it first. A file's own size is its canvas: a DST agrees with the sheet (order 637001: 82.2 x 25.4 mm in the file, 82.2 x 25.3 mm on the sheet), but a print PNG can be larger than the print (the same order's back print: 280 x 140 mm in the file, 250.6 x 108.2 mm on the sheet).

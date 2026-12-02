@@ -15,6 +15,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v58', date: '2026-12-02', status: 'built', areas: ['Artwork'], title: 'Production worksheet: the size is where the design sits on the garment',
+    summary: 'On order 637001 the back print\'s file reads 28 x 14 cm (the size of the picture) but DecoNetwork\'s production sheet says the design is 25.06 x 10.82 cm on the garment.',
+    changes: ['The production worksheet and the artwork drawer now use the size from DecoNetwork\'s production sheet when there is one, and the file\'s own size only when there is not.', 'The artwork drawer also shows the size on the garment in the production-sheet box.'],
+    watch: 'Embroidery sizes barely change (the file and the sheet agree). Print sizes will now be smaller and match the sheet.' },
   { v: 'v57', date: '2026-12-02', status: 'live', areas: ['Artwork', 'Embroidery'], title: 'Thread colours and print colours, read from the DecoNetwork production sheet',
     summary: 'Daniel said the thread colours live in the production sheet that DecoNetwork puts in each order\'s Drive folder. Flow now fetches that sheet and reads it.',
     changes: ['For each design the sheet gives the thread colours (brand and code, for example Madeira Classic 40 1110), the print colours, the size and where it sits (from the top, from the left), and the stitch count.', 'They show on the artwork drawer under each design, and on the production worksheet in a new Colours column. If a file has no size, stitch count or position, the sheet\'s figures are used instead.', 'A design on the sheet is matched to its artwork by order, item number, embroidery or print, and location. If it cannot tell which design is which it leaves it unmatched rather than guess.', 'A sheet that cannot be read, or is for a different order, is marked with the reason and left alone.'],

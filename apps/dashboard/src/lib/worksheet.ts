@@ -22,7 +22,8 @@ const designOf = (f: ArtworkFileRow, sheet: WorksheetDesignRow[] = []): WsDesign
   const sheetSize = w && w.width_mm && w.height_mm ? `${mmToCm(w.width_mm)} x ${mmToCm(w.height_mm)} cm` : null;
   return {
     area: f.area, process: (f.process ?? '').trim() || '—', format: f.file_format ? f.file_format.toUpperCase() : '—', version: f.version,
-    size: f.width_mm && f.height_mm ? `${cm(f.width_mm)} x ${cm(f.height_mm)} cm` : sheetSize ?? (f.px_width && f.px_height ? `${f.px_width} x ${f.px_height} px (print size not recorded)` : null),
+    // the size DecoNetwork's sheet gives is where the design is placed on the garment, so it comes first; a file's own size is the artwork's canvas (a print file's can be larger than the print)
+    size: sheetSize ?? (f.width_mm && f.height_mm ? `${cm(f.width_mm)} x ${cm(f.height_mm)} cm` : f.px_width && f.px_height ? `${f.px_width} x ${f.px_height} px (print size not recorded)` : null),
     position: f.placement?.trim() || (w ? sheetPosition(w) : null),
     stitches: f.stitch_count && f.stitch_count > 0 ? f.stitch_count : w?.stitch_count && w.stitch_count > 0 ? w.stitch_count : null,
     colourChanges: typeof f.colour_changes === 'number' && f.colour_changes >= 0 ? f.colour_changes : null,
