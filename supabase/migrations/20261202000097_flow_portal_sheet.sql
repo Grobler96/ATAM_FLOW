@@ -1,4 +1,4 @@
--- 2 Dec 2026: the decorator's job pack also shows what DecoNetwork's production sheet says about each design (NOT APPLIED yet).
+-- 2 Dec 2026: the decorator's job pack also shows what DecoNetwork's production sheet says about each design (APPLIED).
 -- The thread colours, print colours, size on the garment and position that Flow reads from the production sheet (migration 96) are what a decorator needs to make the job, so the
 -- portal's job pack now carries them, per design, next to the file to download.
 --   flow.worksheet_match_json(order_ref, item, area, process) finds the sheet's design for one artwork area, with the same rules the dashboard uses: same order and item, embroidery
