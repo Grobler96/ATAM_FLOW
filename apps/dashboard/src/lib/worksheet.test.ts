@@ -26,6 +26,23 @@ describe('buildWorksheet', () => {
     expect(emb.colourChanges).toBe(3); expect(prt.colourChanges).toBeNull(); expect(prt.size).toBe('800 x 600 px (print size not recorded)');
     const html = worksheetHtml(w); expect(html).toContain('5,231'); expect(html).toContain('3 colour changes'); expect(html).not.toContain('0 colour change');
   });
+  it('uses what the DecoNetwork production sheet says: thread colours, print colours, and a size or position when Flow has none', () => {
+    const sheet = [
+      { id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: 'BY454', product_name: 'Tee', side: 'Front', process: 'embroidery', process_label: 'EMBROIDERY', location: 'Left chest', size_text: null, width_mm: 50.5, height_mm: 11.4, top_mm: 98.8, left_mm: 33.5, stitch_count: 1258, thread_colours: [{ brand: 'Madeira Classic 40', code: '1110' }, { brand: 'Madeira Classic 40', code: '1278' }], image_colours: [] },
+      { id: 'w2', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: 'BY454', product_name: 'Tee', side: 'Back', process: 'print', process_label: 'PRINTING', location: 'Back', size_text: null, width_mm: 30.3, height_mm: 19.8, top_mm: 9.6, left_mm: 139, stitch_count: null, thread_colours: [], image_colours: ['White', '#F7942D', 'red; background:url(x)'] }];
+    const w = buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst' }), art({ area: 'Back', process: 'dtf' })], sheet);
+    const e = w.garments[0].designs.find((x) => x.area === 'Left chest')!, p = w.garments[0].designs.find((x) => x.area === 'Back')!;
+    expect(e.threads).toEqual(['Madeira Classic 40: 1110, 1278']); expect(e.size).toBe('5.05 x 1.14 cm'); expect(e.stitches).toBe(1258); expect(e.position).toBe('9.88 cm from the top, 3.35 cm from the left');
+    expect(p.colours).toEqual(['White', '#F7942D', 'red; background:url(x)']);
+    const html = worksheetHtml(w); expect(html).toContain('Madeira Classic 40: 1110, 1278'); expect(html).toContain('background:#F7942D'); expect(html).toContain('background:white');
+    expect(html).not.toContain('style="background:red'); expect(html).not.toContain('style="background:url');   // odd text is shown as plain text, never put in a style
+    expect((html.match(/class="sw"/g) ?? []).length).toBe(2);   // only White and the hex code get a swatch
+    expect(w.gaps.join(' ')).not.toMatch(/Thread colours are not held/);
+  });
+  it('says when the sheet has not been read', () => {
+    const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery' })]);
+    expect(w.gaps.join(' | ')).toMatch(/Thread colours are not held for 1 embroidery design/); expect(w.gaps.join(' | ')).toMatch(/Garment pictures are not held/);
+  });
   it('says what is missing instead of guessing it', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery' }), art({ area: 'Back' })]);
     const t = w.gaps.join(' | '); expect(t).toMatch(/2 of 2 designs have no size/); expect(t).toMatch(/no position/); expect(t).toMatch(/no stitch count/); expect(t).toMatch(/no picture/); expect(t).toMatch(/Garment pictures/);
