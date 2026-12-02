@@ -1,4 +1,4 @@
--- 2 Dec 2026: read thread colours, print colours and sizes from the DecoNetwork production worksheet (NOT APPLIED yet).
+-- 2 Dec 2026: read thread colours, print colours and sizes from the DecoNetwork production worksheet (APPLIED to the live project 2 Dec 2026 as "flow_worksheet_facts").
 -- Daniel (1 Dec): the thread colours live in the production sheet that DecoNetwork puts in each order's Drive folder (worksheet-<order>.pdf). The sheet is real text and lists,
 -- per item and design: embroidery or printing, size, location, top/left position, and in "OTHER DETAILS" the thread colours ("[Madeira Classic 40]: (1110)") and stitch count,
 -- or the mapped print colours (white, or hex codes).
