@@ -45,6 +45,14 @@ insert into flow.job_packs (pack_ref, order_id, producer_id, movement_id, versio
  ('JP-PJ-D1', :'pjo2', :'pja', :'mvd_id', 1, 'blocked', '{"order_ref":"#PJP3","artwork":[{"area":"Back","file":"pj/sam/blocked.dst"}]}', 's3', 'h3'),
  ('JP-PJ-B1', :'pjo2', :'pjb', :'mvb_id', 1, 'ready', '{"order_ref":"#PJP2","artwork":[{"area":"Chest","file":"pj/nia/chest.dst","approval":"approved"}]}', 's4', 'h4');
 
+-- what DecoNetwork's production sheet says about the left chest design (read by the Worksheet facts job), and a sheet design for another order that must never reach Sam
+insert into flow.drive_files (drive_file_id, name, kind, deco_order_id, status, imported_md5, storage_path, parsed_md5, parse_status) values
+ ('pj-ws1', 'worksheet-PJP1.pdf', 'worksheet', 'PJP1', 'imported', 'x1', 'drive/PJP1/worksheet/pj-ws1.pdf', 'x1', 'ok'), ('pj-ws2', 'worksheet-PJP2.pdf', 'worksheet', 'PJP2', 'imported', 'x2', 'drive/PJP2/worksheet/pj-ws2.pdf', 'x2', 'ok');
+insert into flow.worksheet_designs (order_id, drive_file_id, deco_line_id, side, process, process_label, location, size_text, width_mm, height_mm, top_mm, left_mm, stitch_count, thread_colours, image_colours) values
+ (:'pjo1', 'pj-ws1', null, 'Front', 'embroidery', 'EMBROIDERY', 'Left Chest', '8.22cm x 2.53cm', 82.2, 25.3, 98.8, 33.5, 5200, '[{"brand":"Madeira Classic 40","name":"Blue Ink","code":"1167"},{"brand":"Madeira Classic 40","name":null,"code":"1001"}]', '[]'),
+ (:'pjo1', 'pj-ws1', null, 'Back', 'print', 'PRINTING', 'Back', '25cm x 10cm', 250, 100, null, null, null, '[]', '["#FCFDFD"]'),
+ (:'pjo2', 'pj-ws2', null, 'Front', 'embroidery', 'EMBROIDERY', 'Chest', '9cm x 4cm', 90, 40, null, null, 1234, '[{"brand":"Secret Thread Co","name":null,"code":"9999"}]', '[]');
+
 select (flow.pp_add_user(:'pja', 'sam@packs.test', 'Sam', 'tester')->>'ok')::bool as u1 \gset
 select (flow.pp_add_user(:'pjb', 'nia@packs.test', 'Nia', 'tester')->>'ok')::bool as u2 \gset
 -- sign-in accounts are created AFTER the invitation, as in real use (inviting an address that already has a login is refused)
@@ -59,6 +67,10 @@ select pg_temp.assert((select j->'packs'->0->>'pack_ref' from r where k = 'pack'
 select pg_temp.assert((select j->'packs'->0->'artwork'->0->>'file_name' from r where k = 'pack') = 'left-chest-v2.dst' and (select j->'packs'->0->'artwork'->0->>'file' from r where k = 'pack') = 'pj/sam/left-chest-v2.dst', 'the artwork file and its name are returned');
 select pg_temp.assert((select (j->'packs'->0->'artwork'->0->>'stitch_count')::int = 5200 and j->'packs'->0->>'instructions' = 'Left chest only' from r where k = 'pack'), 'specs and instructions are returned');
 select pg_temp.assert(not ((select j::text from r where k = 'pack') ~* '(cost|margin|price|source_url|secret|artwork_id)'), 'no costs, margins, source links or internal ids');
+select pg_temp.assert((select j->'packs'->0->'artwork'->0->'sheet'->>'location' = 'Left Chest' and (j->'packs'->0->'artwork'->0->'sheet'->>'width_mm')::numeric = 82.2 and (j->'packs'->0->'artwork'->0->'sheet'->>'top_mm')::numeric = 98.8
+    and j->'packs'->0->'artwork'->0->'sheet'->'thread_colours'->0->>'name' = 'Blue Ink' and jsonb_array_length(j->'packs'->0->'artwork'->0->'sheet'->'thread_colours') = 2 from r where k = 'pack'), 'the design carries what the production sheet says: size, position, thread colours');
+select pg_temp.assert(not ((select j::text from r where k = 'pack') ~* '(Secret Thread|9999|pj-ws|worksheet-PJP|drive/)'), 'nothing from another order''s sheet, and no sheet file names or storage paths');
+
 select pg_temp.assert(pg_temp.try(format('select public.portal_job_pack(%L)', :'mvb')) like '%not found%', 'another decorator''s job is not found');
 select pg_temp.assert(pg_temp.try(format('select public.portal_job_pack(%L)', :'mvd')) like '%not found%', 'a job that has not been sent yet is not found');
 -- 2. which files Sam may fetch

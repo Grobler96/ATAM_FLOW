@@ -15,6 +15,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v59', date: '2026-12-02', status: 'built', areas: ['Producer portal', 'Artwork'], title: 'Decorators see the thread colours, print colours and size on their job pack',
+    summary: 'The thread colours, print colours, size and position that Flow now reads from DecoNetwork\'s production sheet also show to the decorator on their job, next to the file to download.',
+    changes: ['On each design in the portal\'s job pack: the thread colours (brand, colour name and code), the print colours as swatches, the size on the garment and where it sits.', 'It is looked up when the job is opened, so it always shows the latest reading of the sheet.', 'Only the specification is passed on: no costs, no file names from the sheet and nothing from any other order. A design that cannot be matched with certainty shows nothing rather than a guess.'],
+    watch: 'Not switched on. It needs the database change applied, when Oliver says. Then open a job in the portal for an order with a production sheet (for example 637001) and check the colours are on the right design.' },
   { v: 'v58', date: '2026-12-02', status: 'built', areas: ['Artwork'], title: 'Production worksheet: the size is where the design sits on the garment',
     summary: 'On order 637001 the back print\'s file reads 28 x 14 cm (the size of the picture) but DecoNetwork\'s production sheet says the design is 25.06 x 10.82 cm on the garment.',
     changes: ['The production worksheet and the artwork drawer now use the size from DecoNetwork\'s production sheet when there is one, and the file\'s own size only when there is not.', 'The artwork drawer also shows the size on the garment in the production-sheet box.'],

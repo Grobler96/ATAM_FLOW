@@ -5,6 +5,7 @@ import { ScanPanel } from '../scan/ScanPanel';
 import { parseScan } from '../scan/parse';
 import { BUCKET, setNotice, takeNotice, fmtDate, fmtTime, ISSUES, rpc, sb, STATE_LABEL, type Me, type PortalItem, type PortalJob, type PortalJobRow } from './client';
 import { uploadProblem } from './messages';
+import { SheetFacts, type SheetFactsData } from '../components/SheetFacts';
 
 const Err = ({ m }: { m: string }) => <div className="callout" style={{ borderColor: 'rgba(255,107,107,.5)', background: 'var(--critical-soft)' }} role="alert">{m}</div>;
 const Pill = ({ s }: { s: string }) => <span className="chip on" style={{ cursor: 'default' }}>{STATE_LABEL[s] ?? s}</span>;
@@ -145,7 +146,7 @@ function JobCard({ code, me }: { code: string; me: Me }) {
   );
 }
 
-interface PackArt { area: string; process: string | null; version: number | null; file_format: string | null; file: string | null; file_name: string | null; stitch_count: number | null; width_mm: number | null; height_mm: number | null; placement: string | null; approval: string | null }
+interface PackArt { area: string; process: string | null; version: number | null; file_format: string | null; file: string | null; file_name: string | null; stitch_count: number | null; width_mm: number | null; height_mm: number | null; placement: string | null; approval: string | null; sheet?: SheetFactsData | null }
 interface PackLine { product: string | null; sku_base: string | null; colour: string | null; methods: string[] | null; placement: string | null; sizes: { size: string; qty: number }[]; total_qty: number }
 interface Pack { pack_ref: string; version: number; order_ref: string; due_date: string | null; instructions: string | null; lines: PackLine[]; artwork: PackArt[] }
 
@@ -172,9 +173,12 @@ function JobPack({ code }: { code: string }) {
           {p.lines.length > 0 && <div style={{ overflowX: 'auto' }}><table className="table" style={{ minWidth: 460 }}><thead><tr><th>Item</th><th>Decoration</th><th>Sizes</th><th className="r">Total</th></tr></thead>
             <tbody>{p.lines.map((l, i) => <tr key={i}><td>{l.product ?? l.sku_base}<div className="dim">{l.colour}</div></td><td>{(l.methods ?? []).join(', ')}<div className="dim">{l.placement}</div></td><td>{l.sizes.map((z) => `${z.size} × ${z.qty}`).join(', ')}</td><td className="r">{l.total_qty}</td></tr>)}</tbody></table></div>}
           {p.artwork.length > 0 ? <div className="stack" style={{ gap: 8 }}>{p.artwork.map((a, i) => (
-            <div key={i} className="row wrap" style={{ gap: 10, justifyContent: 'space-between' }}>
+            <div key={i} className="stack" style={{ gap: 6 }}>
+            <div className="row wrap" style={{ gap: 10, justifyContent: 'space-between' }}>
               <span><b>{a.area}</b> <span className="dim">{[a.process, a.file_format?.toUpperCase(), a.version != null ? `version ${a.version}` : null, a.stitch_count ? `${a.stitch_count.toLocaleString('en-GB')} stitches` : null, a.width_mm && a.height_mm ? `${a.width_mm} × ${a.height_mm} mm` : null].filter(Boolean).join(' · ')}</span></span>
               {a.file ? <button className="btn" disabled={busy === a.file} onClick={() => void download(a)} aria-label={`Download ${a.file_name ?? a.area}`}>{busy === a.file ? 'Preparing…' : `Download ${a.file_name ?? 'file'}`}</button> : <span className="dim">File not stored yet. Message us if you need it.</span>}
+            </div>
+            {a.sheet && <SheetFacts d={a.sheet} />}
             </div>))}</div> : <p className="dim">No artwork files on this pack.</p>}
         </div>))}
     </section>
