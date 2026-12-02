@@ -857,8 +857,8 @@ try {
   { const { page: pw, ctx: cw } = await newPage(browser, { role: 'viewer' }); await signIn(pw); await goto(pw, '#/orders/700101'); const dw = pw.getByRole('dialog'); await dw.waitFor();
     const btn = dw.getByRole('button', { name: 'Print worksheet' }); await btn.waitFor(); await pw.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Print worksheet'); return b && !b.disabled; });
     ok(await btn.isEnabled(), 'anyone who can see an order can print its worksheet, even a view-only login');
-    const [pop] = await Promise.all([pw.waitForEvent('popup'), btn.click()]); await pop.waitForLoadState(); const h = await pop.content();
-    ok(h.includes('PRODUCTION ORDER #: 700101') && h.includes('ITEM:') && h.includes('Acme Safety Ltd') && h.includes('DELIVERY ADDRESS') && h.includes('Dispatch date') && h.includes('Not held in Flow'), 'the worksheet shows the order, the item, the customer, the delivery and dispatch details, and what is not held');
+    const [pop] = await Promise.all([pw.waitForEvent('popup'), btn.click()]); await pop.waitForLoadState(); await pop.waitForFunction(() => document.body.innerText.includes('PRODUCTION ORDER #'), null, { timeout: 15000 }); const h = await pop.content();
+    ok(h.includes('PRODUCTION ORDER #: 700101') && h.includes('ITEM:') && h.includes('Acme Safety Ltd') && !h.includes('DELIVERY ADDRESS') && h.includes('DISPATCH DATE:') && h.includes('Dispatch by') && h.includes('Not held in Flow'), 'the worksheet shows the order, the item, the customer, the dispatch date and method (no delivery address), and what is not held');
     ok(!/claude|anthropic/i.test(h), 'the worksheet names nobody but the system'); await pop.close(); await cw.close(); }
 
   console.log('sending DTF orders, and why an order shows as in house');
