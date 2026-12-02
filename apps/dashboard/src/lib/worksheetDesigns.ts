@@ -22,13 +22,19 @@ export function matchWorksheetDesign(file: FileKey, designs: WorksheetDesignRow[
   return cands.length === 1 ? cands[0] : null;
 }
 
-// "Madeira Classic 40: Blue Ink 1167, Cyan 1295" (one line per thread brand; the colour name is shown when the sheet gives one)
+// "Madeira Classic 40: Blue Ink 1167, Cyan 1295": the threads in the order the DecoNetwork sheet lists them (the machine is threaded in that order). A new line starts
+// whenever the brand changes, so a run of one brand stays on one line and the order is never rearranged; the colour name is shown when the sheet gives one.
 export function threadLines(d: Pick<WorksheetDesignRow, 'thread_colours'>): string[] {
-  const by = new Map<string, string[]>();
-  for (const t of d.thread_colours ?? []) by.set(t.brand, [...(by.get(t.brand) ?? []), t.name ? `${t.name} ${t.code}` : t.code]);
-  return [...by.entries()].map(([brand, codes]) => `${brand}: ${codes.join(', ')}`);
+  const out: { brand: string; codes: string[] }[] = [];
+  for (const t of d.thread_colours ?? []) {
+    const last = out[out.length - 1]; const label = t.name ? `${t.name} ${t.code}` : t.code;
+    if (last && last.brand === t.brand) last.codes.push(label); else out.push({ brand: t.brand, codes: [label] });
+  }
+  return out.map((o) => `${o.brand}: ${o.codes.join(', ')}`);
 }
-
+// Threads that are not Madeira: ATAM stitches only in Madeira, so anything else on a sheet means the design file needs correcting before it is run.
+export const nonMadeiraThreads = (d: Pick<WorksheetDesignRow, 'thread_colours'>): string[] =>
+  (d.thread_colours ?? []).filter((t) => !/madeira/i.test(t.brand ?? '')).map((t) => `${(t.brand ?? '').trim() || 'Unknown brand'} ${t.name ? `${t.name} ` : ''}${t.code}`);
 export const isHexColour = (c: string): boolean => /^#[0-9A-Fa-f]{6}$/.test(c);
 // only a real colour is ever put in a style: a hex code, or a plain word the browser knows (white, black...)
 export const swatchColour = (c: string): string | null => (isHexColour(c) ? c : /^(white|black)$/i.test(c.trim()) ? c.trim().toLowerCase() : null);

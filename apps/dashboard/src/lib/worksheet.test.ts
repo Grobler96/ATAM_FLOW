@@ -17,8 +17,8 @@ describe('buildWorksheet', () => {
   });
   it('puts each current design on its garment and the rest on the order, ignoring old versions', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst', stitch_count: 1258, width_mm: 50.5, height_mm: 11.4, placement: 'Left chest' }), art({ area: 'Back' }), art({ is_current: false, area: 'Old' }), art({ deco_line_id: null, area: 'Whole order' })]);
-    expect(w.garments[0].designs.map((d) => d.area)).toEqual(['Back', 'Left chest']); expect(w.orderDesigns.map((d) => d.area)).toEqual(['Whole order']);
-    const e = w.garments[0].designs[1]; expect(e.size).toBe('5.05 x 1.14 cm'); expect(e.stitches).toBe(1258); expect(e.format).toBe('DST');
+    expect(w.garments[0].designs.map((d) => d.area)).toEqual(['Left chest', 'Back']);   // embroidery first expect(w.orderDesigns.map((d) => d.area)).toEqual(['Whole order']);
+    const e = w.garments[0].designs[0]; expect(e.size).toBe('5.05 x 1.14 cm'); expect(e.stitches).toBe(1258); expect(e.format).toBe('DST');
   });
   it('shows colour changes with the stitches, and pixel size when the print size is not known', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst', stitch_count: 5231, colour_changes: 3, width_mm: 79.5, height_mm: 47.8 }), art({ area: 'Back', px_width: 800, px_height: 600 })]);
@@ -54,17 +54,46 @@ describe('buildWorksheet', () => {
     const t = w.gaps.join(' | '); expect(t).toMatch(/2 of 2 designs have no size/); expect(t).toMatch(/no position/); expect(t).toMatch(/no stitch count/); expect(t).toMatch(/no picture/); expect(t).toMatch(/Garment pictures/);
     expect(buildWorksheet(order, dq, [ln({})], []).gaps[0]).toMatch(/No designs are held/);
   });
-  it('keeps the delivery details, or says a customer collects', () => {
-    expect(buildWorksheet(order, dq, [ln({})], []).address).toEqual(['Daniel Spooner', 'CPI', 'Leeds', 'LS25 6PD']);
+  it('leaves the delivery address off, and says when a customer collects', () => {
+    const w = buildWorksheet(order, dq, [ln({})], []); expect('address' in w).toBe(false);
+    const h = worksheetHtml(w); expect(h).not.toContain('LS25 6PD'); expect(h).not.toContain('DELIVERY ADDRESS');
     expect(buildWorksheet(order, { ...dq, is_collection: true } as QueueRow, [ln({})], []).collection).toBe(true);
-    expect(buildWorksheet(order, null, [ln({})], []).address).toEqual([]);
+    expect(worksheetHtml(buildWorksheet(order, { ...dq, is_collection: true } as QueueRow, [ln({})], []))).toContain('Customer collects');
+  });
+  it('puts the production order on the left and the dispatch date on the right of the top bar', () => {
+    const h = worksheetHtml(buildWorksheet(order, dq, [ln({})], []));
+    expect(h).toMatch(/<div class="bar"><span>PRODUCTION ORDER #: 636924<\/span><span>DISPATCH DATE: 04 Dec 2026<\/span><\/div>/);
+  });
+  it('lists embroidery first and print second, always, each under its own heading', () => {
+    const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Back', process: 'dtf' }), art({ area: 'Left chest', process: 'embroidery', file_format: 'dst' }), art({ area: 'Arm', process: 'embroidery', file_format: 'dst' })]);
+    expect(w.garments[0].designs.map((d) => d.area)).toEqual(['Arm', 'Left chest', 'Back']);
+    const h = worksheetHtml(w); expect(h.indexOf('>EMBROIDERY<')).toBeGreaterThan(-1); expect(h.indexOf('>EMBROIDERY<')).toBeLessThan(h.indexOf('>PRINT<'));
+  });
+  it('shows the file name, without the Drive id in front', () => {
+    const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Back', storage_path: 'drive/636924/3739277986/1L8842ObqRSfxL7nlCphLAafJMT4cK6CF-order-636924-3739277986-Back-DTF.png', file_format: 'png' })]);
+    expect(w.garments[0].designs[0].file).toBe('order-636924-3739277986-Back-DTF.png'); expect(worksheetHtml(w)).toContain('order-636924-3739277986-Back-DTF.png');
+  });
+  it('uses a stored file as the picture when DecoNetwork gave no preview', () => {
+    const f = art({ area: 'Back', thumbnail_url: null, file_format: 'png' });
+    expect(buildWorksheet(order, dq, [ln({})], [f], [], { [f.id]: 'https://example.test/signed/back.png' }).garments[0].designs[0].picture).toBe('https://example.test/signed/back.png');
+    expect(buildWorksheet(order, dq, [ln({})], [f]).garments[0].designs[0].picture).toBe('');
+  });
+  it('keeps the threads in the order of the DecoNetwork sheet, and flags any that are not Madeira', () => {
+    const sheet = [{ id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: null, product_name: null, side: 'Front', process: 'embroidery', process_label: 'EMBROIDERY', location: 'Left chest', size_text: null, width_mm: 50, height_mm: 11, top_mm: null, left_mm: null, stitch_count: 100,
+      thread_colours: [{ brand: 'Madeira Classic 40', code: '1167' }, { brand: 'Gunold Poly', code: '3001', name: 'Red' }, { brand: 'Madeira Classic 40', code: '1297' }], image_colours: [] }];
+    const w = buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst' })], sheet);
+    const d = w.garments[0].designs[0];
+    expect(d.threads).toEqual(['Madeira Classic 40: 1167', 'Gunold Poly: Red 3001', 'Madeira Classic 40: 1297']);   // never regrouped by brand
+    expect(d.offBrand).toEqual(['Gunold Poly Red 3001']); expect(w.gaps.join(' | ')).toMatch(/not Madeira/); expect(worksheetHtml(w)).toContain('NOT MADEIRA: Gunold Poly Red 3001');
+    const ok = buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst' })], [{ ...sheet[0], thread_colours: [{ brand: 'Madeira Classic 40', code: '1167' }] }]);
+    expect(ok.garments[0].designs[0].offBrand).toEqual([]); expect(ok.gaps.join(' | ')).not.toMatch(/not Madeira/); expect(worksheetHtml(ok)).not.toContain('NOT MADEIRA');
   });
 });
 describe('worksheetHtml', () => {
   it('prints the order, the item number, the sizes and the designs, and escapes what it is given', () => {
     const w = buildWorksheet({ ...order, customer_name: '<b>Evil</b> & Co' }, dq, [ln({})], [art({ area: 'Back', thumbnail_url: 'javascript:alert(1)' }), art({ area: 'Chest', thumbnail_url: 'https://example.test/a.png' })]);
     const h = worksheetHtml(w, new Date('2026-11-24T10:00:00Z'));
-    expect(h).toContain('PRODUCTION ORDER #: 636924'); expect(h).toContain('ITEM: 3739277986'); expect(h).toContain('Tracked Courier Delivery'); expect(h).toContain('04 Dec 2026'); expect(h).toContain('LS25 6PD');
+    expect(h).toContain('PRODUCTION ORDER #: 636924'); expect(h).toContain('ITEM: 3739277986'); expect(h).toContain('Tracked Courier Delivery'); expect(h).toContain('04 Dec 2026');
     expect(h).toContain('&lt;b&gt;Evil&lt;/b&gt; &amp; Co'); expect(h).not.toContain('<b>Evil</b>'); expect(h).toContain('https://example.test/a.png'); expect(h).not.toContain('javascript:alert'); expect(h).toContain('Not held in Flow');
   });
   it('credits no one but the system', () => { expect(worksheetHtml(buildWorksheet(order, dq, [ln({})], [])).toLowerCase()).not.toMatch(new RegExp(['cla', 'ude'].join('') + '|' + ['anthro', 'pic'].join(''))); });
