@@ -30,6 +30,7 @@ describe('matching a worksheet design to an artwork area', () => {
 describe('showing what the sheet says', () => {
   it('groups thread codes by brand', () => {
     expect(threadLines(d({ thread_colours: [{ brand: 'Madeira Classic 40', code: '1110' }, { brand: 'Madeira Classic 40', code: '1278' }, { brand: 'Isacord', code: '0010' }] }))).toEqual(['Madeira Classic 40: 1110, 1278', 'Isacord: 0010']);
+    expect(threadLines(d({ thread_colours: [{ brand: 'Madeira Classic 40', name: 'Blue Ink', code: '1167' }, { brand: 'Madeira Classic 40', name: 'Cyan', code: '1295' }, { brand: 'Default', name: 'White', code: '9' }] }))).toEqual(['Madeira Classic 40: Blue Ink 1167, Cyan 1295', 'Default: White 9']);   // names shown when the sheet gives them
     expect(threadLines(d({}))).toEqual([]);
   });
   it('only real colours become a swatch', () => {

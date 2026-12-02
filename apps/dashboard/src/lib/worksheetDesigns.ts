@@ -1,7 +1,7 @@
 // What DecoNetwork's production worksheet says about each design (thread colours, print colours, size, position), read from the sheet's text and kept per order item.
 // A design on the sheet is matched to an artwork area by order, item number, whether it is embroidery or print, and its location. Nothing is guessed: with more than one
 // possible match and no location that fits, the design is left unmatched.
-export interface ThreadColour { brand: string; code: string }
+export interface ThreadColour { brand: string; code: string; name?: string | null }
 export interface WorksheetDesignRow {
   id: string; order_id: string; order_ref: string; deco_line_id: string | null; product_code: string | null; product_name: string | null; side: string | null; process: string; process_label: string | null;
   location: string | null; size_text: string | null; width_mm: number | null; height_mm: number | null; top_mm: number | null; left_mm: number | null; stitch_count: number | null;
@@ -22,10 +22,10 @@ export function matchWorksheetDesign(file: FileKey, designs: WorksheetDesignRow[
   return cands.length === 1 ? cands[0] : null;
 }
 
-// "Madeira Classic 40: 1110, 1278" (one line per thread brand)
+// "Madeira Classic 40: Blue Ink 1167, Cyan 1295" (one line per thread brand; the colour name is shown when the sheet gives one)
 export function threadLines(d: Pick<WorksheetDesignRow, 'thread_colours'>): string[] {
   const by = new Map<string, string[]>();
-  for (const t of d.thread_colours ?? []) by.set(t.brand, [...(by.get(t.brand) ?? []), t.code]);
+  for (const t of d.thread_colours ?? []) by.set(t.brand, [...(by.get(t.brand) ?? []), t.name ? `${t.name} ${t.code}` : t.code]);
   return [...by.entries()].map(([brand, codes]) => `${brand}: ${codes.join(', ')}`);
 }
 
