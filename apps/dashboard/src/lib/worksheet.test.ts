@@ -39,6 +39,12 @@ describe('buildWorksheet', () => {
     expect((html.match(/class="sw"/g) ?? []).length).toBe(2);   // only White and the hex code get a swatch
     expect(w.gaps.join(' ')).not.toMatch(/Thread colours are not held/);
   });
+  it('prefers the size on the DecoNetwork sheet (where the design is placed) over the artwork file\'s own canvas size', () => {
+    const sheet = [{ id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: null, product_name: null, side: 'Back', process: 'print', process_label: 'PRINTING', location: 'Collar: Back', size_text: '25.06cm x 10.82cm', width_mm: 250.6, height_mm: 108.2, top_mm: null, left_mm: null, stitch_count: null, thread_colours: [], image_colours: ['#FCFDFD'] }];
+    const w = buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Collar: Back', process: 'dtf', width_mm: 280, height_mm: 140 })], sheet);
+    expect(w.garments[0].designs[0].size).toBe('25.06 x 10.82 cm');
+    expect(buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Collar: Back', process: 'dtf', width_mm: 280, height_mm: 140 })]).garments[0].designs[0].size).toBe('28 x 14 cm');   // with no sheet, the file's size is used
+  });
   it('says when the sheet has not been read', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery' })]);
     expect(w.gaps.join(' | ')).toMatch(/Thread colours are not held for 1 embroidery design/); expect(w.gaps.join(' | ')).toMatch(/Garment pictures are not held/);
