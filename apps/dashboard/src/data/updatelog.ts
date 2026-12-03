@@ -176,8 +176,19 @@ export const UPDATES: UpdateEntry[] = [
 ];
 
 export const PLANNED: PlannedItem[] = [
+  { title: 'Buying statuses on the order grid', areas: ['Orders', 'Buying'], detail: 'Daniel (2 Dec): show Requires PO, then Awaiting Stock once a PO is raised, then Partial Stock or Stock Received. The pre-production box is amber until a PO is raised and green once all stock is booked in. Waiting on his answer: is Partial Stock judged per order or per line?' },
+  { title: 'Choose the columns on each order grid', areas: ['Orders'], detail: 'Daniel (2 Dec): each dashboard (in-house, 3PD) keeps its own choice of columns.' },
+  { title: 'Production flow: Person packing and Dispatch', areas: ['Production', 'Dispatch'], detail: 'Daniel (3 Dec): add a Person packing step after production for orders that need it, then Dispatch; rename Complete to Dispatch; orders with no decoration (for example trousers) go straight to dispatch. Needs his answer on what In Progress and Complete mean today before changing the flow.' },
+  { title: 'Purchase orders: delivery options and removing a line', areas: ['Buying'], detail: 'Daniel (2 Dec): choose delivery when raising a PO, and remove a line after the PO is raised. Waiting on what he means by remove (stock or allocations may already be attached).' },
+  { title: 'Reply to Daniel: why an order shows stock on hand', areas: ['Stock'], detail: 'Daniel (2 Dec) asks why an order thinks some stock is on hand and whether it reads internal stock from DecoNetwork. Needs the order he attached to be looked at, then an answer.' },
+  { title: 'Ralawise product linking tool', areas: ['Buying'], detail: 'Daniel sent the Ralawise customer data file (2 Dec). Build an export and import so products are linked to their Ralawise codes.' },
+  { title: 'Load the workwear supplier details', areas: ['Suppliers'], detail: 'Daniel sent a spreadsheet with one tab per workwear supplier (3 Dec). Read it into the supplier records. Needs a check that no passwords or logins are stored in plain text.' },
+  { title: 'Prestige ordering by API', areas: ['Buying'], detail: 'Daniel forwarded the Prestige API and price file. The login goes into n8n credentials, never into chat or the code. His email shows a password in plain text, so he should change it.' },
+  { title: 'PenCarrie electronic ordering details', areas: ['Buying'], detail: 'Daniel forwarded their API or EDI details. Waiting for the technical setup to be confirmed.' },
+  { title: 'Worksheet: group by logo and match file names', areas: ['Production worksheet'], detail: 'Needs sample production sheets from Daniel, and a sample of how DecoNetwork names its files.' },
+  { title: 'Mock-up image file', areas: ['Artwork'], detail: 'Daniel has not said which file he means.' },
   { title: '3PD DTF: ordering side', areas: ['Third parties'], detail: 'Daniel may want decorators\' DTF orders tracked here too. To be agreed.' },
-  { title: 'Prices for Portwest and BTC', areas: ['Buying'], detail: 'About 170 known items still have no catalogue price. Needs the Portwest and BTC price files.' },
+  { title: 'Prices for Portwest and BTC', areas: ['Buying'], detail: 'About 170 known items still have no catalogue price. Needs the Portwest and BTC price files; Daniel forwarded the Portwest 2027 price list (check it covers them).' },
   { title: 'Switch on electronic ordering', areas: ['Buying'], detail: 'Set up the Ralawise and ORN logins, run a test order with each, then publish the two automations.' },
   { title: 'How DecoNetwork stock levels are topped up', areas: ['Stock'], detail: 'Waiting for Daniel\'s answer, so Flow reads on-hand stock correctly.' }
 ];
