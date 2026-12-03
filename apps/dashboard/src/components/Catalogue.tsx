@@ -30,7 +30,7 @@ export function CataloguePanel() {
     if (r.problems.length && r.links.size === 0) { setLinks(new Map()); setLinkName(''); return; }
     setLinks(r.links); setLinkName(`${f.name}: ${r.links.size} code${r.links.size === 1 ? '' : 's'}${r.blank ? `, ${r.blank} left blank` : ''}`); setPf(null);
   }
-  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : 'ralawise'))?.name ?? '';
+  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : l === 'portwest' ? 'portwest' : 'ralawise'))?.name ?? '';
   const chosenSupplier = supplierName || guess(layout);
   async function pickPriceFile(f: File | undefined) {
     if (!f) return; setPf(null); setProblems([]);

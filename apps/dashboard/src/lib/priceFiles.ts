@@ -7,19 +7,23 @@
 //  - PenCarrie: one row per item, size and colour. Each row has two codes, "prodcode" (PenCarrie's own, like 520M BLK XL) and "supprodcode" (the brand's, like
 //    PR694BLAC4XL); Flow holds items under either, so a known item code matches on either. One price per row ("price_sngl", the same as the carton and pack prices).
 //    Items that carry a DecoNetwork number instead of the supplier's code are matched to the file by style code, colour and size (see matchInternal), and the supplier's own code is stored with them.
+//  - Portwest: one row per STYLE and price band ("Style", "Colour" = a price band letter X, Y or Z, not a real colour; no sizes). Portwest item codes are the style followed by colour and size
+//    letters (like C496YERL), so the style price is applied to every known item code that starts with that style. Where a style has more than one price band with different prices the file
+//    does not say which colours are in which band, so those styles are left out and reported. The file has no full item codes, so DecoNetwork-numbered items cannot be matched to a Portwest code from it.
 // A supplier file can hold 100,000 lines and Flow holds about 2,000 items, so only item codes Flow already knows are kept.
 export type Cell = string | number | boolean | Date | null | undefined;
 export type Grid = Cell[][];
 export interface CatalogueLine { supplier: string; item_code: string; cost: string; title?: string; supplier_sku?: string }
 // An item DecoNetwork has given its own number (like 264928361_194082258), with the style code, colour and size DecoNetwork recorded for it.
 export interface InternalLine { sku: string; product_code: string; colour: string | null; size: string | null; supplier: string | null }
-export type PriceLayout = 'ralawise' | 'orn' | 'pencarrie';
+export type PriceLayout = 'ralawise' | 'orn' | 'pencarrie' | 'portwest';
 export interface PriceFileResult { rows: CatalogueLine[]; problems: string[]; notes: string[]; fileRows: number; unpriced: string[] }
 
 export const LAYOUTS: { id: PriceLayout; label: string; hint: string }[] = [
   { id: 'ralawise', label: 'Ralawise price file', hint: 'Excel. Uses the Product, Description and Future carton price columns.' },
   { id: 'orn', label: 'ORN price file', hint: 'Excel. Prices are per style; each style price is applied to every ORN item code we know in that style.' },
   { id: 'pencarrie', label: 'PenCarrie price file', hint: 'Excel. Matches our item codes on either the PenCarrie code or the brand code, and uses the single price.' },
+  { id: 'portwest', label: 'Portwest price file', hint: 'Excel. Prices are per style (the 2027 price, after the discount column if there is one); each is applied to every Portwest item code we know in that style. Styles with different prices for different colour bands are skipped.' },
 ];
 
 const text = (c: Cell): string => (c === null || c === undefined ? '' : c instanceof Date ? '' : String(c)).replace(/\s+/g, ' ').trim();
@@ -132,8 +136,38 @@ export function parsePenCarrie(grid: Grid, supplier: string, known: ReadonlySet<
   return finish(rows, rows.length ? [] : ['None of the items in this file are items Flow knows yet, so there is nothing to load.'], notes, fileRows, unpriced);
 }
 
+export function parsePortwest(grid: Grid, supplier: string, known: ReadonlySet<string>): PriceFileResult {
+  const hi = grid.findIndex((r) => key(r[0]) === 'style' && r.some((c) => key(c) === 'colour'));
+  if (hi < 0) return finish([], ['This does not look like a Portwest price file: the first column should be "Style" and there should be a "Colour" column.'], [], 0, []);
+  const head = grid[hi];
+  const priceHead = (c: Cell, i: number) => i > 0 && typeof c === 'string' && !/page/i.test(c) && /gbp|20\d\d/i.test(c); const iList = head.findIndex(priceHead);
+  if (iList < 0) return finish([], ['There is no price column (a heading like "2027 A3 GBP Draft") in this file.'], [], 0, []);
+  const rate = head[iList + 1]; const hasNet = typeof rate === 'number' && rate > 0 && rate < 1; const iPrice = hasNet ? iList + 1 : iList;
+  const styles = new Map<string, Set<string>>(); let fileRows = 0; let noPrice = 0;
+  for (const r of grid.slice(hi + 1)) {
+    const style = text(r[0]).toUpperCase(); if (!style) continue; fileRows++;
+    const cost = price(r[iPrice]); if (cost === null) { noPrice++; continue; }
+    (styles.get(style) ?? styles.set(style, new Set()).get(style)!).add(cost);
+  }
+  const rows: CatalogueLine[] = []; const unpriced: string[] = []; const styleHit = new Set<string>(); const mixed = new Set<string>();
+  for (const sku of [...known].sort()) {
+    const code = sku.toUpperCase();
+    const hits = [...styles.keys()].filter((st) => code === st || (code.startsWith(st) && /[A-Z]/.test(code.charAt(st.length))));
+    if (hits.length === 0) { unpriced.push(sku); continue; }
+    const prices = new Set(hits.flatMap((h) => [...styles.get(h)!]));
+    if (prices.size !== 1) { hits.forEach((h) => mixed.add(h)); unpriced.push(sku); continue; }
+    hits.forEach((h) => styleHit.add(h)); rows.push({ supplier, item_code: sku, cost: [...prices][0] });
+  }
+  const notes = [`${fileRows.toLocaleString('en-GB')} lines in the file (${styles.size.toLocaleString('en-GB')} styles); ${styleHit.size} of those styles match item codes Flow already knows (${rows.length} item codes).`,
+    hasNet ? `Prices are the 2027 price after the ${Math.round(rate * 1000) / 10}% discount column (the last price column), not the list price before it.` : 'Prices are the 2027 price column. The file has no discount column.',
+    'The file has one price per style and no sizes or colours, so the same price is applied to every size and colour of a style, and no full Portwest item codes are stored for DecoNetwork-numbered items.'];
+  if (mixed.size) notes.push(`${mixed.size} styles (${[...mixed].sort().slice(0, 10).join(', ')}${mixed.size > 10 ? ', ...' : ''}) have different prices for different colour bands, or could be read as more than one style, and the file does not say which colours are in which band, so the item codes Flow knows for them were left out.`);
+  if (noPrice) notes.push(`${noPrice} lines in the file had no usable price and were ignored.`);
+  return finish(rows, rows.length ? [] : ['None of the items in this file are items Flow knows yet, so there is nothing to load.'], notes, fileRows, unpriced);
+}
+
 export function parsePriceFile(layout: PriceLayout, grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = [], links: ReadonlyMap<string, string> = new Map()): PriceFileResult {
-  const r = layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : parseOrn(grid, supplier, known);
+  const r = layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : layout === 'portwest' ? parsePortwest(grid, supplier, known) : parseOrn(grid, supplier, known);
   if (r.rows.length > 20000) return finish([], ['This would load more than 20,000 lines, which is more than one import allows.'], r.notes, r.fileRows, r.unpriced);
   return r;
 }
