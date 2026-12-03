@@ -241,6 +241,258 @@
     "Open a case to see why it is held, what to fix, and its history.",
     "Fix the problem in DecoNetwork and the order leaves the pen by itself after the next sync. This screen is read-only."
    ]
+  },
+  {
+   "id": "order-rules",
+   "title": "Order rules",
+   "section": "Orders",
+   "level": "Everyone",
+   "summary": "How rules decide where an order should be made, what shadow mode means, and how a rule is added.",
+   "page": "rules",
+   "pageLabel": "Order rules",
+   "seconds": 49,
+   "steps": [
+    "Order rules decide where an order should be made: sent to a third-party decorator, or kept in-house.",
+    "Right now the rules are in shadow mode. The page shows what would happen, and changes nothing.",
+    "Each order gets a verdict: would move, left alone, already right, set by hand, or no rule applies.",
+    "Rules are checked from the top, and the first one that matches decides. Like: more than twenty decorations.",
+    "Managers and admins can add a rule. Every change needs a reason, and it is kept in the audit trail.",
+    "Tag rules flag things like person packing. And a person's own setting on an order always wins over a rule."
+   ]
+  },
+  {
+   "id": "suppliers",
+   "title": "Suppliers and the catalogue",
+   "section": "Stock and buying",
+   "level": "Managers and admins",
+   "summary": "Reading a supplier card, what is missing, and adding or editing a supplier.",
+   "page": "suppliers",
+   "pageLabel": "Suppliers",
+   "seconds": 48,
+   "steps": [
+    "Every supplier you buy from has a card: how you order, how long delivery takes, and what delivery costs.",
+    "A card says how you order: automatically through their system, or by email, which needs an email address.",
+    "Amber warnings tell you what is missing: no delivery option, or no prices in the catalogue yet.",
+    "Open a card to change the details, the minimum order, and each delivery option with its cost.",
+    "Add a supplier with its name, contact, email, and how you order from them. Keys and passwords stay out of Flow.",
+    "Switched-off suppliers are hidden. Tick the box to show them. Prices live in the catalogue under Purchasing."
+   ]
+  },
+  {
+   "id": "stock-takes",
+   "title": "Stock-takes",
+   "section": "Stock and buying",
+   "level": "Warehouse and managers",
+   "summary": "Counting what is really on the shelves, comparing it with the system, and reviewing the differences.",
+   "page": "stocktake",
+   "pageLabel": "Stock-takes",
+   "seconds": 47,
+   "steps": [
+    "A stock-take is how you count what is really on the shelves and compare it with the system.",
+    "It never changes stock by itself. It records the differences and reminds you to correct DecoNetwork.",
+    "Start a new one by naming it, then choose what to count: a shelf or area, or the most valuable items.",
+    "The counter does not see how many the system expects, so the count is honest. That is called a blind count.",
+    "When counting is done, review it. Matches are fine, and the rest need a recount or a decision.",
+    "Small differences can be accepted together. Then the stock-take closes, and you fix DecoNetwork."
+   ]
+  },
+  {
+   "id": "bins",
+   "title": "Bins and put-away",
+   "section": "Warehouse",
+   "level": "Warehouse and managers",
+   "summary": "Finding where every order's garments sit, putting an order away in a bin, and what the bin page shows.",
+   "page": "warehouse",
+   "pageLabel": "Warehouse / Bins",
+   "seconds": 44,
+   "steps": [
+    "The Warehouse page shows where every order's garments sit in the building, bin by bin.",
+    "Orders waiting for a bin are listed at the top. Press Put away to give one a home.",
+    "Flow suggests a bin that has room, using the tightest fit first. You can pick a different one.",
+    "If you pick another bin, that choice is recorded, so there is always a trail of who put what where.",
+    "Open any bin to see what is in it, how full it is, and to empty it or reprint its label.",
+    "Search by bin, order, customer, or code. Use the filters for empty bins or labels not yet printed."
+   ]
+  },
+  {
+   "id": "scanning",
+   "title": "Scanning labels",
+   "section": "Warehouse",
+   "level": "Warehouse and managers",
+   "summary": "Opening a consignment, order, bin or stock label by scanning it or typing its code.",
+   "page": "warehouse",
+   "pageLabel": "Warehouse / Bins",
+   "seconds": 41,
+   "steps": [
+    "Every label Flow prints has a code. Scan it, and Flow opens exactly what that label belongs to.",
+    "Press the Scan button at the top of any page. It works for consignments, orders, bins, and stock labels.",
+    "On a phone or tablet, use the camera. Point it at the label and it reads the code for you.",
+    "With a hardware scanner, just scan. Or type the code into the box and press Go.",
+    "A hardware scanner works anywhere in Flow, without even opening this window.",
+    "If the code is not one Flow knows, it says so plainly, and nothing is changed."
+   ]
+  },
+  {
+   "id": "waste",
+   "title": "Waste and loss",
+   "section": "Artwork and quality",
+   "level": "Warehouse and managers",
+   "summary": "Recording what was lost or spoiled, what it cost, who was responsible, and approving the system's suggestions.",
+   "page": "waste",
+   "pageLabel": "Waste & loss",
+   "seconds": 46,
+   "steps": [
+    "The Waste and loss page records everything lost, spoiled, or written off, and what it cost.",
+    "Record waste when it happens. Say where, why, whose fault, and how many units.",
+    "The reason you write is kept in the audit trail, and the cost is looked up from the SKU for you.",
+    "The overview shows the last thirty days: cost, what you got back, and the net loss.",
+    "Break it down by cause, stage, fault, decorator, order, or SKU, to spot where it keeps happening.",
+    "Check for waste lets the system suggest records. Each suggestion needs a person to confirm it."
+   ]
+  },
+  {
+   "id": "control",
+   "title": "Control and settings",
+   "section": "Admin",
+   "level": "Everyone to see, admins to change",
+   "summary": "What Control shows, the in-house production switch, the by-process switches, and who changed what.",
+   "page": "control",
+   "pageLabel": "Control",
+   "seconds": 46,
+   "steps": [
+    "Control is where you see what ATAM Flow looks after. Every change is recorded with who, when, and why.",
+    "The master switch is for in-house production. It is off, so Flow plans for third-party work only.",
+    "Only an admin can flip it. Switching on shows what it will affect, and asks for a reason first.",
+    "Below that, each process has its own switch, so you can outsource one and keep another.",
+    "Orders by scope shows how many are third-party, in-house, unclassified, or out of scope.",
+    "Everyone else can see the switches and who changed them, but only an admin can change them."
+   ]
+  },
+  {
+   "id": "update-log",
+   "title": "The update log and suggestions",
+   "section": "Admin",
+   "level": "Everyone",
+   "summary": "Using the update log to see what changed and when, and suggesting what to build next.",
+   "page": "update-log",
+   "pageLabel": "Update log",
+   "seconds": 44,
+   "steps": [
+    "Every change made to ATAM Flow is added to the update log, as part of the same update.",
+    "So if something stops working, find roughly when it started and look at what changed just before.",
+    "Search for a word, like purchasing, or filter by area and by whether an update is live.",
+    "Each entry says what changed, which areas it touches, and what to keep an eye on.",
+    "The Suggestions tab is where anyone on the team can say what to build next.",
+    "Rate every suggestion from one, nice to have, to five, needed now. The ranking shows what matters most."
+   ]
+  },
+  {
+   "id": "sign-in",
+   "title": "Signing in and your role",
+   "section": "Getting started",
+   "level": "Everyone",
+   "summary": "Signing in, finding your role, what each role can do, and why a button might be greyed out.",
+   "page": "settings",
+   "pageLabel": "Settings",
+   "seconds": 40,
+   "steps": [
+    "Sign in to ATAM Flow with your ATAM email and password.",
+    "Once you are in, your email and role sit at the bottom of the screen.",
+    "Open Settings to see who you are signed in as, your role, and what your role can do.",
+    "Admins and managers can do everything. Production and warehouse roles work in their own areas.",
+    "Viewers can look at everything but cannot change anything, so buttons are greyed out for them.",
+    "If a button is greyed out, hover over it. It usually says which role can use it, so you know who to ask."
+   ]
+  },
+  {
+   "id": "producers",
+   "title": "Producers and rate cards",
+   "section": "Third-party work",
+   "level": "Managers and admins",
+   "summary": "The 3PD Producers list, adding a producer, and setting up a rate card so Flow can price their work.",
+   "page": "producers",
+   "pageLabel": "3PD Producers",
+   "seconds": 45,
+   "steps": [
+    "The three PD Producers page lists the decorators you send work to, and how reliable each one is.",
+    "See open jobs, stock they hold, overdue returns, on-time rate, and how often there are discrepancies.",
+    "Add a producer with their contact, what they can decorate, turnaround, and weekly capacity.",
+    "Click a producer to see their risk, performance, and what to do if they fail to deliver.",
+    "Every producer needs a rate card. Without one, the selection engine cannot price their work.",
+    "Pick the method, how it is charged, the price, the setup fee, and the minimum job charge."
+   ]
+  },
+  {
+   "id": "send-producer",
+   "title": "Sending work to a producer",
+   "section": "Third-party work",
+   "level": "Managers and admins",
+   "summary": "Creating a consignment of blanks for a producer, and following it from packed to checked.",
+   "page": "producers",
+   "pageLabel": "3PD Producers",
+   "seconds": 45,
+   "steps": [
+    "To send work to a decorator, press New movement and choose what you are sending.",
+    "Pick the producer, then the order lines. You can only send stock that is secured, never more than needed.",
+    "Nothing leaves the building until you record the dispatch. Creating a consignment just prepares it.",
+    "All consignments are on the Movements tab. Filter for open, overdue, or ones with discrepancies.",
+    "Each consignment moves along a path, from draft, picked, and packed, to dispatched and received.",
+    "Generate labels, draft the job sheet email, and when it comes back, book it in and check the goods."
+   ]
+  },
+  {
+   "id": "direct-dispatch",
+   "title": "Direct dispatch and discrepancies",
+   "section": "Third-party work",
+   "level": "Managers and admins",
+   "summary": "Jobs the producer ships straight to the customer, and how to resolve a discrepancy.",
+   "page": "producers",
+   "pageLabel": "3PD Producers",
+   "seconds": 41,
+   "steps": [
+    "Some jobs go straight from the decorator to the customer. That is a direct dispatch consignment.",
+    "When the producer has shipped it, press Producer shipped to customer.",
+    "A tracking reference is required. Add the carrier and a proof of delivery link if you have one.",
+    "The stock never comes back to your warehouse, so Flow does not expect a return.",
+    "Discrepancies, like a shortage, appear here with the producer, the consignment, and the order.",
+    "Managers and admins resolve one by choosing an outcome and writing a note, kept in the audit trail."
+   ]
+  },
+  {
+   "id": "portal-sign-in",
+   "title": "Signing in to the portal",
+   "section": "Decorator portal",
+   "level": "Decorators",
+   "summary": "How a decorator signs in to the portal with an emailed link, and how staff invite them.",
+   "page": "producers",
+   "pageLabel": "3PD Producers",
+   "seconds": 41,
+   "steps": [
+    "The decorator portal is where your third-party decorators see their jobs. It is a separate site.",
+    "It is by invitation only. Staff invite the decorator's email address from the producer's page in Flow.",
+    "There is no password to remember. The decorator types their email and asks for a sign-in link.",
+    "The message is the same whether or not the address was invited, so nobody can guess who is invited.",
+    "If they were sent a code instead, they type it into the box below and sign in.",
+    "Once in, a decorator only ever sees jobs sent to their own company."
+   ]
+  },
+  {
+   "id": "portal-jobs",
+   "title": "Jobs, progress and uploads",
+   "section": "Decorator portal",
+   "level": "Decorators",
+   "summary": "Accepting a job, reading the job pack, checking goods in, and uploading a finished goods photo.",
+   "page": "producers",
+   "pageLabel": "3PD Producers",
+   "seconds": 40,
+   "steps": [
+    "Your work lists every job. Anything that needs the decorator's attention sits at the top.",
+    "Open a job to see what was sent, what to do next, and when it is due back.",
+    "The job pack has the instructions, the decoration details, and the artwork file to download.",
+    "Accept the job, or say they cannot take it. When the goods arrive, check them in.",
+    "For a direct job, the portal shows where to send it, and says not to send it back to ATAM.",
+    "A finished goods photo is needed before the job can be marked as complete."
+   ]
   }
  ]
 }

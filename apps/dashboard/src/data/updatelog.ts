@@ -15,6 +15,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v71', date: '2026-12-03', status: 'built', areas: ['How-to videos'], title: 'How-to videos: the other 14 are made',
+    summary: 'Fourteen more short how-to videos: order rules, suppliers, stock-takes, bins, scanning labels, waste, control, the update log, signing in, producers, sending work out, direct dispatch, and the two decorator portal videos. Only the in-house production videos are still on the list, because in-house is switched off.',
+    changes: ['The How-to videos page now lists 27 videos, each with its written steps and a button to the real page.', 'Same voice and style as the first 13; the screens are real pages with made-up data.', 'The "On the list" panel now holds only the in-house production videos and the production position override.'],
+    watch: 'A video plays only once its file is in the tutorials store; until then the page shows the written steps. Decorator logins cannot open this page, so the portal videos are shown to staff.' },
   { v: 'v70', date: '2026-12-03', status: 'live', areas: ['Buying'], title: 'Fix: removing a PO line no longer loses a delivery cost typed in by hand',
     summary: 'When a purchase order is raised the buyer can type a delivery cost over the supplier rule. Taking a line off the order used to reset it to the rule.',
     changes: ['A delivery cost that differs from what the supplier rule gives is kept when a line comes off.', 'A cost that followed the rule still follows it, so a free-delivery order that drops under the threshold starts charging.'],
