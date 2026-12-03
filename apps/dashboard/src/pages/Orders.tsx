@@ -74,7 +74,7 @@ export function OrdersPage({ route, mode = 'all' }: { route: Route; mode?: 'all'
   ];
 
   const columns: Column<OrderVM>[] = [
-    { id: 'ref', header: 'Order', width: '104px', render: (o) => <b className="mono">{o.order_ref}</b>, sort: (o) => o.order_ref, csv: (o) => o.order_ref },
+    { id: 'ref', header: 'Order', locked: true, width: '104px', render: (o) => <b className="mono">{o.order_ref}</b>, sort: (o) => o.order_ref, csv: (o) => o.order_ref },
     { id: 'customer', header: 'Customer', width: '210px', render: (o) => <span title={o.customer_name ?? ''}>{o.customer_name ?? '—'}</span>, sort: (o) => o.customer_name?.toLowerCase() ?? null, csv: (o) => o.customer_name },
     { id: 'due', header: 'Due', width: '170px', render: (o) => <DueCell days={o.days_to_due} date={o.due_date} />, sort: (o) => o.due_date, csv: (o) => o.due_date?.slice(0, 10) },
     { id: 'priority', header: 'Priority', width: '120px', render: (o) => <PriorityCell p={o.priority} vip={o.is_vip} />, sort: (o) => o.priority, csv: (o) => PRIORITY[o.priority]?.label },
@@ -120,7 +120,7 @@ export function OrdersPage({ route, mode = 'all' }: { route: Route; mode?: 'all'
         {mode !== 'all' && canAct && <Button variant="primary" icon="plus" disabled={rows.filter((o) => o.toBuy > 0).length === 0} title="Raises purchase orders for the orders in this list that still need stock bought" onClick={() => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: rows.filter((o) => o.toBuy > 0).map((o) => o.id) }))}>Raise POs for the ones that need stock ({rows.filter((o) => o.toBuy > 0).length})</Button>}</div>
       {mode === 'all' && <FocusBar focus={focus} hidden={[{ n: hiddenCount, noun: 'order' }]} />}
       <Panel flush>
-        <DataTable<OrderVM> rows={rows} columns={columns} rowKey={(o) => o.id} loading={orders.loading || (mode !== 'all' && buy.loading)} error={orders.error} onRetry={() => void orders.refresh()} views={mode === 'all' ? views : [{ id: 'all', label: mode === 'ih' ? 'All in-house' : 'All third-party', test: () => true }, { id: 'tobuy', label: 'Need buying', test: (o) => o.toBuy > 0 }, ...views.filter((v) => ['today', 'overdue', 'risk'].includes(v.id))]} filters={filters} storageKey={base} exportName={base}
+        <DataTable<OrderVM> rows={rows} columns={columns} rowKey={(o) => o.id} loading={orders.loading || (mode !== 'all' && buy.loading)} error={orders.error} onRetry={() => void orders.refresh()} views={mode === 'all' ? views : [{ id: 'all', label: mode === 'ih' ? 'All in-house' : 'All third-party', test: () => true }, { id: 'tobuy', label: 'Need buying', test: (o) => o.toBuy > 0 }, ...views.filter((v) => ['today', 'overdue', 'risk'].includes(v.id))]} filters={filters} storageKey={base} chooseColumns exportName={base}
           searchText={(o) => [o.order_ref, o.customer_name, o.customer_po, o.producer, o.bin, o.order_status, o.decoration_methods.join(' ')].join(' ')} searchPlaceholder="Search order, customer, PO, producer, bin…"
           onRowClick={(o) => navigate(base + '/' + o.order_ref.replace('#', ''))} activeKey={open ? rows.find((o) => o.order_ref.replace('#', '') === open)?.id : null}
           rowTone={(o) => (o.sev === 'critical' || o.sev === 'high' || o.sev === 'medium' ? o.sev : o.is_overdue ? 'critical' : '')} bulk={bulk} defaultSort={{ col: 'due', dir: 1 }} initial={tableStateFromQuery(route)} />

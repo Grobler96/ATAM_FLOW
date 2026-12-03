@@ -179,6 +179,18 @@ try {
   ok((await page.getByText('Third-party pulse').count()) === 1 && (await page.getByText('Stock pulse').count()) === 1 && (await page.getByText('Recent activity').count()) === 1, 'third-party, stock and activity panels');
 
   console.log('orders'); await goto(page, '#/orders'); await page.waitForSelector('.dt-row');
+  { // column chooser: each list keeps its own columns
+    const head = (pg, h) => pg.locator('.dt-head', { hasText: h }).count();
+    ok((await head(page, 'Score')) === 1, 'Score column shows by default');
+    await page.getByRole('button', { name: /^Columns/ }).click(); await page.getByRole('group', { name: 'Choose columns' }).getByLabel('Score').uncheck();
+    ok((await head(page, 'Score')) === 0 && (await head(page, 'Customer')) === 1, 'unticking Score hides only that column');
+    ok(await page.getByRole('group', { name: 'Choose columns' }).getByLabel('Order').isDisabled(), 'the Order column cannot be hidden');
+    await page.reload(); await page.waitForSelector('.dt-row'); ok((await head(page, 'Score')) === 0, 'the choice is remembered after a reload');
+    await goto(page, '#/ih-orders'); await page.waitForSelector('.dt-row'); ok((await head(page, 'Score')) === 1, 'the in-house list has its own columns');
+    await goto(page, '#/orders'); await page.waitForSelector('.dt-row');
+    await page.getByRole('button', { name: /^Columns/ }).click(); await page.getByRole('button', { name: 'Back to the standard columns' }).click();
+    ok((await head(page, 'Score')) === 1, 'standard columns come back'); await page.keyboard.press('Escape');
+  }
   ok((await page.locator('.dt-row', { hasText: '#700101' }).getByText('not yet sent').count()) === 1 && (await page.locator('.dt-row', { hasText: '#700102' }).getByText('Stitchworks Embroidery').count()) >= 1, 'Route says Third-party, not yet sent for a flagged order with no consignment, and names the decorator once one exists');
   { const { page: po, ctx: co } = await newPage(browser, { role: 'manager' }); await signIn(po); await goto(po, '#/orders/700101'); const od = po.getByRole('dialog').first(); await od.waitFor();
     ok((await od.getByRole('button', { name: 'Add artwork' }).count()) === 1 && (await od.getByRole('button', { name: 'Send to a decorator' }).count()) === 1, 'an order shows Add artwork and Send to a decorator');
