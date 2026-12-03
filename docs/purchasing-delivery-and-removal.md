@@ -17,8 +17,8 @@ Built 3 Dec 2026 from Daniel's request. Database change: `supabase/migrations/20
 - Refused: once any of the line is received, the last live line (cancel the PO instead), a received/closed/cancelled PO, a PO raised in DecoNetwork, no reason given.
 - Sending, the electronic order and approval all skip removed lines.
 
-## n8n change needed before Remove works (not made)
-Workflow **ATAM_FLOW · Purchasing actions** (`0r4taz0NlJ3KOlO4`), node "Choose database action": add one entry to `map`, then publish:
+## n8n change (made and published 3 Dec 2026)
+Workflow **ATAM_FLOW · Purchasing actions** (`0r4taz0NlJ3KOlO4`), node "Choose database action": the entry below was added to `map` and the workflow published:
 
 ```js
 remove_po_line: { rpc: 'flow_po_remove_line', body: { p_line: p.line_id, p_reason: p.reason, p_actor: actor }, alloc: true },

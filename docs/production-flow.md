@@ -1,6 +1,6 @@
 # Production flow: Person packing, Dispatch, and nothing to decorate
 
-Built 3 Dec 2026 from Daniel's "Flow Production Question". The database change is `supabase/migrations/20261203000100_flow_production_flow.sql` (applied to the live project on 3 Dec 2026). The two new Operations actions are in `n8n/workflows/operations-actions.json` (**not published yet**).
+Built 3 Dec 2026 from Daniel's "Flow Production Question". The database change is `supabase/migrations/20261203000100_flow_production_flow.sql` (applied to the live project on 3 Dec 2026). The two new Operations actions are in `n8n/workflows/operations-actions.json` (published in n8n on 3 Dec 2026).
 
 ## What the stages mean today (checked in the code before changing anything)
 | Board column | What puts an order there |
