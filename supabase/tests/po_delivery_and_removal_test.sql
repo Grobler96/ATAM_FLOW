@@ -82,3 +82,18 @@ select pg_temp.assert(pg_get_functiondef('flow.send_purchase_order(uuid,text)'::
 select pg_temp.assert(not has_function_privilege('authenticated', 'flow.po_remove_line(uuid,text,text)', 'execute'), 'logged-in users cannot call it directly');
 select pg_temp.assert(has_function_privilege('service_role', 'public.flow_po_remove_line(uuid,text,text)', 'execute'), 'the Purchasing workflow can');
 \echo po_delivery_and_removal_test: OK
+
+-- 4. a delivery cost typed in by hand survives a line coming off (supabase/pending/20261203000105)
+insert into r select 'pm', flow.create_purchase_order(:'sup', '[{"sku":"DT-1","qty":5,"sources":[]},{"sku":"DT-2","qty":4,"sources":[]}]'::jsonb, 'tester', jsonb_build_object('shipping_option_id', :'opt1', 'delivery_cost', '12.00'));
+select j->>'po_id' as pm from r where k = 'pm' \gset
+select id as lm2 from flow.po_lines where po_id = :'pm' and sku = 'DT-2' \gset
+insert into r select 'rmm', flow.po_remove_line(:'lm2', 'Not needed', 'tester');
+select pg_temp.assert((select (j->>'ok')::bool from r where k = 'rmm'), 'removed: ' || (select j::text from r where k = 'rmm'));
+select pg_temp.assert((select delivery_cost = 12.00 from flow.purchase_orders where id = :'pm'), 'the hand-typed delivery cost is kept');
+-- and one that followed the rule still follows it: 20 x 10 = 200 is free over 100; after a 12 x 10 = 120 line comes off 80 is not free
+insert into r select 'pr', flow.create_purchase_order(:'sup', '[{"sku":"DT-1","qty":20,"sources":[]},{"sku":"DT-2","qty":2,"sources":[]}]'::jsonb, 'tester', jsonb_build_object('shipping_option_id', :'opt1'));
+select j->>'po_id' as pr from r where k = 'pr' \gset
+select id as lr1 from flow.po_lines where po_id = :'pr' and sku = 'DT-1' \gset
+select pg_temp.assert((select delivery_cost = 0 from flow.purchase_orders where id = :'pr'), 'free to begin with');
+insert into r select 'rmr', flow.po_remove_line(:'lr1', 'Not needed', 'tester');
+select pg_temp.assert((select delivery_cost = 4.50 from flow.purchase_orders where id = :'pr'), 'a rule-based delivery cost still follows the rule: ' || (select delivery_cost::text from flow.purchase_orders where id = :'pr'));
