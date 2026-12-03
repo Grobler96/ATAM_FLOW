@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Suggest Ralawise codes for the items Flow could not link by itself.
 
-Flow Catalogue > "Link supplier codes" > Export gives a CSV of the items that carry a DecoNetwork number instead of the supplier's own code.
+Flow Catalogue > Load a supplier's price file > "Download the list" gives a CSV of the items that carry a DecoNetwork number instead of the supplier's own code.
 Ralawise's own code for each is in their customer data file (CustomerDataFull.csv, or the .zip it comes in). This reads both and fills in a
 "Ralawise code" for every item it can match on style code + colour + size, saying how sure it is, so a person only has to look at the rest.
 
     python3 scripts/ralawise_link.py items-to-link.csv customerdatafull.zip -o linked.csv
 
-Then upload linked.csv with "Import linked codes" in the same place. Nothing is changed in Flow by this script; it only reads two files and writes one.
+Then pick linked.csv with "Ralawise codes file" in the same box. Nothing is changed in Flow by this script; it only reads two files and writes one.
 Rules: a code is only filled in when exactly one Ralawise item matches the style, colour and size. When more than one could (or the colour is worded
 differently) the cell is left empty and the possibilities are listed in "Other possible codes" for a person to choose.
 """

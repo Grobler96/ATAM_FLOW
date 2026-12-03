@@ -98,12 +98,15 @@ begin
     perform flow.comm_cancel(v_c.id, p_actor); v_requeued := true;
   end loop;
   if v_requeued and po.po_status = 'approved' then v_res := flow.send_purchase_order(po.id, p_actor); end if;
+  -- an email already on its way out cannot be changed, so the supplier has to be told by hand
+  if exists (select 1 from flow.communications where entity_id = po.id and kind = 'po_send' and status = 'sending') then v_sent := true; end if;
 
   perform flow.wh_audit(p_actor, 'po_line_removed', 'purchase_order', po.af_po_ref, jsonb_build_object('sku', l.sku, 'qty', l.qty_expected), jsonb_build_object('removed', true), v_reason);
   return jsonb_build_object('ok', true, 'po_ref', po.af_po_ref, 'sku', l.sku, 'qty_removed', l.qty_expected, 'new_total', (select total_cost from flow.purchase_orders where id = po.id),
     'already_sent', v_sent, 'email_replaced', v_requeued and coalesce((v_res->>'ok')::boolean, false),
     'note', case when v_sent then po.af_po_ref || ' has already gone to the supplier. Tell them ' || l.sku || ' is off the order.'
-                 when v_requeued then 'The email that was waiting has been replaced with a corrected one.' else null end);
+                 when v_requeued and coalesce((v_res->>'ok')::boolean, false) then 'The email that was waiting has been replaced with a corrected one.'
+                 when v_requeued then 'The email that was waiting has been cancelled but a corrected one could not be queued (' || coalesce(v_res->>'error', 'see the PO') || '). Prepare the email again.' else null end);
 end $$;
 
 create or replace view public.ui_po_lines with (security_invoker = true) as

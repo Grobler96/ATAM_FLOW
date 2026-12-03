@@ -10,7 +10,7 @@ Built 3 Dec 2026 from Daniel's request. Database change: `supabase/pending/20261
 
 ## Removing a line
 - PO drawer, Lines: **Remove** on each live line, with a reason. Shown to admin and manager (the Purchasing workflow only lets those roles in).
-- Nothing is deleted. The line keeps its place, struck through, with who removed it, when and why; its quantity becomes 0 and the original is kept in `removed_qty`.
+- The line is not deleted, but its link to the customer order lines is cleared so the order is bought again. The line keeps its place, struck through, with who removed it, when and why; its quantity becomes 0 and the original is kept in `removed_qty`.
 - The customer order lines the PO line covered go back on the "needs buying" list (the link in `po_line_sources` is cleared).
 - PO subtotal, delivery (by the chosen option, else the supplier's free-delivery rule), VAT and total are worked out again.
 - Email to the supplier not sent yet: the waiting email is cancelled and a corrected one queued. Already sent: the line is removed and the answer says to tell the supplier.

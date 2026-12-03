@@ -162,6 +162,7 @@ export function parsePortwest(grid: Grid, supplier: string, known: ReadonlySet<s
     hasNet ? `Prices are the 2027 price after the ${Math.round(rate * 1000) / 10}% discount column (the last price column), not the list price before it.` : 'Prices are the 2027 price column. The file has no discount column.',
     'The file has one price per style and no sizes or colours, so the same price is applied to every size and colour of a style, and no full Portwest item codes are stored for DecoNetwork-numbered items.'];
   if (mixed.size) notes.push(`${mixed.size} styles (${[...mixed].sort().slice(0, 10).join(', ')}${mixed.size > 10 ? ', ...' : ''}) have different prices for different colour bands, or could be read as more than one style, and the file does not say which colours are in which band, so the item codes Flow knows for them were left out.`);
+  notes.push('Every known item code that starts with a Portwest style is priced, whichever supplier it is usually bought from, so check the list before loading.');
   if (noPrice) notes.push(`${noPrice} lines in the file had no usable price and were ignored.`);
   return finish(rows, rows.length ? [] : ['None of the items in this file are items Flow knows yet, so there is nothing to load.'], notes, fileRows, unpriced);
 }
