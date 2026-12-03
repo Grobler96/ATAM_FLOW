@@ -1,5 +1,5 @@
 -- 3 Dec 2026: choose a delivery option when raising a purchase order, and take a line off a purchase order after it has been raised.
--- NOT APPLIED to the live project yet (written and tested in supabase/pending; apply only when told).
+-- Applied to the live project on 3 Dec 2026.
 --
 -- Daniel (3 Dec): "when raising a PO we need to be able to pick a delivery option (Standard, Next day, Pallet...) and to remove a line from a PO after it has been raised."
 --
@@ -13,7 +13,7 @@
 --        - the PO has already gone to the supplier: the line is removed here and the answer says "already sent, tell the supplier" so it is never missed.
 --   3. Sending, the electronic order and approval all skip removed lines.
 --
--- Nothing here is applied until Oliver says so. Wrappers are service-role only (called by the Purchasing actions workflow).
+-- Wrappers are service-role only.
 
 alter table flow.po_lines add column if not exists removed_at timestamptz;
 alter table flow.po_lines add column if not exists removed_by text;

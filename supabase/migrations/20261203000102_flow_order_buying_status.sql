@@ -1,5 +1,5 @@
 -- 3 Dec 2026: buying status for each order (Daniel, 2 Dec).
--- NOT APPLIED to the live project yet (written and tested in supabase/pending; apply only when told).
+-- Applied to the live project on 3 Dec 2026.
 --
 -- Daniel: "Show Requires PO, then Awaiting Stock once a PO is raised, then Partial Stock or Stock Received. The pre-production box is amber until a PO is raised and green once
 -- all stock is booked in."  His answer on whether Partial Stock is judged per order or per line is still to come, so this is worked out PER ORDER (flagged to him):

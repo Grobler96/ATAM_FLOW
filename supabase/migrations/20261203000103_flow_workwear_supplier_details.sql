@@ -1,5 +1,5 @@
 -- 3 Dec 2026: load the workwear supplier details from Daniel's "WW Supplier Details" sheet (one tab per supplier).
--- NOT APPLIED to the live project yet (written and tested in supabase/pending; apply only when told).
+-- Applied to the live project on 3 Dec 2026.
 --
 -- Only business details are loaded: account number, sales email, the problem-with-an-order email (kept in the supplier notes: there is no separate field), the free-delivery
 -- level for deliveries to us or to DPS, and each delivery option with its charge. The sheet holds no logins or passwords, and none are stored anywhere in Flow.

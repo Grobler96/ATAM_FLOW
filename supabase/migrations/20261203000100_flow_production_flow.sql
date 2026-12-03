@@ -1,5 +1,5 @@
 -- 3 Dec 2026: Person packing step, Dispatch naming support, and "nothing to decorate" orders go straight to dispatch.
--- NOT APPLIED to the live project yet (written and tested in supabase/pending; apply only when told).
+-- Applied to the live project on 3 Dec 2026.
 --
 -- Daniel (3 Dec, "Flow Production Question"): "Once an order has been produced can we add a section called Person packing; orders go into this section if they
 -- require person packing. Once they have gone through this section they then go to dispatch. We sometimes get orders that require no decoration, like trousers, so we
@@ -17,7 +17,7 @@
 --      facts yet are never moved, so a missing read cannot send an order out by mistake.
 --   3. public.ui_person_packing: one row per live order with the tag, for the board.
 --
--- Nothing here is applied until Oliver says so. Wrappers are service-role only (called by the Operations actions workflow).
+-- Wrappers are service-role only.
 
 alter table flow.orders add column if not exists person_packed_at timestamptz;
 alter table flow.orders add column if not exists person_packed_by text;

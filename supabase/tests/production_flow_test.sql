@@ -1,4 +1,4 @@
--- Person packing step and "nothing to decorate goes straight to dispatch" (supabase/pending/20261203000100).
+-- Person packing step and "nothing to decorate goes straight to dispatch" (supabase/migrations/20261203000100).
 \set ON_ERROR_STOP on
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as
 $$ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg; end if; end $$;

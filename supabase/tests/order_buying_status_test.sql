@@ -1,4 +1,4 @@
--- Buying status per order (supabase/pending/20261203000102).
+-- Buying status per order (supabase/migrations/20261203000102).
 \set ON_ERROR_STOP on
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as
 $$ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg; end if; end $$;

@@ -1,11 +1,11 @@
--- The workwear supplier details load (supabase/pending/20261203000103). It has just run once as part of the pending set; run it again to prove it is safe to repeat.
+-- The workwear supplier details load (supabase/migrations/20261203000103). It has just run once as part of the pending set; run it again to prove it is safe to repeat.
 \set ON_ERROR_STOP on
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as
 $$ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg; end if; end $$;
 
 select count(*) as opts_before from flow.supplier_shipping_options \gset
 select count(*) as sups_before from flow.suppliers \gset
-\i :ROOT/supabase/pending/20261203000103_flow_workwear_supplier_details.sql
+\i :ROOT/supabase/migrations/20261203000103_flow_workwear_supplier_details.sql
 select pg_temp.assert((select count(*) from flow.supplier_shipping_options) = :opts_before, 'running it twice adds no duplicate delivery options');
 select pg_temp.assert((select count(*) from flow.suppliers) = :sups_before, 'running it twice adds no duplicate suppliers');
 

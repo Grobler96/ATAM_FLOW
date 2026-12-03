@@ -1,6 +1,6 @@
 # Purchase orders: delivery option and removing a line
 
-Built 3 Dec 2026 from Daniel's request. Database change: `supabase/pending/20261203000101_flow_po_delivery_and_line_removal.sql` (tested by `supabase/tests/po_delivery_and_removal_test.sql`, not applied).
+Built 3 Dec 2026 from Daniel's request. Database change: `supabase/migrations/20261203000101_flow_po_delivery_and_line_removal.sql` (tested by `supabase/tests/po_delivery_and_removal_test.sql`; applied 3 Dec 2026).
 
 ## Delivery option when raising
 - The Raise purchase orders window shows a **Delivery option** menu on each supplier's PO, listing the options from the supplier card (Suppliers page). The supplier's default is pre-selected.

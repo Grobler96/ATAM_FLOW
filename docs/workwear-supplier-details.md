@@ -1,6 +1,6 @@
 # Workwear supplier details (Daniel's "WW Supplier Details" sheet, 3 Dec 2026)
 
-Data load: `supabase/pending/20261203000103_flow_workwear_supplier_details.sql` (not applied). It is generated from the sheet and uses the same audited saves as the Suppliers page, recorded as "data load: WW Supplier Details". It can be run twice safely (tested in `supabase/tests/workwear_supplier_details_test.sql`).
+Data load: `supabase/migrations/20261203000103_flow_workwear_supplier_details.sql` (applied 3 Dec 2026). It is generated from the sheet and uses the same audited saves as the Suppliers page, recorded as "data load: WW Supplier Details". It can be run twice safely (tested in `supabase/tests/workwear_supplier_details_test.sql`).
 
 - **Loaded:** Prestige Leisure, BTC, PenCarrie, Portwest, Uneek, Beeswift, Absolute Apparel: account number, sales email, free delivery level to us or DPS, each delivery option and its charge, and the "problem with an order" email in the notes.
 - **Left alone:** Ralawise and ORN (loaded 25 Nov).

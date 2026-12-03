@@ -1,4 +1,4 @@
--- Delivery option when raising a PO, and removing a line afterwards (supabase/pending/20261203000101).
+-- Delivery option when raising a PO, and removing a line afterwards (supabase/migrations/20261203000101).
 \set ON_ERROR_STOP on
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as
 $$ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg; end if; end $$;

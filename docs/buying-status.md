@@ -1,6 +1,6 @@
 # Buying status on the order grid
 
-Built 3 Dec 2026 (Daniel, 2 Dec). Database: `supabase/pending/20261203000102_flow_order_buying_status.sql` (view `public.ui_order_buying`, tested by `supabase/tests/order_buying_status_test.sql`, not applied).
+Built 3 Dec 2026 (Daniel, 2 Dec). Database: `supabase/migrations/20261203000102_flow_order_buying_status.sql` (view `public.ui_order_buying`, tested by `supabase/tests/order_buying_status_test.sql`; applied 3 Dec 2026).
 
 | Status | Meaning |
 |---|---|
