@@ -7,6 +7,7 @@ import { supabase } from '../lib/api';
 import { parseCatalogue, TEMPLATE_CSV, type CatalogueRow } from '../lib/catalogue';
 import { priceAgeWords, priceIsStale } from '../lib/profit';
 import type { SupplierPriceAgeRow } from '../data/types';
+import { itemsToLink, itemsToLinkCsv, parseLinks } from '../lib/supplierCodeLink';
 import { LAYOUTS, parsePriceFile, readSpreadsheet, type InternalLine, type PriceLayout } from '../lib/priceFiles';
 import type { SupplierCardRow } from '../lib/supplierCards';
 import { money } from '../lib/domain';
@@ -21,14 +22,22 @@ export function CataloguePanel() {
   const ages = useView<SupplierPriceAgeRow>('ui_supplier_price_age'); const stale = useMemo(() => ages.rows.filter((a) => a.priced_items > 0 && priceIsStale(a.days_old)), [ages.rows]); const known = useView<{ sku: string }>('ui_known_skus'), internalLines = useView<InternalLine>('ui_known_sku_lines'), suppliers = useView<SupplierCardRow>('ui_supplier_cards');
   const activeSuppliers = useMemo(() => suppliers.rows.filter((s) => s.is_active).sort((a, b) => a.name.localeCompare(b.name)), [suppliers.rows]);
   const [layout, setLayout] = useState<PriceLayout>('ralawise'); const [supplierName, setSupplierName] = useState(''); const [pf, setPf] = useState<{ rows: CatalogueRow[]; notes: string[]; unpriced: string[]; name: string } | null>(null); const [pfBusy, setPfBusy] = useState(false); const pfFile = useRef<HTMLInputElement>(null);
-  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : 'ralawise'))?.name ?? '';
+  const [links, setLinks] = useState<Map<string, string>>(new Map()); const [linkName, setLinkName] = useState(''); const linkFile = useRef<HTMLInputElement>(null);
+  const toLink = useMemo(() => itemsToLink(internalLines.rows.filter((l) => !l.supplier || /ralawise/i.test(l.supplier)), new Set(cat.rows.map((r) => r.item_code))), [internalLines.rows, cat.rows]);
+  const downloadToLink = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([itemsToLinkCsv(toLink)], { type: 'text/csv' })); a.download = 'items-to-link.csv'; a.click(); URL.revokeObjectURL(a.href); };
+  async function pickLinks(f: File | undefined) {
+    if (!f) return; const r = parseLinks(await f.text()); setProblems(r.problems);
+    if (r.problems.length && r.links.size === 0) { setLinks(new Map()); setLinkName(''); return; }
+    setLinks(r.links); setLinkName(`${f.name}: ${r.links.size} code${r.links.size === 1 ? '' : 's'}${r.blank ? `, ${r.blank} left blank` : ''}`); setPf(null);
+  }
+  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : l === 'portwest' ? 'portwest' : 'ralawise'))?.name ?? '';
   const chosenSupplier = supplierName || guess(layout);
   async function pickPriceFile(f: File | undefined) {
     if (!f) return; setPf(null); setProblems([]);
     if (!chosenSupplier) { setProblems(['Choose the supplier first.']); return; }
     setPfBusy(true);
     try {
-      const r = parsePriceFile(layout, await readSpreadsheet(f), chosenSupplier, new Set(known.rows.map((k) => k.sku)), internalLines.rows);
+      const r = parsePriceFile(layout, await readSpreadsheet(f), chosenSupplier, new Set(known.rows.map((k) => k.sku)), internalLines.rows, links);
       if (r.problems.length) setProblems(r.problems); else setPf({ rows: r.rows, notes: r.notes, unpriced: r.unpriced, name: f.name });
     } catch { setProblems(['That file could not be read. It needs to be an Excel (.xlsx) file as the supplier sent it.']); }
     setPfBusy(false);
@@ -70,6 +79,11 @@ export function CataloguePanel() {
             <input ref={pfFile} type="file" accept=".xlsx" aria-label="Supplier price file" disabled={pfBusy || known.loading} onChange={(e) => void pickPriceFile(e.target.files?.[0])} />
           </div>
           <p className="dim">{LAYOUTS.find((l) => l.id === layout)?.hint}</p>
+          {layout === 'ralawise' && <div className="callout soft" data-testid="link-codes">
+            <b>Items Flow could not link to a Ralawise code ({toLink.length})</b>
+            <p className="dim" style={{ margin: '4px 0' }}>These carry a DecoNetwork number, so Flow cannot order them until it knows Ralawise's own code. Download the list, fill in the <b>Ralawise code</b> column (the script <span className="mono">scripts/ralawise_link.py</span> suggests codes from Ralawise's customer data file), then pick the filled-in file here <i>before</i> the price file. Flow takes each item's price from the price file.</p>
+            <div className="row wrap"><Button size="sm" disabled={toLink.length === 0} onClick={downloadToLink}>Download the list</Button><input ref={linkFile} type="file" accept=".csv,text/csv" aria-label="Ralawise codes file" onChange={(e) => void pickLinks(e.target.files?.[0])} />{linkName && <span className="dim" data-testid="link-codes-loaded">{linkName}</span>}</div>
+          </div>}
           {pfBusy && <p className="dim" role="status">Reading the file…</p>}
           {pf && <div className="callout soft" data-testid="price-file-ready"><b>{pf.name}</b>: {pf.rows.length} prices ready for {chosenSupplier}. {pf.notes.map((n) => <div key={n}>{n}</div>)}{pf.unpriced.length > 0 && <div>{pf.unpriced.length} items Flow knows have no price in this file{pf.unpriced.length <= 12 ? `: ${pf.unpriced.join(', ')}` : ' (for example ' + pf.unpriced.slice(0, 5).join(', ') + ')'}.</div>} <Button variant="primary" size="sm" disabled={busy} onClick={() => void savePriceFile()}>{busy ? 'Saving…' : `Save ${pf.rows.length} prices`}</Button></div>}
         </div></Panel>}

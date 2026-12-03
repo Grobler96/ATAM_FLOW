@@ -179,6 +179,18 @@ try {
   ok((await page.getByText('Third-party pulse').count()) === 1 && (await page.getByText('Stock pulse').count()) === 1 && (await page.getByText('Recent activity').count()) === 1, 'third-party, stock and activity panels');
 
   console.log('orders'); await goto(page, '#/orders'); await page.waitForSelector('.dt-row');
+  { // column chooser: each list keeps its own columns
+    const head = (pg, h) => pg.locator('.dt-head', { hasText: h }).count();
+    ok((await head(page, 'Score')) === 1, 'Score column shows by default');
+    await page.getByRole('button', { name: /^Columns/ }).click(); await page.getByRole('group', { name: 'Choose columns' }).getByLabel('Score').uncheck();
+    ok((await head(page, 'Score')) === 0 && (await head(page, 'Customer')) === 1, 'unticking Score hides only that column');
+    ok(await page.getByRole('group', { name: 'Choose columns' }).getByLabel('Order').isDisabled(), 'the Order column cannot be hidden');
+    await page.reload(); await page.waitForSelector('.dt-row'); ok((await head(page, 'Score')) === 0, 'the choice is remembered after a reload');
+    await goto(page, '#/ih-orders'); await page.waitForSelector('.dt-row'); ok((await head(page, 'Score')) === 1, 'the in-house list has its own columns');
+    await goto(page, '#/orders'); await page.waitForSelector('.dt-row');
+    await page.getByRole('button', { name: /^Columns/ }).click(); await page.getByRole('button', { name: 'Back to the standard columns' }).click();
+    ok((await head(page, 'Score')) === 1, 'standard columns come back'); await page.keyboard.press('Escape');
+  }
   ok((await page.locator('.dt-row', { hasText: '#700101' }).getByText('not yet sent').count()) === 1 && (await page.locator('.dt-row', { hasText: '#700102' }).getByText('Stitchworks Embroidery').count()) >= 1, 'Route says Third-party, not yet sent for a flagged order with no consignment, and names the decorator once one exists');
   { const { page: po, ctx: co } = await newPage(browser, { role: 'manager' }); await signIn(po); await goto(po, '#/orders/700101'); const od = po.getByRole('dialog').first(); await od.waitFor();
     ok((await od.getByRole('button', { name: 'Add artwork' }).count()) === 1 && (await od.getByRole('button', { name: 'Send to a decorator' }).count()) === 1, 'an order shows Add artwork and Send to a decorator');
@@ -197,7 +209,7 @@ try {
   await page.locator('.dt .chip', { hasText: 'Blocked by stock' }).click(); const blocked = F.orders.filter((o) => o.order_status === 'awaiting_stock').length; ok((await page.locator('.dt-foot').innerText()).startsWith(`Showing ${blocked}`), 'Blocked by stock view filters');
   await page.locator('.dt .chip', { hasText: 'All open' }).click(); await page.getByRole('button', { name: /^Status/ }).click(); await page.getByRole('listbox', { name: 'Status' }).getByText('On hold').click(); ok((await page.locator('.dt-foot').innerText()).startsWith('Showing ' + F.orders.filter((o) => o.order_status === 'on_hold').length), 'column filter works'); await page.getByRole('button', { name: 'Clear' }).click();
   await page.getByLabel('Search this list').fill('Acme'); ok((await page.locator('.dt-row').count()) === F.orders.filter((o) => o.customer_name.includes('Acme')).length, 'instant search'); await page.getByLabel('Search this list').fill('');
-  await page.getByRole('button', { name: 'Sort by Value' }).click(); const v1 = await page.locator('.dt-row').first().locator('div').nth(12).innerText(); ok(/£/.test(v1), 'sorting by value works');
+  await page.getByRole('button', { name: 'Sort by Value' }).click(); const v1 = await page.locator('.dt-row').first().locator('div').nth(13).innerText(); ok(/£/.test(v1), 'sorting by value works');
   await page.getByRole('button', { name: 'Save view' }).click(); await page.getByPlaceholder('Name this view').fill('My urgent'); await page.getByRole('button', { name: 'Save', exact: true }).click(); ok((await page.locator('.dt .chip', { hasText: 'My urgent' }).count()) === 1, 'custom view saved'); await page.reload(); await page.waitForSelector('.dt-row'); ok((await page.locator('.dt .chip', { hasText: 'My urgent' }).count()) === 1, 'saved view survives a reload');
   await page.getByLabel('Select all shown').check(); await page.getByRole('toolbar', { name: 'Bulk actions' }).waitFor(); ok((await page.getByRole('toolbar', { name: 'Bulk actions' }).count()) === 1 && (await page.getByRole('button', { name: 'Update status' }).isDisabled()) && !(await page.getByRole('button', { name: 'Send to producer' }).isDisabled()), 'bulk bar appears; built actions are enabled and the unbuilt one is disabled'); const dl = page.waitForEvent('download'); await page.getByRole('button', { name: /Export \d+/ }).click(); ok((await dl).suggestedFilename().startsWith('orders-'), 'CSV export'); await page.getByRole('button', { name: 'Clear selection' }).click();
   await shot(page, '02-orders');
@@ -212,7 +224,26 @@ try {
   { const { page: p2, ctx: c2 } = await newPage(browser, { n8nStatus: 404 }); await signIn(p2); await p2.getByRole('button', { name: /Quick actions/ }).click(); await p2.getByRole('menuitem', { name: /Sync stock/ }).click(); await p2.getByText(/not switched on yet/).waitFor(); ok(true, 'an unpublished workflow is explained, not a silent failure'); await c2.close(); }
 
   console.log('other pages'); const { page: pg, ctx: cg, st: sg } = await newPage(browser); await signIn(pg);
-  await goto(pg, '#/production'); await pg.waitForSelector('[aria-label="Production board"]'); ok((await pg.locator('[role=listitem]').count()) === 8, 'kanban has the 8 columns'); await shot(pg, '06-production-board');
+  await goto(pg, '#/production'); await pg.waitForSelector('[aria-label="Production board"]'); ok((await pg.locator('[role=listitem]').count()) === 9, 'kanban has the 9 columns'); ok((await pg.locator('section[aria-label="Person packing"]').count()) === 1 && (await pg.locator('section[aria-label="Dispatch"]').count()) === 1 && (await pg.locator('section[aria-label="Complete"]').count()) === 0, 'board has Person packing and Dispatch, and no Complete'); await shot(pg, '06-production-board');
+  { // person packing: a finished order with the tag waits in its own column until Mark packed is pressed
+    const { page: pk, ctx: ck, st: sk } = await newPage(browser, { role: 'warehouse' });
+    sk.views.ui_orders = VIEWS.ui_orders.map((o) => (o.id === 'o-1' ? { ...o, order_status: 'ready_for_dispatch' } : o));
+    sk.views.ui_person_packing = [{ order_id: 'o-1', order_ref: '#700101', customer_name: 'Acme Ltd', due_date: '2026-11-10T00:00:00Z', units: 12, names: 4, person_packed_at: null, person_packed_by: null, waiting: true }];
+    await signIn(pk); await goto(pk, '#/production'); await pk.waitForSelector('[aria-label="Production board"]');
+    const col = (n) => pk.locator(`section[aria-label="${n}"]`);
+    ok((await col('Person packing').getByText('#700101').count()) === 1 && (await col('Dispatch').getByText('#700101').count()) === 0, 'a finished order with the tag sits in Person packing, not Dispatch');
+    ok((await col('Person packing').getByText('4 people to pack for').count()) === 1, 'the card says how many people it is for');
+    await col('Person packing').getByRole('button', { name: 'Mark packed' }).click(); await pk.waitForTimeout(500);
+    { const c = sk.n8n.filter((x) => x.path === 'operations' && x.body.action === 'pack_done'); ok(c.length === 1 && c[0].body.params.order_id === 'o-1', 'Mark packed sends the pack_done action for that order'); }
+    sk.views.ui_person_packing = [{ ...sk.views.ui_person_packing[0], person_packed_at: '2026-12-03T10:00:00Z', person_packed_by: 'dashboard:x', waiting: false }];
+    await pk.reload(); await pk.waitForSelector('[aria-label="Production board"]');
+    ok((await col('Dispatch').getByText('#700101').count()) === 1 && (await col('Dispatch').getByRole('button', { name: 'Put back' }).count()) === 1, 'once packed it is in Dispatch, with a Put back button');
+    await col('Dispatch').getByRole('button', { name: 'Put back' }).click(); await pk.getByRole('dialog').getByRole('button', { name: 'An item was missed' }).click(); await pk.getByRole('dialog').getByRole('button', { name: 'Put back', exact: true }).click(); await pk.waitForTimeout(500);
+    { const c = sk.n8n.filter((x) => x.path === 'operations' && x.body.action === 'pack_undo'); ok(c.length === 1 && c[0].body.params.reason === 'An item was missed', 'Put back sends pack_undo with the reason'); }
+    sk.views.ui_person_packing = [{ ...sk.views.ui_person_packing[0], person_packed_at: null, waiting: true }];
+    await goto(pk, '#/orders'); await pk.reload(); await pk.waitForSelector('.dt-row'); await pk.locator('.dt-row', { hasText: '#700101' }).getByText('Person packing').waitFor({ timeout: 8000 }).catch(() => {}); ok((await pk.locator('.dt-row', { hasText: '#700101' }).getByText('Person packing').count()) === 1, 'the order list shows Person packing as the status');
+    await ck.close();
+  }
   await pg.getByRole('tab', { name: 'Schedule' }).click(); await pg.waitForSelector('[aria-label="Machine timeline"]'); ok((await pg.locator('.dt-row').count()) > 5, 'schedule lists steps with the system position alongside'); await shot(pg, '07-schedule'); await pg.getByRole('tab', { name: 'Machines' }).click(); await pg.getByText('Embroidery machine 1').waitFor(); ok((await pg.getByText('Main motor failed').count()) >= 1 && (await pg.getByRole('button', { name: 'Back in service' }).count()) === 1, 'a broken machine shows its reason and a back-in-service action'); await shot(pg, '07b-machines');
   await pg.getByRole('button', { name: 'View impact' }).click(); await pg.getByRole('dialog').waitFor(); await pg.getByText('1 at risk').waitFor(); ok((await pg.getByText('What you can do').count()) === 1, 'impact shows affected jobs and recovery options'); await pg.keyboard.press('Escape');
   await pg.getByRole('button', { name: 'Report downtime' }).first().click(); await pg.locator('select').first().selectOption('m2'); await pg.getByPlaceholder(/main motor failed/).fill('Heater element failed'); await pg.getByRole('button', { name: 'Record and show impact' }).click(); await pg.getByRole('button', { name: 'Re-plan production now' }).waitFor(); ok(sg.n8n.at(-1).path === 'machines' && sg.n8n.at(-1).body.action === 'report_downtime' && sg.n8n.at(-1).body.params.reason === 'Heater element failed' && sg.n8n.at(-1).body.params.kind === 'breakdown', 'downtime is reported with its reason, then impact and a re-plan prompt appear'); await shot(pg, '16-downtime-impact'); await pg.keyboard.press('Escape');
@@ -976,5 +1007,31 @@ try {
   { const { page: pv, ctx: cv } = await newPage(browser, { role: 'viewer' }); await signIn(pv); await pv.getByRole('button', { name: /Quick actions/ }).click(); ok(await pv.getByRole('menuitem', { name: /Allocate stock/ }).isDisabled(), 'viewers cannot run workflows'); await cv.close(); }
   { const { page: po, ctx: co } = await newPage(browser); await signIn(po); await co.setOffline(true); await po.waitForSelector('text=Offline'); ok(true, 'offline state is shown in the status bar'); await co.close(); }
   { const { page: pm, ctx: cm } = await newPage(browser, { viewport: { width: 390, height: 844 }, dsf: 2 }); await signIn(pm); ok(!(await pm.locator('.sidebar').isVisible()) || (await pm.locator('.sidebar').boundingBox()).x < 0, 'sidebar is off-canvas on a phone'); ok((await pm.locator('.kpi').first().isVisible()), 'KPIs visible on a phone'); await shot(pm, '14-mobile-home'); await pm.getByRole('button', { name: 'Open menu' }).click(); await pm.waitForTimeout(350); await shot(pm, '15-mobile-menu'); await cm.close(); }
+  console.log('buying status on the order grid');
+  { const ids = F.orders.slice(0, 4).map((o) => o.id); const mk = (id, st, extra = {}) => ({ order_id: id, units_needed: 10, units_on_hand: 0, units_on_order: 0, units_to_buy: 0, buying_status: st, ...extra });
+    const { page: pb, ctx: cb } = await newPage(browser, { role: 'manager', views: { ui_order_buying: [mk(ids[0], 'requires_po', { units_to_buy: 10 }), mk(ids[1], 'awaiting', { units_on_order: 10 }), mk(ids[2], 'partial', { units_on_hand: 4, units_on_order: 6 }), mk(ids[3], 'received', { units_on_hand: 10 })] } }); await signIn(pb);
+    await goto(pb, '#/orders'); await pb.waitForSelector('.dt-row');
+    ok((await pb.locator('.dt-head', { hasText: 'Buying' }).count()) >= 1, 'the order grid has a Buying column');
+    await pb.locator('.dt-row').getByText('Stock received', { exact: true }).first().waitFor();
+    for (const w of ['Requires PO', 'Awaiting stock', 'Partial stock', 'Stock received']) ok((await pb.locator('.dt-row').getByText(w, { exact: true }).count()) >= 1, `Buying shows ${w}`);
+    await cb.close(); }
+  console.log('linking Ralawise codes');
+  { const { page: pl, ctx: cl } = await newPage(browser, { role: 'manager', views: { ui_known_sku_lines: [{ sku: '343822646_624194191', product_code: 'JH501', colour: 'New French Navy', size: 'Medium', supplier: 'Ralawise' }, { sku: '264937646_391992226', product_code: 'RX152', colour: 'Navy', size: 'Medium', supplier: 'Ralawise' }] } }); await signIn(pl);
+    await goto(pl, '#/purchasing'); await pl.getByRole('tab', { name: 'Product catalogue' }).click(); const lc = pl.getByTestId('link-codes'); await lc.waitFor();
+    await lc.getByText(/Ralawise code \(2\)/).waitFor().catch(() => {});
+    ok((await lc.innerText()).includes('(2)') && await lc.getByRole('button', { name: 'Download the list' }).isEnabled(), 'the catalogue lists the items that still need a Ralawise code');
+    const dl = pl.waitForEvent('download'); await lc.getByRole('button', { name: 'Download the list' }).click(); const d = await dl; ok(d.suggestedFilename() === 'items-to-link.csv', 'the list downloads as a CSV');
+    await cl.close(); }
+  console.log('removing a PO line');
+  { const gone = F.poLines.filter((l) => l.po_id === 'po-0').map((l, i) => i === 1 ? { ...l, removed_at: '2026-12-03T10:00:00Z', removed_by: 'sam', removed_reason: 'Out of stock', removed_qty: l.qty_expected, qty_expected: 0 } : l);
+    const { page: pr, ctx: cr, st: sr } = await newPage(browser, { role: 'manager', views: { ui_po_lines: [...F.poLines.filter((l) => l.po_id !== 'po-0'), ...F.poLines.filter((l) => l.po_id === 'po-0').slice(0, 2), { id: 'pl-0-x', po_id: 'po-0', line_no: 3, sku: 'RM-3', product_name: 'Cap', colour: null, size: null, qty_expected: 0, qty_received: 0, qty_outstanding: 0, qty_short: 0, qty_damaged: 0, unit_cost: 2, line_total: 0, expected_date: null, removed_at: '2026-12-03T10:00:00Z', removed_by: 'sam', removed_reason: 'Out of stock', removed_qty: 4 }] } }); await signIn(pr);
+    await goto(pr, '#/purchasing/po-0'); await pr.getByRole('dialog').waitFor();
+    ok((await pr.locator('tr[data-removed="true"]').count()) === 1 && (await pr.getByText('removed (4)').count()) === 1, 'a removed line stays on the PO, struck through');
+    const rb = pr.getByRole('button', { name: /^Remove .* from this purchase order$/ }); ok((await rb.count()) === 2, 'each live line has a Remove button, the removed one does not');
+    await rb.first().click(); const rd = pr.getByRole('dialog', { name: /^Remove .* from AF-PO-1001$/ }); await rd.waitFor();
+    ok(await rd.getByRole('button', { name: 'Remove line' }).isDisabled(), 'a reason is needed before the line comes off');
+    await rd.getByRole('button', { name: 'Supplier is out of stock' }).click(); await rd.getByRole('button', { name: 'Remove line' }).click(); await pr.waitForTimeout(500);
+    { const c = sr.n8n.filter((x) => x.path === 'purchasing' && x.body?.action === 'remove_po_line').pop(); ok(!!c && c.body.params.reason === 'Supplier is out of stock' && /^pl-0-/.test(c.body.params.line_id), 'removing a line sends the line and the reason to the purchasing action'); }
+    await cr.close(); }
 } finally { await browser.close(); server.kill(); }
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nALL E2E CHECKS PASSED'); process.exit(failures ? 1 : 0);

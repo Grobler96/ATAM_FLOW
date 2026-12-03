@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { Button, Chip, EmptyState, SkeletonRows } from './primitives';
+import { loadHidden, resetHidden, saveHidden, toggleHidden } from '../lib/columnChoice';
 
-export interface Column<T> { id: string; header: string; width: string; render: (r: T) => ReactNode; sort?: (r: T) => string | number | null; csv?: (r: T) => unknown; align?: 'r'; hide?: 'mobile' }
+export interface Column<T> { id: string; header: string; width: string; render: (r: T) => ReactNode; sort?: (r: T) => string | number | null; csv?: (r: T) => unknown; align?: 'r'; hide?: 'mobile'; locked?: boolean }
 export interface FilterDef<T> { id: string; label: string; options: { value: string; label: string }[]; test: (r: T, value: string) => boolean }
 export interface ViewDef<T> { id: string; label: string; test: (r: T) => boolean }
 export interface BulkAction<T> { id: string; label: string; icon?: string; run?: (rows: T[]) => void; disabledReason?: string }
@@ -14,6 +15,7 @@ interface Props<T> {
   onRowClick?: (r: T) => void; rowTone?: (r: T) => 'critical' | 'high' | 'medium' | '' ; bulk?: BulkAction<T>[]; exportName: string;
   defaultTab?: string; defaultSort?: { col: string; dir: 1 | -1 }; empty?: ReactNode; toolbarExtra?: ReactNode; activeKey?: string | null;
   initial?: { tab?: string; filters?: Record<string, string[]>; search?: string };
+  chooseColumns?: boolean; defaultHidden?: string[];   // lets people choose which columns this list shows (kept per list, in this browser)
 }
 
 const ROW_H = 40;
@@ -31,10 +33,12 @@ export function DataTable<T>(p: Props<T>) {
   const [naming, setNaming] = useState(false); const [name, setName] = useState('');
   const [scroll, setScroll] = useState(0); const [vh, setVh] = useState(600); const box = useRef<HTMLDivElement>(null);
   const selectable = !!p.bulk?.length;
+  const [hidden, setHidden] = useState<string[]>(() => (p.chooseColumns ? loadHidden(p.storageKey, p.columns, p.defaultHidden) : []));
+  const [colMenu, setColMenu] = useState(false);
 
   useEffect(() => { if (p.initial?.tab) setTab(p.initial.tab); if (p.initial?.filters) setFilters(p.initial.filters); if (p.initial?.search !== undefined) setSearch(p.initial.search); }, [p.initial?.tab, JSON.stringify(p.initial?.filters), p.initial?.search]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setVh(el.clientHeight)); ro.observe(el); setVh(el.clientHeight); return () => ro.disconnect(); }, []);
-  useEffect(() => { const c = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dt-menu, .dt-menu-btn')) setMenu(null); }; document.addEventListener('click', c); return () => document.removeEventListener('click', c); }, []);
+  useEffect(() => { const c = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dt-menu, .dt-menu-btn')) { setMenu(null); setColMenu(false); } }; document.addEventListener('click', c); return () => document.removeEventListener('click', c); }, []);
 
   const view = p.views?.find((v) => v.id === tab);
   const base = useMemo(() => (view ? p.rows.filter(view.test) : p.rows), [p.rows, view]);
@@ -45,7 +49,9 @@ export function DataTable<T>(p: Props<T>) {
     return out;
   }, [base, filters, search, sort, p]);
 
-  const cols = p.columns;
+  const cols = useMemo(() => (p.chooseColumns && hidden.length ? p.columns.filter((c) => !hidden.includes(c.id)) : p.columns), [p.columns, p.chooseColumns, hidden]);
+  const chooseCol = (id: string) => { const next = toggleHidden(hidden, id, p.columns); setHidden(next); saveHidden(p.storageKey, next); };
+  const resetCols = () => { resetHidden(p.storageKey); setHidden(loadHidden(p.storageKey, p.columns, p.defaultHidden)); };
   const template = (selectable ? '36px ' : '') + cols.map((c) => c.width).join(' ');
   const start = Math.max(0, Math.floor(scroll / ROW_H) - 8), end = Math.min(filtered.length, Math.ceil((scroll + vh) / ROW_H) + 8);
   const selected = filtered.filter((r) => sel.has(p.rowKey(r)));
@@ -83,6 +89,14 @@ export function DataTable<T>(p: Props<T>) {
         {(p.filters ?? []).length > 4 && <button className="chip" onClick={() => setMore((m) => !m)} aria-expanded={more}>{more ? 'Fewer filters' : `More filters (${(p.filters ?? []).length - 4})`}</button>}
         {(activeFilters > 0 || search) && <Button variant="ghost" size="sm" onClick={() => { setFilters({}); setSearch(''); }}>Clear</Button>}
         <span className="grow" />
+        {p.chooseColumns && (
+          <div style={{ position: 'relative' }}>
+            <button className={`chip dt-menu-btn ${hidden.length ? 'on' : ''}`} aria-haspopup="true" aria-expanded={colMenu} onClick={() => setColMenu((m) => !m)}>Columns{hidden.length ? <b>{p.columns.length - hidden.length}/{p.columns.length}</b> : <Icon name="chevD" size={12} />}</button>
+            {colMenu && <div className="dt-menu panel" role="group" aria-label="Choose columns" style={{ position: 'absolute', zIndex: 30, top: 32, right: 0, minWidth: 220, maxHeight: 340, overflow: 'auto', padding: 6 }}>
+              {p.columns.map((c) => <label key={c.id} className="check" style={{ padding: '6px 8px', borderRadius: 6 }}><input type="checkbox" checked={!hidden.includes(c.id)} disabled={c.locked || (!hidden.includes(c.id) && p.columns.length - hidden.length <= 1)} onChange={() => chooseCol(c.id)} />{c.header}</label>)}
+              <div style={{ padding: '6px 8px 2px' }}><Button size="sm" variant="ghost" onClick={resetCols}>Back to the standard columns</Button></div>
+            </div>}
+          </div>)}
         {p.toolbarExtra}
         {naming ? <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { persist([...saved, { id: String(Date.now()), name: name.trim(), tab, filters, search, sort }]); setName(''); setNaming(false); } }}><input autoFocus className="input" style={{ width: 150 }} placeholder="Name this view" value={name} onChange={(e) => setName(e.target.value)} /><Button size="sm" variant="primary">Save</Button><Button size="sm" variant="ghost" type="button" onClick={() => setNaming(false)}>Cancel</Button></form>
           : <Button size="sm" icon="save" onClick={() => setNaming(true)}>Save view</Button>}

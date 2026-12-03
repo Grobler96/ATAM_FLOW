@@ -127,7 +127,7 @@ See [producer-risk.md](producer-risk.md). Producer risk actions: suspend, resume
 
 ## Operations actions (built 5 Nov 2026, unpublished)
 
-Path `atam-flow/operations`, workflow `UvnfNdHot39VL5FI`. Actions: `hold`, `release`, `priority` (manager/admin), `review_changes`. Same pattern as the others: verify caller, role check, allow-list to a `flow_*` RPC, audited. See [order-changes.md](order-changes.md).
+Path `atam-flow/operations`, workflow `UvnfNdHot39VL5FI`. Actions: `hold`, `release`, `priority` (manager/admin), `review_changes`, `pack_done` and `pack_undo` (warehouse/production/manager/admin; person packing, added 3 Dec 2026, not published yet; see [production-flow.md](production-flow.md)). Same pattern as the others: verify caller, role check, allow-list to a `flow_*` RPC, audited. See [order-changes.md](order-changes.md).
 
 The Operations actions workflow also handles `courier_event`, `claim_open` (manager/admin) and `claim_update` (manager/admin). See [courier.md](courier.md).
 

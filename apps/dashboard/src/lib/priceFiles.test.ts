@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchInternal, parseOrn, parsePenCarrie, parsePriceFile, parseRalawise, type FileRow, type Grid } from './priceFiles';
+import { matchInternal, parseOrn, parsePenCarrie, parsePortwest, parsePriceFile, parseRalawise, type FileRow, type Grid } from './priceFiles';
 
 const ralHead: Grid = [
   [null, null, null], [null, 'Current Date', 'Future Date'], [null, 'Product Details', null, null, null, null, null, 'Current Prices', null, null, 'Future Prices'],
@@ -113,5 +113,35 @@ describe('matching DecoNetwork-numbered items to Ralawise codes', () => {
     const r = parseRalawise(g, 'Ralawise', new Set(['264928361_194082258', '264928361_999', '270_1']), lines);
     expect(r.rows).toEqual([{ supplier: 'Ralawise', item_code: '264928361_194082258', cost: '0.67', supplier_sku: 'WM118NATUXS', title: 'XS NATURAL WM118 DRAWCORD BAG' }]);
     expect(r.unpriced).toEqual(['264928361_999', '270_1']); expect(r.notes.join(' ')).toMatch(/1 of 2 items carrying a DecoNetwork number were matched/);
+  });
+});
+
+describe('parsePortwest', () => {
+  const g = (...rows: Grid): Grid => [['Style', 'Page 2025', 'QUOS', 'Carton Quantity', 'Colour', '2027 A3 GBP Draft', 0.03], ...rows];
+  const known = new Set(['C496YERL', 'C496NAR4XL', 'T180', '2201', '2202NAVYM', 'S470RDR', 'S470BKR', 'ZZ99BKM', 'PRICEL1']);
+  const grid = g([ 'C496', '600', ' ', 10, 'X', 20, 19.4], [2201, '604', ' ', 18, 'X', 10.9, 10.573], ['2202', '605', ' ', 24, 'X', 7.8, 7.566], ['2202', '605', ' ', 24, 'Y', 8.45, 8.1965],
+    ['t180', '201', ' ', 40, 'X', 11.05, 10.7185], ['S470', '1', ' ', 1, 'X', 5, 4.85], ['S470R', '1', ' ', 1, 'X', 6, 5.82], ['PRICEL', '1', ' ', 1, 'X', 3, 0]);
+  it('applies the discounted 2027 price to every known item code of a style, and skips mixed price bands', () => {
+    const r = parsePortwest(grid, 'Portwest', known);
+    expect(r.problems).toEqual([]);
+    expect(r.rows).toEqual([
+      { supplier: 'Portwest', item_code: '2201', cost: '10.573' },
+      { supplier: 'Portwest', item_code: 'C496NAR4XL', cost: '19.4' },
+      { supplier: 'Portwest', item_code: 'C496YERL', cost: '19.4' },
+      { supplier: 'Portwest', item_code: 'S470BKR', cost: '4.85' },
+      { supplier: 'Portwest', item_code: 'T180', cost: '10.7185' },
+    ]);
+    expect(r.unpriced).toEqual(['2202NAVYM', 'PRICEL1', 'S470RDR', 'ZZ99BKM']); // S470RDR could be style S470 or S470R at different prices
+    const n = r.notes.join(' '); expect(n).toMatch(/after the 3% discount/); expect(n).toMatch(/different prices for different colour bands/); expect(n).toMatch(/2202/); expect(n).toMatch(/1 lines in the file had no usable price/);
+  });
+  it('uses the price column itself when there is no discount column', () => {
+    const r = parsePortwest([['Style', 'Colour', '2027 GBP'], ['C496', 'X', 20]], 'Portwest', known);
+    expect(r.rows).toEqual([{ supplier: 'Portwest', item_code: 'C496NAR4XL', cost: '20' }, { supplier: 'Portwest', item_code: 'C496YERL', cost: '20' }]); expect(r.notes.join(' ')).toMatch(/no discount column/);
+  });
+  it('refuses a file that is not a Portwest price file, and works through parsePriceFile', () => {
+    expect(parsePortwest([['a', 'b']], 'Portwest', known).problems[0]).toMatch(/does not look like a Portwest/);
+    expect(parsePortwest([['Style', 'Colour', 'Notes']], 'Portwest', known).problems[0]).toMatch(/no price column/);
+    expect(parsePriceFile('portwest', grid, 'Portwest', known).rows).toHaveLength(5);
+    expect(parsePortwest(g(['Q1', 'x', ' ', 1, 'X', 1, 1]), 'Portwest', known).problems[0]).toMatch(/None of the items/);
   });
 });
