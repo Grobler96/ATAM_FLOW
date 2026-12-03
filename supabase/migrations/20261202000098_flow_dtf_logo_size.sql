@@ -1,4 +1,4 @@
--- 2 Dec 2026: the DTF order email to Super Print gets a "Logo size" column (NOT APPLIED yet). Daniel: "can we add 1 extra column to the table that is logo size?"
+-- 2 Dec 2026: the DTF order email to Super Print gets a "Logo size" column (APPLIED to the live project 2 Dec 2026 as "flow_dtf_logo_size"). Daniel: "can we add 1 extra column to the table that is logo size?"
 -- The size is what DecoNetwork's production sheet says for that print (migration 96/97 matching), else the artwork file's own size when Flow holds one, else blank ("Not recorded").
 -- A file that only has pixel dimensions gives no size: the print size is unknown there, and a wrong size on a printer's order costs more than a blank.
 --   flow.dtf_size_text(sheet, file width mm, file height mm)  the text, e.g. "25.1 x 10.8 cm"
