@@ -1018,6 +1018,7 @@ try {
   console.log('linking Ralawise codes');
   { const { page: pl, ctx: cl } = await newPage(browser, { role: 'manager', views: { ui_known_sku_lines: [{ sku: '343822646_624194191', product_code: 'JH501', colour: 'New French Navy', size: 'Medium', supplier: 'Ralawise' }, { sku: '264937646_391992226', product_code: 'RX152', colour: 'Navy', size: 'Medium', supplier: 'Ralawise' }] } }); await signIn(pl);
     await goto(pl, '#/purchasing'); await pl.getByRole('tab', { name: 'Product catalogue' }).click(); const lc = pl.getByTestId('link-codes'); await lc.waitFor();
+    await lc.getByText(/Ralawise code \(2\)/).waitFor().catch(() => {});
     ok((await lc.innerText()).includes('(2)') && await lc.getByRole('button', { name: 'Download the list' }).isEnabled(), 'the catalogue lists the items that still need a Ralawise code');
     const dl = pl.waitForEvent('download'); await lc.getByRole('button', { name: 'Download the list' }).click(); const d = await dl; ok(d.suggestedFilename() === 'items-to-link.csv', 'the list downloads as a CSV');
     await cl.close(); }
