@@ -1012,8 +1012,15 @@ try {
     const { page: pb, ctx: cb } = await newPage(browser, { role: 'manager', views: { ui_order_buying: [mk(ids[0], 'requires_po', { units_to_buy: 10 }), mk(ids[1], 'awaiting', { units_on_order: 10 }), mk(ids[2], 'partial', { units_on_hand: 4, units_on_order: 6 }), mk(ids[3], 'received', { units_on_hand: 10 })] } }); await signIn(pb);
     await goto(pb, '#/orders'); await pb.waitForSelector('.dt-row');
     ok((await pb.locator('.dt-head', { hasText: 'Buying' }).count()) >= 1, 'the order grid has a Buying column');
+    await pb.locator('.dt-row').getByText('Stock received', { exact: true }).first().waitFor();
     for (const w of ['Requires PO', 'Awaiting stock', 'Partial stock', 'Stock received']) ok((await pb.locator('.dt-row').getByText(w, { exact: true }).count()) >= 1, `Buying shows ${w}`);
     await cb.close(); }
+  console.log('linking Ralawise codes');
+  { const { page: pl, ctx: cl } = await newPage(browser, { role: 'manager', views: { ui_known_sku_lines: [{ sku: '343822646_624194191', product_code: 'JH501', colour: 'New French Navy', size: 'Medium', supplier: 'Ralawise' }, { sku: '264937646_391992226', product_code: 'RX152', colour: 'Navy', size: 'Medium', supplier: 'Ralawise' }] } }); await signIn(pl);
+    await goto(pl, '#/purchasing'); await pl.getByRole('tab', { name: 'Product catalogue' }).click(); const lc = pl.getByTestId('link-codes'); await lc.waitFor();
+    ok((await lc.innerText()).includes('(2)') && await lc.getByRole('button', { name: 'Download the list' }).isEnabled(), 'the catalogue lists the items that still need a Ralawise code');
+    const dl = pl.waitForEvent('download'); await lc.getByRole('button', { name: 'Download the list' }).click(); const d = await dl; ok(d.suggestedFilename() === 'items-to-link.csv', 'the list downloads as a CSV');
+    await cl.close(); }
   console.log('removing a PO line');
   { const gone = F.poLines.filter((l) => l.po_id === 'po-0').map((l, i) => i === 1 ? { ...l, removed_at: '2026-12-03T10:00:00Z', removed_by: 'sam', removed_reason: 'Out of stock', removed_qty: l.qty_expected, qty_expected: 0 } : l);
     const { page: pr, ctx: cr, st: sr } = await newPage(browser, { role: 'manager', views: { ui_po_lines: [...F.poLines.filter((l) => l.po_id !== 'po-0'), ...F.poLines.filter((l) => l.po_id === 'po-0').slice(0, 2), { id: 'pl-0-x', po_id: 'po-0', line_no: 3, sku: 'RM-3', product_name: 'Cap', colour: null, size: null, qty_expected: 0, qty_received: 0, qty_outstanding: 0, qty_short: 0, qty_damaged: 0, unit_cost: 2, line_total: 0, expected_date: null, removed_at: '2026-12-03T10:00:00Z', removed_by: 'sam', removed_reason: 'Out of stock', removed_qty: 4 }] } }); await signIn(pr);

@@ -59,7 +59,7 @@ export function matchInternal(line: InternalLine, rows: readonly FileRow[]): Fil
   return hits.length === 1 ? hits[0] : null;
 }
 
-export function parseRalawise(grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = []): PriceFileResult {
+export function parseRalawise(grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = [], links: ReadonlyMap<string, string> = new Map()): PriceFileResult {
   const hi = grid.findIndex((r) => r.some((c) => key(c) === 'product') && r.some((c) => key(c) === 'description'));
   if (hi < 0) return finish([], ['This does not look like a Ralawise price file: there is no row with "Product" and "Description" columns.'], [], 0, []);
   const head = grid[hi]; const iCode = head.findIndex((c) => key(c) === 'product'), iTitle = head.findIndex((c) => key(c) === 'description');
@@ -68,9 +68,11 @@ export function parseRalawise(grid: Grid, supplier: string, known: ReadonlySet<s
   const iPrice = ctn[ctn.length - 1]; const usedFuture = ctn.length > 1;
   const byCode = new Map<string, CatalogueLine>(); let fileRows = 0; let noPrice = 0;
   const pending = lines.filter((l) => known.has(l.sku) && /ralawise/i.test(l.supplier ?? '') && l.product_code.trim()); const styles = [...new Set(pending.map((l) => l.product_code.trim().toUpperCase()))]; const candidates: FileRow[] = [];
+  const wanted = new Set([...links.values()].map((c) => c.toUpperCase())); const byLink = new Map<string, FileRow>();
   for (const r of grid.slice(hi + 1)) {
     const code = text(r[iCode]); if (!code) continue; fileRows++;
     if (styles.length && styles.some((st) => code.toUpperCase().startsWith(st))) { const c = price(r[iPrice]); if (c !== null) candidates.push({ code, desc: text(r[iTitle]), cost: c }); }
+    if (wanted.has(code.toUpperCase())) { const c = price(r[iPrice]); if (c !== null) byLink.set(code.toUpperCase(), { code, desc: text(r[iTitle]), cost: c }); }
     if (!known.has(code)) continue;
     const cost = price(r[iPrice]); if (cost === null) { noPrice++; continue; }
     const title = text(r[iTitle]);
@@ -78,11 +80,16 @@ export function parseRalawise(grid: Grid, supplier: string, known: ReadonlySet<s
   }
   let matched = 0;
   for (const l of pending) { if (byCode.has(l.sku)) continue; const m = matchInternal(l, candidates); if (m) { byCode.set(l.sku, { supplier, item_code: l.sku, cost: m.cost, supplier_sku: m.code, ...(m.desc ? { title: m.desc } : {}) }); matched++; } }
+  // codes a person chose by hand (the linked-codes file): priced from the file row with that Ralawise code
+  let byHand = 0; const unlinked: string[] = [];
+  for (const [sku, code] of links) { if (!known.has(sku) || byCode.has(sku)) continue; const m = byLink.get(code.toUpperCase()); if (m) { byCode.set(sku, { supplier, item_code: sku, cost: m.cost, supplier_sku: m.code, ...(m.desc ? { title: m.desc } : {}) }); byHand++; } else unlinked.push(`${sku} → ${code}`); }
   const rows = [...byCode.values()];
   const unpriced = [...known].filter((k) => !byCode.has(k)).sort();
   const notes = [`${fileRows.toLocaleString('en-GB')} lines in the file; ${rows.length.toLocaleString('en-GB')} are items Flow already knows.`,
     usedFuture ? 'Prices are the "Future Prices" carton price.' : 'The file has one price block; prices are its carton price.'];
   if (pending.length) notes.push(`${matched} of ${new Set(pending.map((l) => l.sku)).size} items carrying a DecoNetwork number were matched to Ralawise's own code by style, colour and size. The rest could not be matched with certainty and are left alone.`);
+  if (byHand) notes.push(`${byHand} item${byHand === 1 ? '' : 's'} linked from your codes file.`);
+  if (unlinked.length) notes.push(`${unlinked.length} code${unlinked.length === 1 ? '' : 's'} in your codes file are not in this price file or have no price, so ${unlinked.length === 1 ? 'it was' : 'they were'} left alone: ${unlinked.slice(0, 5).join(', ')}${unlinked.length > 5 ? '…' : ''}.`);
   if (noPrice) notes.push(`${noPrice} known items had no usable price in the file and were left out.`);
   return finish(rows, rows.length ? [] : ['None of the items in this file are items Flow knows yet, so there is nothing to load.'], notes, fileRows, unpriced);
 }
@@ -125,8 +132,8 @@ export function parsePenCarrie(grid: Grid, supplier: string, known: ReadonlySet<
   return finish(rows, rows.length ? [] : ['None of the items in this file are items Flow knows yet, so there is nothing to load.'], notes, fileRows, unpriced);
 }
 
-export function parsePriceFile(layout: PriceLayout, grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = []): PriceFileResult {
-  const r = layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : parseOrn(grid, supplier, known);
+export function parsePriceFile(layout: PriceLayout, grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = [], links: ReadonlyMap<string, string> = new Map()): PriceFileResult {
+  const r = layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : parseOrn(grid, supplier, known);
   if (r.rows.length > 20000) return finish([], ['This would load more than 20,000 lines, which is more than one import allows.'], r.notes, r.fileRows, r.unpriced);
   return r;
 }
