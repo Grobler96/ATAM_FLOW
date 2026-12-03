@@ -225,6 +225,25 @@ try {
 
   console.log('other pages'); const { page: pg, ctx: cg, st: sg } = await newPage(browser); await signIn(pg);
   await goto(pg, '#/production'); await pg.waitForSelector('[aria-label="Production board"]'); ok((await pg.locator('[role=listitem]').count()) === 9, 'kanban has the 9 columns'); ok((await pg.locator('section[aria-label="Person packing"]').count()) === 1 && (await pg.locator('section[aria-label="Dispatch"]').count()) === 1 && (await pg.locator('section[aria-label="Complete"]').count()) === 0, 'board has Person packing and Dispatch, and no Complete'); await shot(pg, '06-production-board');
+  { // person packing: a finished order with the tag waits in its own column until Mark packed is pressed
+    const { page: pk, ctx: ck, st: sk } = await newPage(browser, { role: 'warehouse' });
+    sk.views.ui_orders = VIEWS.ui_orders.map((o) => (o.id === 'o-1' ? { ...o, order_status: 'ready_for_dispatch' } : o));
+    sk.views.ui_person_packing = [{ order_id: 'o-1', order_ref: '#700101', customer_name: 'Acme Ltd', due_date: '2026-11-10T00:00:00Z', units: 12, names: 4, person_packed_at: null, person_packed_by: null, waiting: true }];
+    await signIn(pk); await goto(pk, '#/production'); await pk.waitForSelector('[aria-label="Production board"]');
+    const col = (n) => pk.locator(`section[aria-label="${n}"]`);
+    ok((await col('Person packing').getByText('#700101').count()) === 1 && (await col('Dispatch').getByText('#700101').count()) === 0, 'a finished order with the tag sits in Person packing, not Dispatch');
+    ok((await col('Person packing').getByText('4 people to pack for').count()) === 1, 'the card says how many people it is for');
+    await col('Person packing').getByRole('button', { name: 'Mark packed' }).click(); await pk.waitForTimeout(500);
+    { const c = sk.n8n.filter((x) => x.path === 'operations' && x.body.action === 'pack_done'); ok(c.length === 1 && c[0].body.params.order_id === 'o-1', 'Mark packed sends the pack_done action for that order'); }
+    sk.views.ui_person_packing = [{ ...sk.views.ui_person_packing[0], person_packed_at: '2026-12-03T10:00:00Z', person_packed_by: 'dashboard:x', waiting: false }];
+    await pk.reload(); await pk.waitForSelector('[aria-label="Production board"]');
+    ok((await col('Dispatch').getByText('#700101').count()) === 1 && (await col('Dispatch').getByRole('button', { name: 'Put back' }).count()) === 1, 'once packed it is in Dispatch, with a Put back button');
+    await col('Dispatch').getByRole('button', { name: 'Put back' }).click(); await pk.getByRole('dialog').getByRole('button', { name: 'An item was missed' }).click(); await pk.getByRole('dialog').getByRole('button', { name: 'Put back', exact: true }).click(); await pk.waitForTimeout(500);
+    { const c = sk.n8n.filter((x) => x.path === 'operations' && x.body.action === 'pack_undo'); ok(c.length === 1 && c[0].body.params.reason === 'An item was missed', 'Put back sends pack_undo with the reason'); }
+    sk.views.ui_person_packing = [{ ...sk.views.ui_person_packing[0], person_packed_at: null, waiting: true }];
+    await goto(pk, '#/orders'); await pk.reload(); await pk.waitForSelector('.dt-row'); await pk.locator('.dt-row', { hasText: '#700101' }).getByText('Person packing').waitFor({ timeout: 8000 }).catch(() => {}); ok((await pk.locator('.dt-row', { hasText: '#700101' }).getByText('Person packing').count()) === 1, 'the order list shows Person packing as the status');
+    await ck.close();
+  }
   await pg.getByRole('tab', { name: 'Schedule' }).click(); await pg.waitForSelector('[aria-label="Machine timeline"]'); ok((await pg.locator('.dt-row').count()) > 5, 'schedule lists steps with the system position alongside'); await shot(pg, '07-schedule'); await pg.getByRole('tab', { name: 'Machines' }).click(); await pg.getByText('Embroidery machine 1').waitFor(); ok((await pg.getByText('Main motor failed').count()) >= 1 && (await pg.getByRole('button', { name: 'Back in service' }).count()) === 1, 'a broken machine shows its reason and a back-in-service action'); await shot(pg, '07b-machines');
   await pg.getByRole('button', { name: 'View impact' }).click(); await pg.getByRole('dialog').waitFor(); await pg.getByText('1 at risk').waitFor(); ok((await pg.getByText('What you can do').count()) === 1, 'impact shows affected jobs and recovery options'); await pg.keyboard.press('Escape');
   await pg.getByRole('button', { name: 'Report downtime' }).first().click(); await pg.locator('select').first().selectOption('m2'); await pg.getByPlaceholder(/main motor failed/).fill('Heater element failed'); await pg.getByRole('button', { name: 'Record and show impact' }).click(); await pg.getByRole('button', { name: 'Re-plan production now' }).waitFor(); ok(sg.n8n.at(-1).path === 'machines' && sg.n8n.at(-1).body.action === 'report_downtime' && sg.n8n.at(-1).body.params.reason === 'Heater element failed' && sg.n8n.at(-1).body.params.kind === 'breakdown', 'downtime is reported with its reason, then impact and a re-plan prompt appear'); await shot(pg, '16-downtime-impact'); await pg.keyboard.press('Escape');

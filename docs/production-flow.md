@@ -17,7 +17,8 @@ Built 3 Dec 2026 from Daniel's "Flow Production Question". The database change i
 - Which orders need it is decided by the existing order tag **Requires person packing** (the "Uniform For" field has names on it; the tag carries the number of names). Nothing new to set up. Last checked on the live data (21 Nov): 92 of 256 orders carried it, so most name-personalised orders will pass through this step.
 - A finished order with the tag shows in **Person packing** on the Production board with "N people to pack for" and a **Mark packed** button (warehouse, production, manager, admin). Pressing it moves the order to Dispatch and records who and when.
 - Until it is marked packed, the Dispatch page shows the order as blocked ("Needs person packing first"), so parcels cannot be made early.
-- It can be put back (`pack_undo`, a reason is required) until a parcel has been made. There is no undo button on the board yet; the action exists for the workflow.
+- A packed order in Dispatch shows who packed it and a **Put back** button (a reason is required). It can be put back until a parcel has been made.
+- The order lists (All, IH, 3PD) show **Person packing** as the status while an order waits there.
 
 ## Nothing to decorate goes straight to Dispatch
 - An order moves automatically when all of these are true: DecoNetwork's facts for it say **0 decorations**, it has no decoration methods, no job has been planned for it, it is not with a third party, and it is **ready for production** (DecoNetwork has taken its stock).

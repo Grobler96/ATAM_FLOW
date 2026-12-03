@@ -5,6 +5,7 @@ import { DataTable, type Column, type ViewDef } from '../ui/DataTable';
 import { ScopeBanner } from '../components/ScopeBanner';
 import { useView, refreshAll } from '../data/store';
 import { useCtx } from '../data/context';
+import { ReasonDialog } from '../components/WarehouseDialogs';
 import { useToast } from '../ui/overlay';
 import { BOARD_COLUMNS, boardColumn, markPacked, packingNote, type PersonPackingRow } from '../lib/productionFlow';
 import { href, navigate, tableStateFromQuery, type Route } from '../router';
@@ -22,7 +23,7 @@ const COLS = BOARD_COLUMNS;
 export function ProductionPage({ route }: { route: Route }) {
   const mode = (route.query.get('view') as Mode) || 'board';
   const orders = useView<OrderRow>('ui_orders'), queue = useView<QueueRow>('ui_production_queue'), machines = useView<MachineRow>('ui_machines'), tpo = useView<TpOrderRow>('ui_tp_orders'), art = useView<ArtworkStatusRow>('ui_artwork_status'), ex = useView<ExceptionRow>('ui_exceptions'), pack = useView<PersonPackingRow>('ui_person_packing');
-  const { canAct } = useCtx(); const toast = useToast(); const [packing, setPacking] = useState<string | null>(null);
+  const { canAct } = useCtx(); const toast = useToast(); const [packing, setPacking] = useState<string | null>(null); const [putBack, setPutBack] = useState<{ id: string; ref: string } | null>(null);
   async function packed(orderId: string, ref: string) {
     setPacking(orderId); const r = await markPacked(orderId); setPacking(null);
     if (r.ok === false) { toast.push({ tone: 'bad', title: 'Could not mark packed', body: String(r.error ?? 'That did not work.') }); return; }
@@ -64,6 +65,7 @@ export function ProductionPage({ route }: { route: Route }) {
                     <div className="row wrap" style={{ gap: 4 }}>{o.decoration_methods.map((m) => <Tag key={m}>{METHOD_LABEL[m] ?? m}</Tag>)}<Tag>{plural(o.total_units, 'unit')}</Tag>{o.priority > 0 && <Status tone={PRIORITY[o.priority].tone} plain>{PRIORITY[o.priority].label}</Status>}</div>
                     <div className="row wrap dim" style={{ gap: 10, fontSize: 11.5 }}><span>{machine ?? (steps.length ? 'No machine' : 'Not scheduled')}</span><span>Stock: {ss.label}</span><span>Artwork: {a ? (a.blocking_issues ? `${a.blocking_issues} issue(s)` : 'ready') : 'n/a'}</span>{tp && <span>{tp.producer_name}</span>}{eta && <span>ETA {shortDate(eta)}</span>}</div>
                     {c.id === 'packing' && pk && <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}><span className="muted">{packingNote(pk)}</span><Button size="sm" variant="primary" disabled={!canAct || packing === o.id} onClick={(e) => { e.preventDefault(); void packed(o.id, o.order_ref); }}>{packing === o.id ? 'Saving…' : 'Mark packed'}</Button></div>}
+                    {c.id === 'done' && pk && pk.person_packed_at && <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}><span className="dim">Packed by person{pk.person_packed_by ? ' · ' + pk.person_packed_by.replace('dashboard:', '').slice(0, 12) : ''}</span><Button size="sm" variant="ghost" disabled={!canAct || packing === o.id} onClick={(e) => { e.preventDefault(); setPutBack({ id: o.id, ref: o.order_ref }); }}>Put back</Button></div>}
                     {reason && <div className="warn" style={{ fontSize: 12 }}>{reason}</div>}{late && <Status tone="critical" plain>Predicted late</Status>}
                   </a>); })}
                 {list.length > 40 && <p className="dim" style={{ padding: 8 }}>+{list.length - 40} more. Use Orders to see them all.</p>}
@@ -72,6 +74,7 @@ export function ProductionPage({ route }: { route: Route }) {
         </div>))}
       {mode === 'board' && <p className="dim">The board shows each order's current stage from DecoNetwork and the engines. Moving cards by hand is not built yet, so stage changes happen through the real work (stock secured, scheduler, scans). Person packing holds finished orders tagged Requires person packing until someone presses Mark packed; orders with nothing to decorate go straight to Dispatch.</p>}
 
+      {putBack && <ReasonDialog path="operations" title={`Put ${putBack.ref} back in Person packing`} intro="Use this if it was marked packed by mistake or something was missed. It cannot be undone once parcels have been made for it." confirm="Put back" action="pack_undo" params={{ order_id: putBack.id }} presets={['Marked packed by mistake', 'An item was missed']} onClose={() => { setPutBack(null); void refreshAll(); }} />}
       {mode === 'schedule' && <ScheduleView queue={queue.rows} loading={queue.loading} error={queue.error} retry={() => void queue.refresh()} route={route} />}
       {mode === 'machines' && <MachinesView machines={machines.rows} queue={queue.rows} loading={machines.loading} />}
     </div>
