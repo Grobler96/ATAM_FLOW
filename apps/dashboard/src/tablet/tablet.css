@@ -1,0 +1,19 @@
+/* Warehouse tablet: big touch targets, one column, no side menu. */
+.tablet { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg, inherit); }
+.tablet-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border, rgba(128,128,128,.3)); position: sticky; top: 0; background: var(--bg, Canvas); z-index: 5; }
+.tablet-home { font-weight: 700; font-size: 18px; text-decoration: none; color: inherit; }
+.tablet-who { font-size: 13px; }
+.tablet-main { width: min(960px, 100%); margin: 0 auto; padding: 16px; box-sizing: border-box; flex: 1; }
+.tablet-main .btn, .tablet-main .input, .tablet-main .select { min-height: 48px; font-size: 17px; }
+.tablet-big { display: flex; flex-direction: column; gap: 6px; padding: 28px 24px; text-decoration: none; color: inherit; font-size: 22px; }
+.tablet-row { display: flex; align-items: center; gap: 12px; padding: 18px 16px; text-decoration: none; color: inherit; font-size: 18px; }
+.tablet-line { display: flex; align-items: center; gap: 14px; padding: 12px; flex-wrap: wrap; }
+.tablet-line.is-done { opacity: .6; }
+.tablet-thumb { width: 96px; height: 96px; flex: 0 0 96px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: rgba(128,128,128,.12); }
+.tablet-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.tablet-qty { display: flex; align-items: center; gap: 6px; }
+.tablet-step { width: 52px; font-size: 24px; padding: 0; }
+.tablet-input { width: 84px; text-align: center; font-size: 22px; font-weight: 700; }
+.tablet-actions .btn { flex: 1 1 200px; }
+.tablet-issue { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) { .tablet-thumb { width: 72px; height: 72px; flex-basis: 72px; } .tablet-who { display: none; } }

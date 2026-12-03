@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRoleLookup } from './useRoleLookup';
 import type { Session } from '@supabase/supabase-js';
 import { ToastProvider, Modal } from '../ui/overlay';
-import { ContextProvider, useCtx, type RoleStatus } from '../data/context';
-import { rpc } from '../data/store';
+import { ContextProvider, useCtx } from '../data/context';
 import { navigate, NAV, useRoute } from '../router';
-import type { Role } from '../types';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { StatusBar } from './StatusBar';
@@ -48,20 +47,7 @@ import { FloorPage } from '../pages/Floor';
 import '../shell/shell.css';
 
 export function AppShell({ session }: { session: Session }) {
-  const [role, setRole] = useState<Role | null>(null); const [roleStatus, setRoleStatus] = useState<RoleStatus>('loading'); const [attempt, setAttempt] = useState(0);
-  // The role decides what every button does, so a failed lookup is retried and then shown, never quietly treated as "no role".
-  useEffect(() => {
-    let live = true; setRoleStatus('loading');
-    (async () => {
-      for (let i = 0; i < 3; i++) {
-        try { const r = await rpc<Role | null>('ui_my_role'); if (!live) return; setRole(r ?? null); setRoleStatus(r ? 'ok' : 'none'); return; }
-        catch { if (!live) return; await new Promise((res) => setTimeout(res, 600 * (i + 1))); }
-      }
-      if (live) { setRole(null); setRoleStatus('error'); }
-    })();
-    return () => { live = false; };
-  }, [attempt]);
-  const retryRole = useCallback(() => setAttempt((a) => a + 1), []);
+  const { role, roleStatus, retryRole } = useRoleLookup();
   return <ToastProvider><ContextProvider role={role} email={session.user.email ?? null} roleStatus={roleStatus} retryRole={retryRole}><Frame /></ContextProvider></ToastProvider>;
 }
 

@@ -6,8 +6,8 @@ const BUILD_ID = `${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${
 const publishVersion = () => ({ name: 'publish-version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID }) }); } });
 
 // Relative base so the same build works on any GitHub Pages path; routing is hash-based.
-// Two pages: the internal command centre (index.html) and the separate decorator portal (portal.html).
+// Three pages: the internal command centre (index.html), the separate decorator portal (portal.html) and the warehouse tablet (tablet.html).
 export default defineConfig({
   base: './', plugins: [react(), publishVersion()], test: { environment: 'node' }, define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
-  build: { sourcemap: false, rollupOptions: { input: { main: new URL('./index.html', import.meta.url).pathname, portal: new URL('./portal.html', import.meta.url).pathname } } }
+  build: { sourcemap: false, rollupOptions: { input: { main: new URL('./index.html', import.meta.url).pathname, portal: new URL('./portal.html', import.meta.url).pathname, tablet: new URL('./tablet.html', import.meta.url).pathname } } }
 });
