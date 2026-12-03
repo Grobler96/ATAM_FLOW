@@ -1,4 +1,4 @@
--- 3 Dec 2026: booking DTF prints in by quantity, a "Flag shortage" email, and a reason on each goods-in problem (NOT APPLIED yet).
+-- 3 Dec 2026: booking DTF prints in by quantity, a "Flag shortage" email, and a reason on each goods-in problem (APPLIED to the live project 3 Dec 2026 as "flow_tablet_booking_in"; the DTF actions workflow was published the same day).
 -- Daniel (booking in DTF prints): "allow to edit the qty received, if our printer sends in short then we can record this and request more transfers (ideally by a button that says
 -- Flag shortage), same layout as the normal email but it says: We have received x order but were short the below transfers please send asap, then the normal table."
 -- Daniel (goods in): "box at the end of each line to report an issue: dropdown, picking error, reason, so we can type in the box. We will then use this for our automated email."
