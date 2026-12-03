@@ -1,0 +1,27 @@
+# Purchase orders: delivery option and removing a line
+
+Built 3 Dec 2026 from Daniel's request. Database change: `supabase/pending/20261203000101_flow_po_delivery_and_line_removal.sql` (tested by `supabase/tests/po_delivery_and_removal_test.sql`, not applied).
+
+## Delivery option when raising
+- The Raise purchase orders window shows a **Delivery option** menu on each supplier's PO, listing the options from the supplier card (Suppliers page). The supplier's default is pre-selected.
+- The choice is sent as `options.shipping_option_id` to `create_po_for_orders`, which already passes `options` straight through, so **no n8n change is needed**.
+- The PO takes the option's cost (nothing if the goods total reaches its "free over" amount) and its lead time for the expected date, and remembers the option (`purchase_orders.shipping_option_id`, `shipping_option_name`). The electronic order (`po_tx_payload`) now sends the option chosen on the PO instead of always the supplier's default.
+- No option chosen (a supplier with none set up) behaves as before.
+
+## Removing a line
+- PO drawer, Lines: **Remove** on each live line, with a reason. Shown to admin and manager (the Purchasing workflow only lets those roles in).
+- Nothing is deleted. The line keeps its place, struck through, with who removed it, when and why; its quantity becomes 0 and the original is kept in `removed_qty`.
+- The customer order lines the PO line covered go back on the "needs buying" list (the link in `po_line_sources` is cleared).
+- PO subtotal, delivery (by the chosen option, else the supplier's free-delivery rule), VAT and total are worked out again.
+- Email to the supplier not sent yet: the waiting email is cancelled and a corrected one queued. Already sent: the line is removed and the answer says to tell the supplier.
+- Refused: once any of the line is received, the last live line (cancel the PO instead), a received/closed/cancelled PO, a PO raised in DecoNetwork, no reason given.
+- Sending, the electronic order and approval all skip removed lines.
+
+## n8n change needed before Remove works (not made)
+Workflow **ATAM_FLOW · Purchasing actions** (`0r4taz0NlJ3KOlO4`), node "Choose database action": add one entry to `map`, then publish:
+
+```js
+remove_po_line: { rpc: 'flow_po_remove_line', body: { p_line: p.line_id, p_reason: p.reason, p_actor: actor }, alloc: true },
+```
+
+`alloc: true` makes the workflow re-run stock allocation afterwards, so the freed demand is picked up. The workflow already limits callers to admin and manager.

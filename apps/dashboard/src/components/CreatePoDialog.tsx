@@ -7,6 +7,8 @@ import { navigate } from '../router';
 import { planPos, type PlanOrderInfo } from '../lib/poPlan';
 import { money } from '../lib/domain';
 import { whyNothingToBuy } from '../lib/poWhy';
+import type { ShippingOptionRow } from '../lib/supplierCards';
+import { chooseOption, deliveryWords } from '../lib/poDelivery';
 import type { BuyLineRow, OrderDecoratorRow, OrderLineRow, OrderRow, PoLineRow, PoRow, ProducerRow } from '../data/types';
 
 interface SupplierRow { id: string; name: string; email: string | null; lead_time_days: number; delivery_cost: number; can_deliver_to_producer?: boolean }
@@ -24,6 +26,7 @@ function Covered({ orderIds }: { orderIds: string[] }) {
 // A PO goes live as soon as it is raised (no draft, no approval); the email to the supplier still waits for a click on the Purchasing page.
 export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean; onClose: () => void; presetOrders?: string[] }) {
   const suppliers = useView<SupplierRow>('ui_suppliers'), orders = useView<OrderRow>('ui_orders'), producers = useView<ProducerRow>('ui_producers');
+  const shipping = useView<ShippingOptionRow>('ui_supplier_shipping'); const [opt, setOpt] = useState<Record<string, string>>({});
   const buy = useView<BuyLineRow>('ui_order_buy_lines'), dec = useView<OrderDecoratorRow>('ui_order_decorator_named');
   const [picked, setPicked] = useState<string[] | null>(presetOrders && presetOrders.length ? presetOrders : null);
   const [fallback, setFallback] = useState(''); const [reqBy, setReqBy] = useState(''); const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<string[]>([]);
@@ -42,12 +45,14 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
   const live = plan.groups.filter((g) => !skip.has(g.key));
   const where = (g: (typeof plan.groups)[number]) => dest[g.key] ?? (g.deliverTo === 'producer' ? g.producerId ?? 'warehouse' : 'warehouse');
 
+  const optionsOf = (supplierId: string | null) => shipping.rows.filter((o) => o.supplier_id === supplierId && o.is_active);
+  const chosenOption = (key: string, supplierId: string | null) => chooseOption(optionsOf(supplierId), opt[key]);
   async function submit() {
     setBusy(true); setErrs([]);
     const made: { id: string; ref: string }[] = []; const bad: string[] = []; const done = new Set<string>();
     for (const g of live) {
       const w = where(g);
-      const r = await exceptionActionTo('purchasing', 'create_po_for_orders', { supplier_id: g.supplierId, order_ids: g.orderIds, options: { live: true, skus: g.skus, ...(reqBy ? { required_by: reqBy } : {}), ...(w !== 'warehouse' ? { deliver_to: 'producer', producer_id: w } : {}) } });
+      const r = await exceptionActionTo('purchasing', 'create_po_for_orders', { supplier_id: g.supplierId, order_ids: g.orderIds, options: { live: true, skus: g.skus, ...(reqBy ? { required_by: reqBy } : {}), ...(chosenOption(g.key, g.supplierId) ? { shipping_option_id: chosenOption(g.key, g.supplierId) } : {}), ...(w !== 'warehouse' ? { deliver_to: 'producer', producer_id: w } : {}) } });
       if (r.ok === false) bad.push(`${g.supplier}: ${String(r.error ?? 'could not be raised')}`);
       else { made.push({ id: String(r.po_id ?? ''), ref: String(r.af_po_ref ?? '') }); done.add(g.key); }
     }
@@ -86,6 +91,10 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
                   <option value="warehouse">Our warehouse</option>
                   {producers.rows.filter((p) => p.is_active).map((p) => <option key={p.id} value={p.id}>Straight to {p.name}{p.id === g.producerId ? ' (this order’s decorator)' : ''}</option>)}
                 </select></Field>
+              {optionsOf(g.supplierId).length > 0 && <Field label="Delivery option">
+                <select className="select" aria-label={`Delivery option for ${g.supplier}`} value={chosenOption(g.key, g.supplierId) ?? ''} onChange={(e) => setOpt((d) => ({ ...d, [g.key]: e.target.value }))}>
+                  {optionsOf(g.supplierId).map((o) => <option key={o.id} value={o.id}>{deliveryWords(o, g.cost)}</option>)}
+                </select></Field>}
               {w !== 'warehouse' && sup && sup.can_deliver_to_producer === false && <p className="warn" role="status">{sup.name} is not marked as able to deliver straight to a decorator. Check with them first.</p>}
               {g.missingCost > 0 && <p className="warn" role="status">{g.missingCost} item(s) have no cost in the catalogue. The PO cannot go live until every line has a cost.</p>}
             </section>); })}

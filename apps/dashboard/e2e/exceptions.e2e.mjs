@@ -1007,5 +1007,16 @@ try {
   { const { page: pv, ctx: cv } = await newPage(browser, { role: 'viewer' }); await signIn(pv); await pv.getByRole('button', { name: /Quick actions/ }).click(); ok(await pv.getByRole('menuitem', { name: /Allocate stock/ }).isDisabled(), 'viewers cannot run workflows'); await cv.close(); }
   { const { page: po, ctx: co } = await newPage(browser); await signIn(po); await co.setOffline(true); await po.waitForSelector('text=Offline'); ok(true, 'offline state is shown in the status bar'); await co.close(); }
   { const { page: pm, ctx: cm } = await newPage(browser, { viewport: { width: 390, height: 844 }, dsf: 2 }); await signIn(pm); ok(!(await pm.locator('.sidebar').isVisible()) || (await pm.locator('.sidebar').boundingBox()).x < 0, 'sidebar is off-canvas on a phone'); ok((await pm.locator('.kpi').first().isVisible()), 'KPIs visible on a phone'); await shot(pm, '14-mobile-home'); await pm.getByRole('button', { name: 'Open menu' }).click(); await pm.waitForTimeout(350); await shot(pm, '15-mobile-menu'); await cm.close(); }
+  console.log('removing a PO line');
+  { const gone = F.poLines.filter((l) => l.po_id === 'po-0').map((l, i) => i === 1 ? { ...l, removed_at: '2026-12-03T10:00:00Z', removed_by: 'sam', removed_reason: 'Out of stock', removed_qty: l.qty_expected, qty_expected: 0 } : l);
+    const { page: pr, ctx: cr, st: sr } = await newPage(browser, { role: 'manager', views: { ui_po_lines: [...F.poLines.filter((l) => l.po_id !== 'po-0'), ...F.poLines.filter((l) => l.po_id === 'po-0').slice(0, 2), { id: 'pl-0-x', po_id: 'po-0', line_no: 3, sku: 'RM-3', product_name: 'Cap', colour: null, size: null, qty_expected: 0, qty_received: 0, qty_outstanding: 0, qty_short: 0, qty_damaged: 0, unit_cost: 2, line_total: 0, expected_date: null, removed_at: '2026-12-03T10:00:00Z', removed_by: 'sam', removed_reason: 'Out of stock', removed_qty: 4 }] } }); await signIn(pr);
+    await goto(pr, '#/purchasing/po-0'); await pr.getByRole('dialog').waitFor();
+    ok((await pr.locator('tr[data-removed="true"]').count()) === 1 && (await pr.getByText('removed (4)').count()) === 1, 'a removed line stays on the PO, struck through');
+    const rb = pr.getByRole('button', { name: /^Remove .* from this purchase order$/ }); ok((await rb.count()) === 2, 'each live line has a Remove button, the removed one does not');
+    await rb.first().click(); const rd = pr.getByRole('dialog', { name: /^Remove .* from AF-PO-1001$/ }); await rd.waitFor();
+    ok(await rd.getByRole('button', { name: 'Remove line' }).isDisabled(), 'a reason is needed before the line comes off');
+    await rd.getByRole('button', { name: 'Supplier is out of stock' }).click(); await rd.getByRole('button', { name: 'Remove line' }).click(); await pr.waitForTimeout(500);
+    { const c = sr.n8n.filter((x) => x.path === 'purchasing' && x.body?.action === 'remove_po_line').pop(); ok(!!c && c.body.params.reason === 'Supplier is out of stock' && /^pl-0-/.test(c.body.params.line_id), 'removing a line sends the line and the reason to the purchasing action'); }
+    await cr.close(); }
 } finally { await browser.close(); server.kill(); }
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nALL E2E CHECKS PASSED'); process.exit(failures ? 1 : 0);
