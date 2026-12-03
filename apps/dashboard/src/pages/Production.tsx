@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { MachinesView } from './MachinesView';
 import { Button, EmptyState, Panel, Segmented, Skeleton, Status, Tag } from '../ui/primitives';
 import { DataTable, type Column, type ViewDef } from '../ui/DataTable';
 import { ScopeBanner } from '../components/ScopeBanner';
-import { useView } from '../data/store';
+import { useView, refreshAll } from '../data/store';
+import { useCtx } from '../data/context';
+import { useToast } from '../ui/overlay';
+import { BOARD_COLUMNS, boardColumn, markPacked, packingNote, type PersonPackingRow } from '../lib/productionFlow';
 import { href, navigate, tableStateFromQuery, type Route } from '../router';
 import { useRunner } from '../shell/useRunner';
 import { WORKFLOWS } from '../lib/workflows';
@@ -14,12 +17,17 @@ import type { ExceptionRow } from '../types';
 import type { ArtworkStatusRow, MachineRow, OrderRow, QueueRow, TpOrderRow } from '../data/types';
 
 type Mode = 'board' | 'schedule' | 'machines';
-const COLS: { id: string; label: string; tone: string }[] = [{ id: 'stock', label: 'Awaiting stock', tone: 'var(--high)' }, { id: 'ready', label: 'Ready to produce', tone: 'var(--good)' }, { id: 'queued', label: 'Queued', tone: 'var(--accent)' },
-  { id: 'progress', label: 'In progress', tone: 'var(--accent-2)' }, { id: 'qc', label: 'Quality check', tone: 'var(--accent)' }, { id: 'done', label: 'Complete', tone: 'var(--good)' }, { id: 'blocked', label: 'Blocked', tone: 'var(--critical)' }, { id: 'producer', label: 'With producer', tone: 'var(--low)' }];
+const COLS = BOARD_COLUMNS;
 
 export function ProductionPage({ route }: { route: Route }) {
   const mode = (route.query.get('view') as Mode) || 'board';
-  const orders = useView<OrderRow>('ui_orders'), queue = useView<QueueRow>('ui_production_queue'), machines = useView<MachineRow>('ui_machines'), tpo = useView<TpOrderRow>('ui_tp_orders'), art = useView<ArtworkStatusRow>('ui_artwork_status'), ex = useView<ExceptionRow>('ui_exceptions');
+  const orders = useView<OrderRow>('ui_orders'), queue = useView<QueueRow>('ui_production_queue'), machines = useView<MachineRow>('ui_machines'), tpo = useView<TpOrderRow>('ui_tp_orders'), art = useView<ArtworkStatusRow>('ui_artwork_status'), ex = useView<ExceptionRow>('ui_exceptions'), pack = useView<PersonPackingRow>('ui_person_packing');
+  const { canAct } = useCtx(); const toast = useToast(); const [packing, setPacking] = useState<string | null>(null);
+  async function packed(orderId: string, ref: string) {
+    setPacking(orderId); const r = await markPacked(orderId); setPacking(null);
+    if (r.ok === false) { toast.push({ tone: 'bad', title: 'Could not mark packed', body: String(r.error ?? 'That did not work.') }); return; }
+    toast.push({ tone: 'good', title: `${ref} packed`, body: 'It now moves to Dispatch.' }); void refreshAll();
+  }
   const runner = useRunner(); const sched = WORKFLOWS.find((w) => w.id === 'scheduler')!;
   const set = (m: Mode) => navigate('production', { view: m === 'board' ? undefined : m });
   const loading = orders.loading || queue.loading;
@@ -28,12 +36,12 @@ export function ProductionPage({ route }: { route: Route }) {
     const open = orders.rows.filter((o) => o.order_status !== 'dispatched');
     return open.map((o) => {
       const steps = queue.rows.filter((q) => q.order_id === o.id), tp = tpo.rows.find((t) => t.order_id === o.id && t.tp_status), a = art.rows.find((x) => x.order_id === o.id);
-      const col = tp ? 'producer' : o.order_status === 'blocked' || o.order_status === 'on_hold' ? 'blocked' : o.order_status === 'awaiting_stock' || o.order_status === 'stock_allocated' ? 'stock' : o.order_status === 'quality_check' ? 'qc'
-        : o.order_status === 'ready_for_dispatch' ? 'done' : o.order_status === 'in_production' || steps.some((s) => s.status === 'in_progress') ? 'progress' : steps.some((s) => s.planned_start) ? 'queued' : 'ready';
+      const pk = pack.rows.find((x) => x.order_id === o.id);
+      const col = boardColumn({ orderStatus: o.order_status, withProducer: !!tp, stepRunning: steps.some((s) => s.status === 'in_progress'), stepPlanned: steps.some((s) => s.planned_start), packingWaiting: !!pk?.waiting });
       const reason = o.order_status === 'on_hold' ? 'On hold' + (o.status_reason ? ': ' + o.status_reason : ' (no reason recorded)') : o.order_status === 'blocked' ? o.status_reason ?? 'Blocked' : steps.find((s) => s.blocked_reason)?.blocked_reason ?? null;
-      return { o, col, steps, tp, a, reason, machine: steps.find((s) => s.machine_code)?.machine_code ?? null, eta: steps.map((s) => s.planned_end).filter(Boolean).sort().pop() ?? null, late: steps.some((s) => s.is_late), sev: ex.rows.find((e) => e.order_refs.includes(o.order_ref))?.severity };
+      return { o, col, pk, steps, tp, a, reason, machine: steps.find((s) => s.machine_code)?.machine_code ?? null, eta: steps.map((s) => s.planned_end).filter(Boolean).sort().pop() ?? null, late: steps.some((s) => s.is_late), sev: ex.rows.find((e) => e.order_refs.includes(o.order_ref))?.severity };
     });
-  }, [orders.rows, queue.rows, tpo.rows, art.rows, ex.rows]);
+  }, [orders.rows, queue.rows, tpo.rows, art.rows, ex.rows, pack.rows]);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -49,19 +57,20 @@ export function ProductionPage({ route }: { route: Route }) {
               <header className="panel-head"><div className="panel-title">{c.label}<span className="count num">{list.length}</span></div></header>
               <div style={{ overflowY: 'auto', padding: 8, display: 'grid', gap: 8, alignContent: 'start' }}>
                 {list.length === 0 && <p className="dim" style={{ padding: 8 }}>Nothing here.</p>}
-                {list.slice(0, 40).map(({ o, steps, tp, a, reason, machine, eta, late, sev }) => { const ss = stockStatus(o); return (
+                {list.slice(0, 40).map(({ o, pk, steps, tp, a, reason, machine, eta, late, sev }) => { const ss = stockStatus(o); return (
                   <a key={o.id} href={href('orders/' + o.order_ref.replace('#', ''))} className="panel" style={{ display: 'grid', gap: 6, padding: 10, color: 'inherit', textDecoration: 'none', borderLeft: `3px solid ${sev === 'critical' || late ? 'var(--critical)' : sev === 'high' ? 'var(--high)' : 'var(--border-strong)'}` }}>
                     <div className="row" style={{ justifyContent: 'space-between' }}><b className="mono">{o.order_ref}</b><DueCell days={o.days_to_due} /></div>
                     <div className="muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.customer_name}</div>
                     <div className="row wrap" style={{ gap: 4 }}>{o.decoration_methods.map((m) => <Tag key={m}>{METHOD_LABEL[m] ?? m}</Tag>)}<Tag>{plural(o.total_units, 'unit')}</Tag>{o.priority > 0 && <Status tone={PRIORITY[o.priority].tone} plain>{PRIORITY[o.priority].label}</Status>}</div>
                     <div className="row wrap dim" style={{ gap: 10, fontSize: 11.5 }}><span>{machine ?? (steps.length ? 'No machine' : 'Not scheduled')}</span><span>Stock: {ss.label}</span><span>Artwork: {a ? (a.blocking_issues ? `${a.blocking_issues} issue(s)` : 'ready') : 'n/a'}</span>{tp && <span>{tp.producer_name}</span>}{eta && <span>ETA {shortDate(eta)}</span>}</div>
+                    {c.id === 'packing' && pk && <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}><span className="muted">{packingNote(pk)}</span><Button size="sm" variant="primary" disabled={!canAct || packing === o.id} onClick={(e) => { e.preventDefault(); void packed(o.id, o.order_ref); }}>{packing === o.id ? 'Saving…' : 'Mark packed'}</Button></div>}
                     {reason && <div className="warn" style={{ fontSize: 12 }}>{reason}</div>}{late && <Status tone="critical" plain>Predicted late</Status>}
                   </a>); })}
                 {list.length > 40 && <p className="dim" style={{ padding: 8 }}>+{list.length - 40} more. Use Orders to see them all.</p>}
               </div>
             </section>); })}
         </div>))}
-      {mode === 'board' && <p className="dim">The board shows each order's current stage from DecoNetwork and the engines. Moving cards by hand is not built yet, so stage changes happen through the real work (stock secured, scheduler, scans).</p>}
+      {mode === 'board' && <p className="dim">The board shows each order's current stage from DecoNetwork and the engines. Moving cards by hand is not built yet, so stage changes happen through the real work (stock secured, scheduler, scans). Person packing holds finished orders tagged Requires person packing until someone presses Mark packed; orders with nothing to decorate go straight to Dispatch.</p>}
 
       {mode === 'schedule' && <ScheduleView queue={queue.rows} loading={queue.loading} error={queue.error} retry={() => void queue.refresh()} route={route} />}
       {mode === 'machines' && <MachinesView machines={machines.rows} queue={queue.rows} loading={machines.loading} />}
