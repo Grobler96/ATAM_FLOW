@@ -15,10 +15,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v70', date: '2026-12-03', status: 'built', areas: ['Buying'], title: 'Fix: removing a PO line no longer loses a delivery cost typed in by hand',
+  { v: 'v70', date: '2026-12-03', status: 'live', areas: ['Buying'], title: 'Fix: removing a PO line no longer loses a delivery cost typed in by hand',
     summary: 'When a purchase order is raised the buyer can type a delivery cost over the supplier rule. Taking a line off the order used to reset it to the rule.',
     changes: ['A delivery cost that differs from what the supplier rule gives is kept when a line comes off.', 'A cost that followed the rule still follows it, so a free-delivery order that drops under the threshold starts charging.'],
-    watch: 'Not live until the database change is applied. Tested on a test database only.' },
+    watch: 'The database change is applied (3 Dec). Tested on a test database only: take a line off a PO that has a typed-in delivery cost and check the cost stays.' },
   { v: 'v69', date: '2026-12-03', status: 'live', areas: ['Production worksheet'], title: 'Worksheet: print by logo',
     summary: 'Daniel asked for the production worksheet to show a logo once when several garments use the same one, then list the garments that carry it.',
     changes: ['A new Print by logo button next to Print worksheet in the order drawer. Each logo is shown once with its picture, file, stitches, colours and approval, then a table of the items that use it with their sizes and quantities.', 'The same logo means the identical stored file used for the same kind of decoration. A design with no stored file is never grouped; it stays on its garment.', 'The normal Print worksheet is unchanged, so nothing Daniel already likes is lost.'],

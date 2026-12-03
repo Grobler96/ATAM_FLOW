@@ -2,7 +2,7 @@
 -- (Found in review of 20261203000101.) When a PO is raised the buyer can type a delivery cost that overrides the chosen option or the supplier's free-delivery rule.
 -- Removing a line then worked the delivery out again from the rule and lost that figure. Now: if the PO's delivery cost is not what the rule gives at the
 -- PO's current subtotal, it was set by hand and is kept; otherwise it follows the rule as before.
--- NOT APPLIED to the live project yet (written and tested in supabase/pending; apply only when told).
+-- Applied to the live project 3 Dec 2026.
 
 create or replace function pg_temp.patch_fn(p_sig text, p_from text, p_to text) returns void language plpgsql as $$
 declare v_def text; v_new text;
