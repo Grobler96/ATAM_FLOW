@@ -1,6 +1,6 @@
 -- 4 Dec 2026: goods in shows which sales order each PO line is for (Daniel, 3 Dec: "when booking stock in can we display the sales order number it relates to").
 -- ui_po_lines gets one column on the end, for_orders: the order references this line is buying stock for (from the PO line's sources). Nothing else changes.
--- NOT APPLIED to the live project yet (written and tested in supabase/pending; apply only when told).
+-- Applied to the live project on 4 Dec 2026.
 create or replace view public.ui_po_lines with (security_invoker = true) as
   select l.id, l.po_id, l.line_no, l.sku, l.product_name, l.colour, l.size, l.qty_expected, greatest(l.qty_received, l.qty_received_af) as qty_received, l.qty_outstanding_eff as qty_outstanding,
          l.qty_short, l.qty_damaged, l.qty_incorrect, l.qty_replacement_due, l.unit_cost, l.line_total, l.expected_date, l.received_date, l.discrepancy_status,

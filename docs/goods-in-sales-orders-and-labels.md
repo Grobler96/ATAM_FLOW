@@ -1,6 +1,6 @@
 # Goods in: sales orders, label status and English dates
 
-Built 4 Dec 2026 from Daniel's email of 3 Dec ("flow feedback goods in"). Database change: `supabase/pending/20261204000106_goods_in_sales_orders.sql` (NOT applied yet; tested by `supabase/tests/goods_in_sales_orders_test.sql`).
+Built 4 Dec 2026 from Daniel's email of 3 Dec ("flow feedback goods in"). Database change: `supabase/migrations/20261204000106_goods_in_sales_orders.sql` (applied live 4 Dec 2026; tested by `supabase/tests/goods_in_sales_orders_test.sql`).
 
 ## What changed
 
