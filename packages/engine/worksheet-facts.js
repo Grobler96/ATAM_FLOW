@@ -35,7 +35,7 @@ function parseWorksheet(input) {
   const val = (i, re) => { const m = toks[i].match(re); if (!m) return null; const rest = (m[1] || '').trim(); if (rest) return { value: rest, used: 0 }; const nx = toks[i + 1] || ''; return LABELISH.test(nx) || /^(ITEM:|Page \d)/.test(nx) ? { value: '', used: 0 } : { value: nx, used: 1 }; };
   const newDesign = (label) => {
     if (!item) { out.warnings.push('A design was found before any item: ' + label); item = { item_id: null, product_code: null, product_name: null, designs: [] }; out.items.push(item); }
-    design = { side, process: /^EMBROIDERY$/i.test(label) ? 'embroidery' : /^PRINT/i.test(label) ? 'print' : label.toLowerCase(), process_label: label, location: null, size_text: null, width_mm: null, height_mm: null, top_mm: null, left_mm: null, stitch_count: null, thread_colours: [], image_colours: [] };
+    design = { side, process: /^EMBROIDERY$/i.test(label) ? 'embroidery' : /^PRINT/i.test(label) ? 'print' : label.toLowerCase(), process_label: label, location: null, size_text: null, width_mm: null, height_mm: null, top_mm: null, left_mm: null, stitch_count: null, file_name: null, thread_colours: [], image_colours: [] };
     raws = []; item.designs.push(design); design._raws = raws; mode = null;
   };
   for (let i = 0; i < toks.length; i++) {
@@ -63,7 +63,7 @@ function parseWorksheet(input) {
       if ((r = val(i, /^Top:\s*(.*)$/))) { design.top_mm = cmToMm(r.value); i += r.used; mode = null; continue; }
       if ((r = val(i, /^Left:\s*(.*)$/))) { design.left_mm = cmToMm(r.value); i += r.used; mode = null; continue; }
       if ((r = val(i, /^Stitch Count:\s*(.*)$/))) { const n = r.value.replace(/,/g, '').match(/\d+/); design.stitch_count = n ? parseInt(n[0], 10) : null; i += r.used; mode = null; continue; }
-      if ((r = val(i, /^(?:Design File|Fule|File) Name:\s*(.*)$/))) { i += r.used; mode = null; continue; }   // the file name is not kept
+      if ((r = val(i, /^(?:Design File|Fule|File) Name:\s*(.*)$/))) { if (r.value && !design.file_name) design.file_name = r.value.trim(); i += r.used; mode = null; continue; }   // the name the team gave the file (DecoNetwork prints it on "Fule Name:", sometimes "Design File Name:"); kept from 4 Dec
       if (/^Colorway Colou?rs$/i.test(t)) { mode = 'thread'; continue; }
       if (/^Mapped Colou?rs$/i.test(t)) { mode = 'mapped'; continue; }
       if (mode === 'thread') {

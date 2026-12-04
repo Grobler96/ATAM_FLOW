@@ -94,3 +94,12 @@ test('a process that is not embroidery or plain printing keeps its own name', ()
   const r = parseWorksheet('PRODUCTION ORDER #: 5\nITEM: 333333 (NB1) Name Badge\nFront Designs\nPROCESS:BADGE PRINTING SIZE & POSITION\nDesign File Name:\nDesign Size:33.4cm x 14.0cm\nDecoration Location:Front\nFule Name: badge.jpg\nOTHER DETAILS');
   assert.equal(r.items[0].designs[0].process, 'badge printing'); assert.equal(r.items[0].designs[0].location, 'Front'); assert.equal(r.items[0].designs[0].width_mm, 334);
 });
+
+test('keeps the file name the team gave the design, inline or wrapped onto the next line, and none when the sheet has none', () => {
+  const r = parseWorksheet(REAL_MANY);
+  assert.equal(r.items[0].designs[0].file_name, 'Sample_logo.EMB');   // wrapped onto the next line
+  assert.equal(r.items[1].designs[0].file_name, null);                 // "Design File Name:" left empty on this sheet
+  const real = parseWorksheet('PRODUCTION ORDER #: 637028\nITEM: 3762453201 (RX101) Stockeld Park Team - Pro polo\nCOLOR\nred\nSIZE QTY\nSmall 10\nTot.: 10\nFront Designs\nPROCESS:EMBROIDERY SIZE & POSITION OTHER DETAILS\nDesign File Name:\nDesign Size:11.03cm x 8.61cm\nDecoration Location:Left Chest\nFule Name: stockteam.EMB\nColorway Colors\n[Madeira Classic 40]: (1001)\nStitch Count: 6384\nBack Designs\nPROCESS:PRINTING SIZE & POSITION OTHER DETAILS\nDesign File Name:\nDesign Size:20.05cm x 16.56cm\nDecoration Location:Back\nFule Name:\nstockeld_park_team_back_logo.pdf\nMapped Colors\nWhite');
+  assert.deepEqual(real.items[0].designs.map((d) => d.file_name), ['stockteam.EMB', 'stockeld_park_team_back_logo.pdf']);
+  assert.equal(real.items[0].designs[0].stitch_count, 6384); assert.equal(real.items[0].designs[1].location, 'Back');
+});

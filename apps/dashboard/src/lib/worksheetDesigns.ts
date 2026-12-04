@@ -4,7 +4,7 @@
 export interface ThreadColour { brand: string; code: string; name?: string | null }
 export interface WorksheetDesignRow {
   id: string; order_id: string; order_ref: string; deco_line_id: string | null; product_code: string | null; product_name: string | null; side: string | null; process: string; process_label: string | null;
-  location: string | null; size_text: string | null; width_mm: number | null; height_mm: number | null; top_mm: number | null; left_mm: number | null; stitch_count: number | null;
+  location: string | null; size_text: string | null; width_mm: number | null; height_mm: number | null; top_mm: number | null; left_mm: number | null; stitch_count: number | null; file_name?: string | null;
   thread_colours: ThreadColour[]; image_colours: string[]
 }
 type FileKey = { order_ref: string; deco_line_id: string | null; area: string; process: string | null };

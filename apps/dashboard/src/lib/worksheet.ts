@@ -31,7 +31,7 @@ const designOf = (f: ArtworkFileRow, sheet: WorksheetDesignRow[] = [], pics: Rec
     stitches: f.stitch_count && f.stitch_count > 0 ? f.stitch_count : w?.stitch_count && w.stitch_count > 0 ? w.stitch_count : null,
     colourChanges: typeof f.colour_changes === 'number' && f.colour_changes >= 0 ? f.colour_changes : null,
     threads: w ? threadLines(w) : [], offBrand: w ? nonMadeiraThreads(w) : [], colours: w ? w.image_colours : [],
-    approval: f.approval_status === 'approved' ? 'Approved' : f.approval_status === 'rejected' ? 'Rejected' : f.approval_status === 'pending' ? 'Waiting for the customer' : 'Not known', picture: safeUrl(f.thumbnail_url) || safeUrl(pics[f.id]), file: fileName(f.storage_path), stored: f.storage_status === 'stored' || f.storage_status === 'manual', hash: f.content_hash && f.storage_status === 'stored' ? f.content_hash : null };
+    approval: f.approval_status === 'approved' ? 'Approved' : f.approval_status === 'rejected' ? 'Rejected' : f.approval_status === 'pending' ? 'Waiting for the customer' : 'Not known', picture: safeUrl(f.thumbnail_url) || safeUrl(pics[f.id]), file: w?.file_name?.trim() || fileName(f.storage_path), stored: f.storage_status === 'stored' || f.storage_status === 'manual', hash: f.content_hash && f.storage_status === 'stored' ? f.content_hash : null };
 };
 
 export function buildWorksheet(order: Pick<OrderRow, 'order_ref' | 'customer_name' | 'due_date'>, dispatch: QueueRow | null, lines: OrderLineRow[], files: ArtworkFileRow[], sheet: WorksheetDesignRow[] = [], pics: Record<string, string> = {}): Worksheet {

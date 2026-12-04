@@ -39,6 +39,12 @@ describe('buildWorksheet', () => {
     expect((html.match(/class="sw"/g) ?? []).length).toBe(2);   // only White and the hex code get a swatch
     expect(w.gaps.join(' ')).not.toMatch(/Thread colours are not held/);
   });
+  it('shows the file name from the DecoNetwork sheet, and falls back to the stored file name', () => {
+    const sheet = [{ id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: null, product_name: null, side: 'Back', process: 'print', process_label: 'PRINTING', location: 'Collar: Back', size_text: '25.06cm x 10.82cm', width_mm: 250.6, height_mm: 108.2, top_mm: null, left_mm: null, stitch_count: null, thread_colours: [], image_colours: ['#FCFDFD'] }];
+    const w = buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Collar: Back', process: 'dtf' })], sheet.map((r) => ({ ...r, file_name: 'stockteam.EMB' })));
+    expect(w.garments[0].designs[0].file).toBe('stockteam.EMB');
+    expect(buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Collar: Back', process: 'dtf' })], sheet).garments[0].designs[0].file).not.toBe('stockteam.EMB');
+  });
   it('prefers the size on the DecoNetwork sheet (where the design is placed) over the artwork file\'s own canvas size', () => {
     const sheet = [{ id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: null, product_name: null, side: 'Back', process: 'print', process_label: 'PRINTING', location: 'Collar: Back', size_text: '25.06cm x 10.82cm', width_mm: 250.6, height_mm: 108.2, top_mm: null, left_mm: null, stitch_count: null, thread_colours: [], image_colours: ['#FCFDFD'] }];
     const w = buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Collar: Back', process: 'dtf', width_mm: 280, height_mm: 140 })], sheet);
