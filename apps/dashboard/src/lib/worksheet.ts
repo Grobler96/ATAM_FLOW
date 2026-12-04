@@ -114,13 +114,15 @@ const CSS = `*{box-sizing:border-box}body{font:12px/1.35 Arial,Helvetica,sans-se
 
 const picCell = (d: WsDesign): string => `<td class="pic">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none">no picture</span>'}</td>`;
 const stitchCell = (d: WsDesign): string => `<td>${d.stitches !== null ? d.stitches.toLocaleString('en-GB') + (d.colourChanges !== null ? `<br><span class="dim">${d.colourChanges} colour change${d.colourChanges === 1 ? '' : 's'}</span>` : '') : d.process.toLowerCase() === 'embroidery' ? '<span class="none">not recorded</span>' : '—'}</td>`;
-const colourCell = (d: WsDesign): string => `<td>${d.threads.length ? d.threads.map((t) => esc(t)).join('<br>') + (d.offBrand.length ? `<br><b class="none">NOT MADEIRA: ${d.offBrand.map((t) => esc(t)).join(', ')}. Correct the design file.</b>` : '') : d.colours.length ? d.colours.map((c) => { const sw = swatchColour(c); return `${sw ? `<span class="sw" style="background:${sw}"></span>` : ''}${esc(c)}`; }).join('<br>') : '<span class="none">not recorded</span>'}</td>`;
+// "Madeira Classic 40: 1110, 1278": the brand and thread weight before the first colon is bold so the machine operator can find the thread family at a glance
+export const threadHtml = (line: string): string => { const i = line.indexOf(': '); return i > 0 ? `<b>${esc(line.slice(0, i + 1))}</b>${esc(line.slice(i + 1))}` : esc(line); };
+const colourCell = (d: WsDesign): string => `<td>${d.threads.length ? d.threads.map(threadHtml).join('<br>') + (d.offBrand.length ? `<br><b class="none">NOT MADEIRA: ${d.offBrand.map((t) => esc(t)).join(', ')}. Correct the design file.</b>` : '') : d.colours.length ? d.colours.map((c) => { const sw = swatchColour(c); return `${sw ? `<span class="sw" style="background:${sw}"></span>` : ''}${esc(c)}`; }).join('<br>') : '<span class="none">not recorded</span>'}</td>`;
 const fileCell = (d: WsDesign): string => `<td>${d.file ? `<span style="word-break:break-all">${esc(d.file)}</span><br>` : ''}${esc(d.format)} v${d.version}${d.stored ? '' : '<br><span class="none">file not stored</span>'}</td>`;
-const designRows = (ds: WsDesign[]): string => ds.length === 0 ? '<tr><td colspan="8" class="none">No design held in Flow for this item.</td></tr>' : ds.map((d) => `<tr>${picCell(d)}<td><b>${esc(d.area)}</b><br><span class="dim">${esc(d.process)}</span></td>
-<td>${d.size ? esc(d.size) : '<span class="none">not recorded</span>'}</td><td>${d.position ? esc(d.position) : '<span class="none">not recorded</span>'}</td>${stitchCell(d)}
+const designRows = (ds: WsDesign[]): string => ds.length === 0 ? '<tr><td colspan="7" class="none">No design held in Flow for this item.</td></tr>' : ds.map((d) => `<tr>${picCell(d)}<td><b>${esc(d.area)}</b><br><span class="dim">${esc(d.process)}</span></td>
+<td>${d.size ? esc(d.size) : '<span class="none">not recorded</span>'}</td>${stitchCell(d)}
 ${colourCell(d)}
 ${fileCell(d)}<td>${esc(d.approval)}</td></tr>`).join('');
-const DHEAD = '<thead><tr><th>Picture</th><th>Placement</th><th>Size</th><th>Position</th><th>Stitches</th><th>Colours</th><th>File</th><th>Customer approval</th></tr></thead>';
+const DHEAD = '<thead><tr><th>Picture</th><th>Placement</th><th>Decoration size</th><th>Stitches</th><th>Colours</th><th>File</th><th>Customer approval</th></tr></thead>';
 
 // embroidery first, then print: each in its own table under a heading
 const designTables = (ds: WsDesign[]): string => {
@@ -133,7 +135,7 @@ const sizeText = (sz: { size: string; qty: number }[]): string => sz.map((x) => 
 const sizeCols = (uses: { sizes: { size: string; qty: number }[] }[]): string[] => [...new Set(uses.flatMap((u) => u.sizes.map((x) => x.size)))].sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b));
 const sizeGrid = (cols: string[], sizes: { size: string; qty: number }[]): string => cols.map((c) => { const q = sizes.filter((x) => x.size === c).reduce((t, x) => t + x.qty, 0); return `<td class="c">${q || '-'}</td>`; }).join('');
 const logoBlock = (g: WsLogoGroup): string => { const d = g.design; const cols = sizeCols(g.uses);
-  const colourLine = isEmb(d) ? (d.threads.length ? d.threads.map(esc).join('; ') + (d.offBrand.length ? ` <b class="none">NOT MADEIRA: ${d.offBrand.map(esc).join(', ')}</b>` : '') : '<span class="none">thread colours not held</span>') : (d.colours.length ? d.colours.map(esc).join(', ') : '<span class="none">print colours not held</span>');
+  const colourLine = isEmb(d) ? (d.threads.length ? d.threads.map(threadHtml).join('; ') + (d.offBrand.length ? ` <b class="none">NOT MADEIRA: ${d.offBrand.map(esc).join(', ')}</b>` : '') : '<span class="none">thread colours not held</span>') : (d.colours.length ? d.colours.map(esc).join(', ') : '<span class="none">print colours not held</span>');
   const stitch = isEmb(d) ? ` | ${d.stitches !== null ? d.stitches.toLocaleString('en-GB') + ' stitches' + (d.colourChanges !== null ? `, ${d.colourChanges} colour change${d.colourChanges === 1 ? '' : 's'}` : '') : '<span class="none">stitch count not recorded</span>'}` : '';
   return `<div class="dh"><span>${String(g.no).padStart(2, '0')} | ${isEmb(d) ? 'EMBROIDERY' : esc(d.process.toUpperCase())} - ${esc(g.location)}</span><span>${g.units} application${g.units === 1 ? '' : 's'}</span></div>
 <div class="dd">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none pic">no picture</span>'}<div><div><b>Artwork file:</b> ${d.file ? `<span style="word-break:break-all">${esc(d.file)}</span>` : '<span class="none">file name not recorded</span>'} <span class="dim">(${esc(d.format)} v${d.version}, ${esc(d.approval)})</span></div>
@@ -152,9 +154,9 @@ ${designTables(g.designs)}`).join('');
   const body = byLogo ? garments : perGarment;
   const extra = w.orderDesigns.length ? `<div class="item"><span>DESIGNS FOR THE WHOLE ORDER</span><span></span></div>${designTables(w.orderDesigns)}` : '';
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>Production worksheet ${esc(w.ref)}</title><style>${CSS}</style></head><body><section class="pg">
-<div class="bar"><span>PRODUCTION ORDER #: ${esc(w.ref.replace('#', ''))}</span><span>DISPATCH DATE: ${esc(day(w.due))}</span></div>
+<div class="bar"><span>ATAM PRODUCTION ORDER #: ${esc(w.ref.replace('#', ''))}</span><span>DISPATCH DATE: ${esc(day(w.due))}</span></div>
 <div class="top"><div><h2>${esc(w.customer)}</h2></div>
-<div><div><span class="k">Dispatch by</span><br><b class="hl">${esc(w.collection ? 'Customer collects' : w.method ?? '—')}</b></div>${w.po ? `<div style="margin-top:6px"><span class="k">Customer PO</span><br>${esc(w.po)}</div>` : ''}<div style="margin-top:6px"><span class="k">Units</span><br><b>${w.units}</b></div></div></div>
+<div>${w.collection ? '<div><b class="hl">Customer collects</b></div>' : ''}${w.po ? `<div style="margin-top:6px"><span class="k">Customer PO</span><br>${esc(w.po)}</div>` : ''}<div style="margin-top:6px"><span class="k">Units</span><br><b>${w.units}</b></div></div></div>
 <div class="box"><div class="k">Order notes</div></div>
 ${body}${extra}
 <div class="gap"><b>Not held in Flow (nothing here is guessed):</b><ul>${w.gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>
