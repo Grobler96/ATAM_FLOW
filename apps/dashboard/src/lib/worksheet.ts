@@ -14,7 +14,7 @@ const sizeRank = (s: string | null): number => { const i = SIZE_ORDER.indexOf((s
 const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
 export interface WsDesign { area: string; process: string; format: string; version: number; size: string | null; position: string | null; stitches: number | null; colourChanges: number | null; threads: string[]; offBrand: string[]; colours: string[]; approval: string; picture: string; file: string; stored: boolean; hash: string | null }
-export interface WsGarment { key: string; product: string; colour: string; sizes: { size: string; qty: number }[]; total: number; designs: WsDesign[] }
+export interface WsGarment { key: string; code: string; product: string; colour: string; sizes: { size: string; qty: number }[]; total: number; designs: WsDesign[] }
 export interface Worksheet { ref: string; customer: string; po: string | null; due: string | null; method: string | null; collection: boolean; garments: WsGarment[]; orderDesigns: WsDesign[]; units: number; gaps: string[] }
 
 const cm = (mm: number): string => `${(mm / 10).toFixed(2).replace(/\.?0+$/, '')}`;
@@ -31,7 +31,7 @@ const designOf = (f: ArtworkFileRow, sheet: WorksheetDesignRow[] = [], pics: Rec
     stitches: f.stitch_count && f.stitch_count > 0 ? f.stitch_count : w?.stitch_count && w.stitch_count > 0 ? w.stitch_count : null,
     colourChanges: typeof f.colour_changes === 'number' && f.colour_changes >= 0 ? f.colour_changes : null,
     threads: w ? threadLines(w) : [], offBrand: w ? nonMadeiraThreads(w) : [], colours: w ? w.image_colours : [],
-    approval: f.approval_status === 'approved' ? 'Approved' : f.approval_status === 'rejected' ? 'Rejected' : f.approval_status === 'pending' ? 'Waiting for the customer' : 'Not known', picture: safeUrl(f.thumbnail_url) || safeUrl(pics[f.id]), file: fileName(f.storage_path), stored: f.storage_status === 'stored' || f.storage_status === 'manual', hash: f.content_hash && f.storage_status === 'stored' ? f.content_hash : null };
+    approval: f.approval_status === 'approved' ? 'Approved' : f.approval_status === 'rejected' ? 'Rejected' : f.approval_status === 'pending' ? 'Waiting for the customer' : 'Not known', picture: safeUrl(f.thumbnail_url) || safeUrl(pics[f.id]), file: w?.file_name?.trim() || fileName(f.storage_path), stored: f.storage_status === 'stored' || f.storage_status === 'manual', hash: f.content_hash && f.storage_status === 'stored' ? f.content_hash : null };
 };
 
 export function buildWorksheet(order: Pick<OrderRow, 'order_ref' | 'customer_name' | 'due_date'>, dispatch: QueueRow | null, lines: OrderLineRow[], files: ArtworkFileRow[], sheet: WorksheetDesignRow[] = [], pics: Record<string, string> = {}): Worksheet {
@@ -42,7 +42,7 @@ export function buildWorksheet(order: Pick<OrderRow, 'order_ref' | 'customer_nam
   const by = new Map<string, WsGarment>();
   for (const l of lines) {
     const k = keyOf(l); let g = by.get(k);
-    if (!g) { g = { key: k, product: l.product_name ?? 'Item', colour: l.colour ?? '', sizes: [], total: 0, designs: current.filter((f) => f.deco_line_id === k).map((f) => designOf(f, sheet, pics)).sort(embFirst) }; by.set(k, g); }
+    if (!g) { g = { key: k, code: (l.sku ?? '').trim(), product: l.product_name ?? 'Item', colour: l.colour ?? '', sizes: [], total: 0, designs: current.filter((f) => f.deco_line_id === k).map((f) => designOf(f, sheet, pics)).sort(embFirst) }; by.set(k, g); }
     const sz = (l.size ?? '').trim() || '—'; const hit = g.sizes.find((s) => s.size === sz);
     if (hit) hit.qty += l.qty_required; else g.sizes.push({ size: sz, qty: l.qty_required });
     g.total += l.qty_required;
@@ -67,33 +67,49 @@ export function buildWorksheet(order: Pick<OrderRow, 'order_ref' | 'customer_nam
 
 // Grouping by logo (Daniel, 2 Dec): the same stored file used on several garments is shown once, with the garments that carry it listed underneath. "The same logo" here means the
 // identical stored file (same content hash, and the same kind of decoration), so nothing is guessed: a design with no stored file is never grouped and stays on its garment.
-export interface WsLogoUse { key: string; product: string; colour: string; sizes: { size: string; qty: number }[]; total: number; area: string; size: string | null; position: string | null }
-export interface WsLogoGroup { key: string; design: WsDesign; uses: WsLogoUse[]; units: number; sizesDiffer: boolean }
-export interface WsByLogo { logos: WsLogoGroup[]; loose: WsGarment[] }
+export interface WsLogoUse { key: string; code: string; product: string; colour: string; sizes: { size: string; qty: number }[]; total: number; dims: [number, number] | null; sizeRaw: string | null }
+export interface WsLogoGroup { key: string; no: number; design: WsDesign; location: string; sizeText: string | null; uses: WsLogoUse[]; units: number }
+export interface WsByLogo { logos: WsLogoGroup[]; loose: WsGarment[]; applications: number }
 const isEmb = (d: WsDesign): boolean => d.process.toLowerCase() === 'embroidery';
+// Daniel, 4 Dec: group by artwork, process, location, colour and approved production size. Sizes within 1 mm are the same size (his own example merges 8.60 and 8.63 cm and shows a range);
+// anything further apart stays separate, because the exact size can matter in production.
+const SAME_CM = 0.1;
+const dimsOf = (s: string | null): [number, number] | null => { const m = /([\d.]+)\s*x\s*([\d.]+)\s*cm/i.exec(s ?? ''); return m ? [parseFloat(m[1]), parseFloat(m[2])] : null; };
+const nearDims = (a: [number, number], b: [number, number]): boolean => Math.abs(a[0] - b[0]) <= SAME_CM + 1e-9 && Math.abs(a[1] - b[1]) <= SAME_CM + 1e-9;
+const num = (n: number): string => String(Math.round(n * 100) / 100);
+const range = (xs: number[]): string => { const lo = Math.min(...xs), hi = Math.max(...xs); return lo === hi ? num(lo) : `${num(lo)}–${num(hi)}`; };
+const sizeTextOf = (uses: WsLogoUse[]): string | null => { const ds = uses.map((u) => u.dims).filter((d): d is [number, number] => !!d); return ds.length ? `${range(ds.map((d) => d[0]))} x ${range(ds.map((d) => d[1]))} cm` : uses.find((u) => u.sizeRaw)?.sizeRaw ?? null; };
+const placeName = (area: string): string => (area || 'location not recorded').replace(/[_-]+/g, ' ').trim().toUpperCase();
 export function groupByLogo(w: Worksheet): WsByLogo {
-  const groups = new Map<string, WsLogoGroup>(); const loose: WsGarment[] = [];
+  const base = new Map<string, { design: WsDesign; clusters: WsLogoUse[][]; ref: ([number, number] | null)[] }>(); const loose: WsGarment[] = []; let applications = 0;
   for (const g of w.garments) {
     const own: WsDesign[] = [];
     for (const d of g.designs) {
+      applications += g.total;
       if (!d.hash) { own.push(d); continue; }
-      const key = (isEmb(d) ? 'emb:' : 'print:') + d.hash; let grp = groups.get(key);
-      if (!grp) { grp = { key, design: d, uses: [], units: 0, sizesDiffer: false }; groups.set(key, grp); }
-      else if (!grp.design.picture && d.picture) grp.design = d;
-      grp.uses.push({ key: g.key, product: g.product, colour: g.colour, sizes: g.sizes, total: g.total, area: d.area, size: d.size, position: d.position });
-      grp.units += g.total;
+      const colours = isEmb(d) ? d.threads.join('/') : d.colours.join('/');
+      const key = [isEmb(d) ? 'emb' : 'print:' + d.process.toLowerCase(), d.area.trim().toLowerCase(), d.hash, colours].join('|'); let grp = base.get(key);
+      if (!grp) { grp = { design: d, clusters: [], ref: [] }; base.set(key, grp); } else if (!grp.design.picture && d.picture) grp.design = d;
+      const use: WsLogoUse = { key: g.key, code: g.code, product: g.product, colour: g.colour, sizes: g.sizes, total: g.total, dims: dimsOf(d.size), sizeRaw: d.size };
+      let at = -1;
+      for (let i = 0; i < grp.clusters.length; i++) { const r = grp.ref[i]; if (r && use.dims ? nearDims(r, use.dims) : (r === null && use.dims === null && grp.clusters[i][0].sizeRaw === use.sizeRaw)) { at = i; break; } }
+      if (at === -1) { grp.clusters.push([use]); grp.ref.push(use.dims); } else grp.clusters[at].push(use);
     }
     if (own.length) loose.push({ ...g, designs: own });
+    // only designs that are held and stored are counted as grouped; loose ones are counted too, since the decorator still has to do them
   }
-  const logos = [...groups.values()].map((g) => ({ ...g, sizesDiffer: new Set(g.uses.map((u) => u.size ?? '')).size > 1 }))
-    .sort((a, b) => Number(isEmb(b.design)) - Number(isEmb(a.design)) || a.design.file.localeCompare(b.design.file) || a.key.localeCompare(b.key));
-  return { logos, loose };
+  const out: WsLogoGroup[] = [];
+  for (const [key, grp] of base) for (let i = 0; i < grp.clusters.length; i++) { const uses = grp.clusters[i]; out.push({ key: `${key}#${i}`, no: 0, design: grp.design, location: placeName(grp.design.area), sizeText: sizeTextOf(uses), uses, units: uses.reduce((t, u) => t + u.total, 0) }); }
+  out.sort((a, b) => Number(isEmb(b.design)) - Number(isEmb(a.design)) || a.location.localeCompare(b.location) || a.design.file.localeCompare(b.design.file) || a.key.localeCompare(b.key));
+  out.forEach((g, i) => { g.no = i + 1; });
+  return { logos: out, loose, applications };
 }
 
 const CSS = `*{box-sizing:border-box}body{font:12px/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0}.pg{padding:12mm}.bar{background:#111;color:#fff;font-size:17px;display:flex;justify-content:space-between;gap:12mm;padding:6px 10px;margin-bottom:10px}.proc{font-weight:bold;font-size:11px;letter-spacing:.06em;margin:8px 0 0}
 .top{display:flex;justify-content:space-between;gap:12mm;margin-bottom:10px}h2{font-size:15px;margin:0 0 4px}.dim{color:#555}.hl{background:#ff0;padding:0 3px}.k{color:#555;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
 .item{background:#777;color:#fff;font-weight:bold;padding:4px 8px;margin-top:10px;display:flex;justify-content:space-between}table{width:100%;border-collapse:collapse;margin:4px 0}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eee;font-size:10px;text-transform:uppercase}
 .sw{display:inline-block;width:9px;height:9px;border:1px solid #888;margin-right:4px;vertical-align:middle}.pic{width:30mm}.pic img{max-width:28mm;max-height:22mm}.none{color:#a00}.sz td,.sz th{text-align:center}.box{border:1px solid #999;padding:6px;margin:8px 0;min-height:18mm}.gap{border:1px dashed #a00;padding:6px;margin-top:10px;color:#a00}.gap ul{margin:2px 0 0 16px;padding:0}
+.dh{background:#1b3a4b;color:#fff;font-weight:bold;font-size:14px;padding:6px 10px;margin-top:14px;display:flex;justify-content:space-between;break-after:avoid}.dd{display:flex;gap:6mm;align-items:flex-start;padding:6px 2px;break-after:avoid}.dd img{max-width:34mm;max-height:26mm}.dd .pic{width:34mm}.dd div div{margin-bottom:2px}th.l,td.l{text-align:left}th.c,td.c{text-align:center}.fine{font-size:10px;color:#555;margin-top:8px}
 @media print{.pg{padding:8mm}}`;
 
 const picCell = (d: WsDesign): string => `<td class="pic">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none">no picture</span>'}</td>`;
@@ -114,13 +130,20 @@ const designTables = (ds: WsDesign[]): string => {
 };
 
 const sizeText = (sz: { size: string; qty: number }[]): string => sz.map((x) => `${esc(x.size)} ${x.qty}`).join(' &nbsp; ');
-const logoBlock = (g: WsLogoGroup): string => `<div class="item"><span>LOGO: ${isEmb(g.design) ? 'EMBROIDERY' : esc(g.design.process.toUpperCase())} &nbsp; ${esc(g.design.file || 'file name not recorded')}</span><span>${g.uses.length} item${g.uses.length === 1 ? '' : 's'} &nbsp; ${g.units} units</span></div>
-<table><thead><tr><th>Picture</th><th>Stitches</th><th>Colours</th><th>File</th><th>Customer approval</th></tr></thead><tbody><tr>${picCell(g.design)}${stitchCell(g.design)}${colourCell(g.design)}${fileCell(g.design)}<td>${esc(g.design.approval)}</td></tr></tbody></table>
-<table><thead><tr><th>Item</th><th>Product</th><th>Colour</th><th>Placement</th><th>Size</th><th>Position</th><th>Sizes and quantities</th><th>Total</th></tr></thead><tbody>${g.uses.map((u) => `<tr><td>${esc(u.key)}</td><td>${esc(u.product)}</td><td>${esc(u.colour)}</td><td>${esc(u.area)}</td><td>${u.size ? esc(u.size) : '<span class="none">not recorded</span>'}</td><td>${u.position ? esc(u.position) : '<span class="none">not recorded</span>'}</td><td>${sizeText(u.sizes)}</td><td><b>${u.total}</b></td></tr>`).join('')}</tbody></table>${g.sizesDiffer ? '<p class="none">This logo is a different size on different items: check the size column.</p>' : ''}`;
+const sizeCols = (uses: { sizes: { size: string; qty: number }[] }[]): string[] => [...new Set(uses.flatMap((u) => u.sizes.map((x) => x.size)))].sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b));
+const sizeGrid = (cols: string[], sizes: { size: string; qty: number }[]): string => cols.map((c) => { const q = sizes.filter((x) => x.size === c).reduce((t, x) => t + x.qty, 0); return `<td class="c">${q || '-'}</td>`; }).join('');
+const logoBlock = (g: WsLogoGroup): string => { const d = g.design; const cols = sizeCols(g.uses);
+  const colourLine = isEmb(d) ? (d.threads.length ? d.threads.map(esc).join('; ') + (d.offBrand.length ? ` <b class="none">NOT MADEIRA: ${d.offBrand.map(esc).join(', ')}</b>` : '') : '<span class="none">thread colours not held</span>') : (d.colours.length ? d.colours.map(esc).join(', ') : '<span class="none">print colours not held</span>');
+  const stitch = isEmb(d) ? ` | ${d.stitches !== null ? d.stitches.toLocaleString('en-GB') + ' stitches' + (d.colourChanges !== null ? `, ${d.colourChanges} colour change${d.colourChanges === 1 ? '' : 's'}` : '') : '<span class="none">stitch count not recorded</span>'}` : '';
+  return `<div class="dh"><span>${String(g.no).padStart(2, '0')} | ${isEmb(d) ? 'EMBROIDERY' : esc(d.process.toUpperCase())} - ${esc(g.location)}</span><span>${g.units} application${g.units === 1 ? '' : 's'}</span></div>
+<div class="dd">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none pic">no picture</span>'}<div><div><b>Artwork file:</b> ${d.file ? `<span style="word-break:break-all">${esc(d.file)}</span>` : '<span class="none">file name not recorded</span>'} <span class="dim">(${esc(d.format)} v${d.version}, ${esc(d.approval)})</span></div>
+<div><b>Colour / thread:</b> ${colourLine}${stitch}</div><div><b>Design size:</b> ${g.sizeText ? esc(g.sizeText) : '<span class="none">not recorded</span>'}</div></div></div>
+<table class="sz"><thead><tr><th class="l">Code / item reference</th><th class="l">Garment</th><th class="l">Colour</th>${cols.map((c) => `<th class="c">${esc(c)}</th>`).join('')}<th class="c">Qty</th></tr></thead><tbody>${g.uses.map((u) => `<tr><td class="l">${esc(u.code || '—')}<br><span class="dim">${esc(u.key)}</span></td><td class="l">${esc(u.product)}</td><td class="l">${esc(u.colour)}</td>${sizeGrid(cols, u.sizes)}<td class="c"><b>${u.total}</b></td></tr>`).join('')}</tbody></table>`;
+};
 
 export function worksheetHtml(w: Worksheet, printedAt: Date = new Date(), byLogo = false): string {
   const bl = byLogo ? groupByLogo(w) : null;
-  const garments = bl ? bl.logos.map(logoBlock).join('') + `<div class="proc">ALL ITEMS ON THIS ORDER</div><table class="sz"><thead><tr><th>Item</th><th>Product</th><th>Colour</th><th>Sizes and quantities</th><th>Total</th></tr></thead><tbody>${w.garments.map((g) => `<tr><td>${esc(g.key)}</td><td>${esc(g.product)}</td><td>${esc(g.colour)}</td><td>${sizeText(g.sizes)}</td><td><b>${g.total}</b></td></tr>`).join('')}</tbody></table>`
+  const garments = bl ? `<p class="dim"><b>${w.units} garments / ${bl.applications} decoration applications</b></p>` + bl.logos.map(logoBlock).join('') + `<p class="fine">Grouped by artwork file, process, location, colour and design size. Sizes within 1 mm are treated as the same and shown as a range; check anything production-relevant before combining. A garment with two decorations appears under each.</p><div class="proc">ALL ITEMS ON THIS ORDER</div><table class="sz"><thead><tr><th>Item</th><th>Product</th><th>Colour</th><th>Sizes and quantities</th><th>Total</th></tr></thead><tbody>${w.garments.map((g) => `<tr><td>${esc(g.key)}</td><td>${esc(g.product)}</td><td>${esc(g.colour)}</td><td>${sizeText(g.sizes)}</td><td><b>${g.total}</b></td></tr>`).join('')}</tbody></table>`
       + (bl.loose.length ? '<div class="proc">DESIGNS WITH NO STORED FILE (not grouped)</div>' + bl.loose.map((g) => `<div class="item"><span>ITEM: ${esc(g.key)} &nbsp; ${esc(g.product)}</span><span>${esc(g.colour)}</span></div>${designTables(g.designs)}`).join('') : '')
     : '';
   const perGarment = byLogo ? '' : w.garments.map((g) => `<div class="item"><span>ITEM: ${esc(g.key)} &nbsp; ${esc(g.product)}</span><span>${esc(g.colour)}</span></div>

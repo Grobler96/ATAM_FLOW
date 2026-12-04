@@ -43,6 +43,11 @@ select pg_temp.assert(jsonb_array_length(flow.worksheet_facts_todo(10)) = 0, 'an
 select flow.worksheet_facts_set('w1', 's9', '{"ok":false,"error":"The sheet has no items on it that Flow can read."}'::jsonb);
 select pg_temp.assert((select parse_status = 'unreadable' and parse_note like '%no items%' from flow.drive_files where drive_file_id = 'w1'), 'a sheet with nothing readable is recorded with the reason');
 select pg_temp.assert(not has_function_privilege('authenticated', 'public.flow_worksheet_facts_set(text,text,jsonb,text)', 'execute') and has_function_privilege('service_role', 'public.flow_worksheet_facts_todo(int)', 'execute') and not has_function_privilege('authenticated', 'flow.worksheet_facts_todo(int)', 'execute'), 'only the service can run them');
+-- the file name the sheet gives a design is kept (supabase/pending/20261204000107)
+select flow.worksheet_facts_set('w1', 's9', '{"ok":true,"order":"900201","items":[{"item_id":"3739277986","designs":[{"process":"embroidery","location":"Left chest","file_name":"  stockteam.EMB ","thread_colours":[],"image_colours":[]},{"process":"print","location":"Back","thread_colours":[],"image_colours":[]}]}]}'::jsonb);
+select pg_temp.assert((select file_name from public.ui_worksheet_designs where process = 'embroidery' and order_id = :'o1') = 'stockteam.EMB', 'the design file name is kept, trimmed');
+select pg_temp.assert((select file_name is null from public.ui_worksheet_designs where process = 'print' and order_id = :'o1'), 'no file name stays empty');
+
 delete from flow.drive_files where deco_order_id in ('900201', '999999');
 delete from flow.orders where deco_order_id = '900201';
 select 'worksheet_facts_test OK' as result;

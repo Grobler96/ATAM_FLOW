@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import JsBarcode from 'jsbarcode';
 import type { LabelRow } from '../data/types';
 import { labelHeadline, labelLines, labelTypeName, type PrintFormat } from './warehouse';
+import { ukDate } from './tablet';
 
 const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
@@ -19,7 +20,7 @@ export function barcodeSvg(text: string): string {
 // One label's HTML (used by both the on-screen preview and the print sheet).
 export async function labelHtml(l: LabelRow, format: PrintFormat): Promise<string> {
   const p = l.payload ?? {}; const qr = l.qr_payload ? await qrDataUrl(l.qr_payload) : '';
-  const lines = labelLines(l.label_type, p).filter(([, v]) => v !== '' && v != null);
+  const lines = labelLines(l.label_type, p).filter(([, v]) => v !== '' && v != null).map(([k, v]): [string, string] => [k, ukDate(v)]);
   const bar = barcodeSvg(l.label_code);
   const head = labelHeadline(p, l.label_code);
   return `<section class="lbl ${format}"><header><span class="type">${esc(labelTypeName(l.label_type))}</span><span class="v">v${l.version}${l.print_count > 0 ? ' · REPRINT' : ''}</span></header>
