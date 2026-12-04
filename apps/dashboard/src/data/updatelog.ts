@@ -15,6 +15,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v71', date: '2026-12-04', status: 'built', areas: ['Goods in', 'Labels'], title: 'Goods in shows the sales order and whether its label was printed, and label dates are English',
+    summary: 'Daniel asked for goods in to show which sales order the stock is for and whether the label has been printed before, and for dates on labels to read the English way.',
+    changes: ['Each line on the goods in screen now says which sales order it is for, and the orders for the whole delivery are listed above the lines.', 'Each order says whether its label has been made and printed, with how many times and the last date. This comes from the print count the Labels page already keeps, so there is no tick box to forget.', 'Dates on printed labels are now day first, for example 04/12/2026. Labels already made show the new format too.'],
+    watch: 'The sales order on each line needs one database change that is not applied yet; until it is, that column says "Not for a specific order". The QR code is not changed: it holds plain text, not a link, so a phone camera shows text. Daniel has to say where a scan should take him. Not tested on a real delivery.' },
   { v: 'v70', date: '2026-12-03', status: 'live', areas: ['Buying'], title: 'Fix: removing a PO line no longer loses a delivery cost typed in by hand',
     summary: 'When a purchase order is raised the buyer can type a delivery cost over the supplier rule. Taking a line off the order used to reset it to the rule.',
     changes: ['A delivery cost that differs from what the supplier rule gives is kept when a line comes off.', 'A cost that followed the rule still follows it, so a free-delivery order that drops under the threshold starts charging.'],

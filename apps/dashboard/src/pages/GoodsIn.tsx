@@ -6,8 +6,8 @@ import { useCtx } from '../data/context';
 import { postJson } from '../lib/api';
 import { shortDate } from '../lib/domain';
 import { GenerateLabelsDialog } from '../components/GenerateLabelsDialog';
-import { findPo, ISSUE_TYPES, issueText, nameFromEmail } from '../lib/tablet';
-import type { PoLineRow, PoRow } from '../data/types';
+import { findPo, ISSUE_TYPES, issueText, nameFromEmail, orderLabelState } from '../lib/tablet';
+import type { LabelRow, PoLineRow, PoRow } from '../data/types';
 
 interface Entry { good: string; damaged: string; wrong: string; batch: string; notes: string; final: boolean; issueType: string; issue: string }
 const blank = (l: PoLineRow): Entry => ({ good: String(l.qty_outstanding), damaged: '0', wrong: '0', batch: '', notes: '', final: true, issueType: '', issue: '' });
@@ -15,7 +15,7 @@ const n = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 
 // The warehouse books a delivery in against an ATAM_FLOW purchase order: what actually arrived, what was damaged or wrong, and whether more is still coming.
 export function GoodsInPage({ tablet = false }: { tablet?: boolean } = {}) {
-  const pos = useView<PoRow>('ui_purchase_orders'); const lines = useView<PoLineRow>('ui_po_lines'); const { role, email } = useCtx(); const toast = useToast();
+  const pos = useView<PoRow>('ui_purchase_orders'); const lines = useView<PoLineRow>('ui_po_lines'); const labels = useView<LabelRow>('ui_labels'); const { role, email } = useCtx(); const toast = useToast();
   const allowed = role === 'admin' || role === 'manager' || role === 'warehouse';
   const open = useMemo(() => pos.rows.filter((p) => p.origin === 'atam_flow' && p.units_outstanding > 0 && !['draft', 'cancelled', 'closed'].includes(p.po_status ?? '')).sort((a, b) => (a.expected_date ?? '9').localeCompare(b.expected_date ?? '9')), [pos.rows]);
   const [poId, setPoId] = useState(''); const [entries, setEntries] = useState<Record<string, Entry>>({}); const [delivery, setDelivery] = useState(''); const [receivedBy, setReceivedBy] = useState(() => nameFromEmail(email)); const [search, setSearch] = useState(''); const [labelDlg, setLabelDlg] = useState(false); const [notes, setNotes] = useState(''); const [evidence, setEvidence] = useState('');
@@ -60,8 +60,9 @@ export function GoodsInPage({ tablet = false }: { tablet?: boolean } = {}) {
             <Field label="Supplier delivery note / ref"><input className="input" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></Field>
             <Field label="Received by"><input className="input" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} placeholder="Your name" autoComplete="name" /></Field>
           </div>
-          <div style={{ overflowX: 'auto' }}><table className="table" style={{ minWidth: 980 }}><thead><tr><th>Line</th><th className="r">Expected</th><th className="r">Good</th><th className="r">Damaged</th><th className="r">Wrong item</th><th>Batch / ref</th><th>More coming?</th><th>Report an issue</th></tr></thead>
-            <tbody>{poLines.map((l) => { const e = get(l); const arrived = n(e.good) + n(e.damaged) + n(e.wrong); return (<tr key={l.id}><td><b className="mono">{l.sku}</b>{l.product_name && <div>{l.product_name}</div>}<div className="dim">{[l.colour, l.size].filter(Boolean).join(' · ')}</div></td><td className="r num">{l.qty_outstanding}</td>
+          {(po.source_orders ?? []).length > 0 && <div className="stack" style={{ gap: 6 }}><b>Sales orders this delivery is for</b><div className="row wrap" style={{ gap: 10 }}>{(po.source_orders ?? []).map((ref) => { const st = orderLabelState(labels.rows, ref); return <span key={ref} className="row" style={{ gap: 6 }}><b className="mono">{ref}</b><Status tone={st.tone} plain>{st.text}</Status></span>; })}</div></div>}
+          <div style={{ overflowX: 'auto' }}><table className="table" style={{ minWidth: 1100 }}><thead><tr><th>Line</th><th>For sales order</th><th className="r">Expected</th><th className="r">Good</th><th className="r">Damaged</th><th className="r">Wrong item</th><th>Batch / ref</th><th>More coming?</th><th>Report an issue</th></tr></thead>
+            <tbody>{poLines.map((l) => { const e = get(l); const arrived = n(e.good) + n(e.damaged) + n(e.wrong); return (<tr key={l.id}><td><b className="mono">{l.sku}</b>{l.product_name && <div>{l.product_name}</div>}<div className="dim">{[l.colour, l.size].filter(Boolean).join(' · ')}</div></td><td>{(l.for_orders ?? []).length ? (l.for_orders ?? []).map((ref) => { const st = orderLabelState(labels.rows, ref); return <div key={ref}><b className="mono">{ref}</b> <span className={st.printed ? 'dim' : 'warn'}>{st.text}</span></div>; }) : <span className="dim">Not for a specific order</span>}</td><td className="r num">{l.qty_outstanding}</td>
               <td className="r"><input aria-label={`Good ${l.sku}`} className="input" style={{ width: 70 }} type="number" min={0} value={e.good} onChange={(ev) => set(l, { good: ev.target.value })} /></td>
               <td className="r"><input aria-label={`Damaged ${l.sku}`} className="input" style={{ width: 70 }} type="number" min={0} value={e.damaged} onChange={(ev) => set(l, { damaged: ev.target.value })} /></td>
               <td className="r"><input aria-label={`Wrong ${l.sku}`} className="input" style={{ width: 70 }} type="number" min={0} value={e.wrong} onChange={(ev) => set(l, { wrong: ev.target.value })} /></td>
