@@ -30,6 +30,20 @@ Short, friendly tutorial videos for the team, with a **How-to videos** page in t
 | Artwork, proofs and job packs | Artwork and quality | Managers and production |
 | Quality checks and rework | Artwork and quality | Warehouse and managers |
 | Exceptions: raise, assign, resolve | Admin | Everyone |
+| Order rules | Orders | Managers and admins |
+| Suppliers and the catalogue | Stock and buying | Managers and admins |
+| Stock-takes | Stock and buying | Warehouse and managers |
+| Bins and put-away | Warehouse | Warehouse and managers |
+| Scanning labels | Warehouse | Warehouse and managers |
+| Waste and loss | Artwork and quality | Warehouse and managers |
+| Control and settings | Admin | Admins |
+| The update log and suggestions | Admin | Everyone |
+| Signing in and your role | Getting started | Everyone |
+| Producers and rate cards | Third-party work | Managers and admins |
+| Sending work to a producer | Third-party work | Managers and admins |
+| Direct dispatch and discrepancies | Third-party work | Managers and admins |
+| Signing in to the portal | Decorator portal | Decorators (shown to staff) |
+| Jobs, progress and uploads | Decorator portal | Decorators (shown to staff) |
 
 Not yet made are the in-house production screens (Production, Machine downtime, Crew and floor, Embroidery, DTF): in-house production is switched off for the third-party launch, so a video would show something staff cannot use yet. They are listed on the page as waiting for in-house to be switched on.
 

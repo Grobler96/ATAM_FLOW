@@ -2032,5 +2032,1987 @@
         ]
       }
     ]
+  },
+  {
+    "id": "order-rules",
+    "title": "Order rules",
+    "section": "Orders",
+    "level": "Everyone",
+    "summary": "How rules decide where an order should be made, what shadow mode means, and how a rule is added.",
+    "page": "rules",
+    "pageLabel": "Order rules",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "ru-page",
+        "voice": "Order rules decide where an order should be made: sent to a third-party decorator, or kept in-house.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "decide",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "third-party",
+            "kind": "sticker",
+            "icon": "🧭",
+            "text": "Where it goes",
+            "tone": "teal",
+            "rect": "heading",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "ru-page",
+        "voice": "Right now the rules are in shadow mode. The page shows what would happen, and changes nothing.",
+        "zoom": "shadow",
+        "pops": [
+          {
+            "on": "shadow",
+            "kind": "ring",
+            "rect": "shadow"
+          },
+          {
+            "on": "changes",
+            "kind": "stamp",
+            "text": "SHADOW MODE"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "ru-page",
+        "voice": "Each order gets a verdict: would move, left alone, already right, set by hand, or no rule applies.",
+        "zoom": "table",
+        "pops": [
+          {
+            "on": "verdict",
+            "kind": "ring",
+            "rect": "table"
+          },
+          {
+            "on": "hand",
+            "kind": "sticker",
+            "icon": "✋",
+            "text": "Your call wins",
+            "tone": "pink",
+            "rect": "table",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "ru-rules",
+        "voice": "Rules are checked from the top, and the first one that matches decides. Like: more than twenty decorations.",
+        "zoom": "rules",
+        "pops": [
+          {
+            "on": "top",
+            "kind": "ring",
+            "rect": "rules"
+          },
+          {
+            "on": "first",
+            "kind": "sticker",
+            "icon": "🥇",
+            "text": "First match wins",
+            "tone": "yellow",
+            "rect": "rules",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "ru-add",
+        "voice": "Managers and admins can add a rule. Every change needs a reason, and it is kept in the audit trail.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "reason",
+            "kind": "ring",
+            "rect": "reason"
+          },
+          {
+            "on": "audit",
+            "kind": "sticker",
+            "icon": "📝",
+            "text": "Reason needed",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "ru-rules",
+        "voice": "Tag rules flag things like person packing. And a person's own setting on an order always wins over a rule.",
+        "zoom": "tags",
+        "pops": [
+          {
+            "on": "Tag",
+            "kind": "ring",
+            "rect": "tags"
+          },
+          {
+            "on": "wins",
+            "kind": "sticker",
+            "icon": "👑",
+            "text": "Your setting wins",
+            "tone": "pink",
+            "rect": "tags",
+            "corner": "tr"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suppliers",
+    "title": "Suppliers and the catalogue",
+    "section": "Stock and buying",
+    "level": "Managers and admins",
+    "summary": "Reading a supplier card, what is missing, and adding or editing a supplier.",
+    "page": "suppliers",
+    "pageLabel": "Suppliers",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "su-list",
+        "voice": "Every supplier you buy from has a card: how you order, how long delivery takes, and what delivery costs.",
+        "zoom": "cards",
+        "pops": [
+          {
+            "on": "card",
+            "kind": "ring",
+            "rect": "cards"
+          },
+          {
+            "on": "supplier",
+            "kind": "sticker",
+            "icon": "🏭",
+            "text": "One card each",
+            "tone": "teal",
+            "rect": "cards",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "su-list",
+        "voice": "A card says how you order: automatically through their system, or by email, which needs an email address.",
+        "zoom": "ral",
+        "pops": [
+          {
+            "on": "automatically",
+            "kind": "ring",
+            "rect": "ral"
+          },
+          {
+            "on": "email",
+            "kind": "sticker",
+            "icon": "✉️",
+            "text": "Needs an email",
+            "tone": "yellow",
+            "rect": "btc",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "su-list",
+        "voice": "Amber warnings tell you what is missing: no delivery option, or no prices in the catalogue yet.",
+        "zoom": "orn",
+        "pops": [
+          {
+            "on": "Amber",
+            "kind": "ring",
+            "rect": "orn"
+          },
+          {
+            "on": "prices",
+            "kind": "sticker",
+            "icon": "🏷️",
+            "text": "Catalogue empty",
+            "tone": "pink",
+            "rect": "orn",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "su-card",
+        "voice": "Open a card to change the details, the minimum order, and each delivery option with its cost.",
+        "zoom": "drawer",
+        "pops": [
+          {
+            "on": "details",
+            "kind": "ring",
+            "rect": "form"
+          },
+          {
+            "on": "delivery",
+            "kind": "sticker",
+            "icon": "🚚",
+            "text": "Delivery options",
+            "tone": "teal",
+            "rect": "drawer",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "su-add",
+        "voice": "Add a supplier with its name, contact, email, and how you order from them. Keys and passwords stay out of Flow.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "Add",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "passwords",
+            "kind": "sticker",
+            "icon": "🔒",
+            "text": "No secrets here",
+            "tone": "pink",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "su-list",
+        "voice": "Switched-off suppliers are hidden. Tick the box to show them. Prices live in the catalogue under Purchasing.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "hidden",
+            "kind": "sticker",
+            "icon": "🙈",
+            "text": "Hidden by default",
+            "tone": "yellow",
+            "rect": "heading",
+            "corner": "tr"
+          },
+          {
+            "on": "Purchasing",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stock-takes",
+    "title": "Stock-takes",
+    "section": "Stock and buying",
+    "level": "Warehouse and managers",
+    "summary": "Counting what is really on the shelves, comparing it with the system, and reviewing the differences.",
+    "page": "stocktake",
+    "pageLabel": "Stock-takes",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "stk-list",
+        "voice": "A stock-take is how you count what is really on the shelves and compare it with the system.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "count",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "shelves",
+            "kind": "sticker",
+            "icon": "📦",
+            "text": "Count it for real",
+            "tone": "teal",
+            "rect": "heading",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "stk-list",
+        "voice": "It never changes stock by itself. It records the differences and reminds you to correct DecoNetwork.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "never",
+            "kind": "sticker",
+            "icon": "🛡️",
+            "text": "Stock stays put",
+            "tone": "pink",
+            "rect": "heading",
+            "corner": "tr"
+          },
+          {
+            "on": "correct",
+            "kind": "ring",
+            "rect": "heading"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "stk-new",
+        "voice": "Start a new one by naming it, then choose what to count: a shelf or area, or the most valuable items.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "choose",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "valuable",
+            "kind": "sticker",
+            "icon": "💎",
+            "text": "Count the big stuff",
+            "tone": "yellow",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "stk-new",
+        "voice": "The counter does not see how many the system expects, so the count is honest. That is called a blind count.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "blind",
+            "kind": "sticker",
+            "icon": "🙈",
+            "text": "Blind count",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "stk-detail",
+        "voice": "When counting is done, review it. Matches are fine, and the rest need a recount or a decision.",
+        "zoom": "drawer",
+        "pops": [
+          {
+            "on": "review",
+            "kind": "ring",
+            "rect": "drawer"
+          },
+          {
+            "on": "decision",
+            "kind": "sticker",
+            "icon": "⚖️",
+            "text": "Decide each one",
+            "tone": "pink",
+            "rect": "drawer",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "stk-list",
+        "voice": "Small differences can be accepted together. Then the stock-take closes, and you fix DecoNetwork.",
+        "zoom": "kpis",
+        "pops": [
+          {
+            "on": "accepted",
+            "kind": "ring",
+            "rect": "kpis"
+          },
+          {
+            "on": "closes",
+            "kind": "sticker",
+            "icon": "✅",
+            "text": "Closed",
+            "tone": "teal",
+            "rect": "kpis",
+            "corner": "tr"
+          },
+          {
+            "on": "closes",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bins",
+    "title": "Bins and put-away",
+    "section": "Warehouse",
+    "level": "Warehouse and managers",
+    "summary": "Finding where every order's garments sit, putting an order away in a bin, and what the bin page shows.",
+    "page": "warehouse",
+    "pageLabel": "Warehouse / Bins",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "wh-list",
+        "voice": "The Warehouse page shows where every order's garments sit in the building, bin by bin.",
+        "zoom": "table",
+        "pops": [
+          {
+            "on": "bin",
+            "kind": "ring",
+            "rect": "table"
+          },
+          {
+            "on": "building",
+            "kind": "sticker",
+            "icon": "🏢",
+            "text": "Where is it?",
+            "tone": "teal",
+            "rect": "table",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "wh-list",
+        "voice": "Orders waiting for a bin are listed at the top. Press Put away to give one a home.",
+        "zoom": "waiting",
+        "pops": [
+          {
+            "on": "waiting",
+            "kind": "ring",
+            "rect": "waiting"
+          },
+          {
+            "on": "Put",
+            "kind": "arrow",
+            "rect": "putaway",
+            "text": "Start here",
+            "from": "bottom-left"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "wh-put",
+        "voice": "Flow suggests a bin that has room, using the tightest fit first. You can pick a different one.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "suggests",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "tightest",
+            "kind": "sticker",
+            "icon": "🧩",
+            "text": "Tightest fit",
+            "tone": "yellow",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "wh-put",
+        "voice": "If you pick another bin, that choice is recorded, so there is always a trail of who put what where.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "recorded",
+            "kind": "sticker",
+            "icon": "📝",
+            "text": "Audited",
+            "tone": "pink",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "wh-bin",
+        "voice": "Open any bin to see what is in it, how full it is, and to empty it or reprint its label.",
+        "zoom": "drawer",
+        "pops": [
+          {
+            "on": "bin",
+            "kind": "ring",
+            "rect": "drawer"
+          },
+          {
+            "on": "reprint",
+            "kind": "sticker",
+            "icon": "🖨️",
+            "text": "Label tools",
+            "tone": "teal",
+            "rect": "drawer",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "wh-list",
+        "voice": "Search by bin, order, customer, or code. Use the filters for empty bins or labels not yet printed.",
+        "zoom": "search",
+        "pops": [
+          {
+            "on": "Search",
+            "kind": "ring",
+            "rect": "search"
+          },
+          {
+            "on": "filters",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scanning",
+    "title": "Scanning labels",
+    "section": "Warehouse",
+    "level": "Warehouse and managers",
+    "summary": "Opening a consignment, order, bin or stock label by scanning it or typing its code.",
+    "page": "warehouse",
+    "pageLabel": "Warehouse / Bins",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "sc-open",
+        "voice": "Every label Flow prints has a code. Scan it, and Flow opens exactly what that label belongs to.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "Scan",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "code",
+            "kind": "sticker",
+            "icon": "🔖",
+            "text": "Label to record",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "sc-open",
+        "voice": "Press the Scan button at the top of any page. It works for consignments, orders, bins, and stock labels.",
+        "zoom": "scanbtn",
+        "pops": [
+          {
+            "on": "Press",
+            "kind": "arrow",
+            "rect": "scanbtn",
+            "text": "Here",
+            "from": "bottom-left"
+          },
+          {
+            "on": "bins",
+            "kind": "sticker",
+            "icon": "🗃️",
+            "text": "Anything labelled",
+            "tone": "yellow",
+            "at": [
+              0.78,
+              0.3
+            ]
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "sc-open",
+        "voice": "On a phone or tablet, use the camera. Point it at the label and it reads the code for you.",
+        "zoom": "camera",
+        "pops": [
+          {
+            "on": "camera",
+            "kind": "ring",
+            "rect": "camera"
+          },
+          {
+            "on": "phone",
+            "kind": "sticker",
+            "icon": "📱",
+            "text": "Use the camera",
+            "tone": "teal",
+            "at": [
+              0.78,
+              0.5
+            ]
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "sc-typed",
+        "voice": "With a hardware scanner, just scan. Or type the code into the box and press Go.",
+        "zoom": "box",
+        "pops": [
+          {
+            "on": "type",
+            "kind": "ring",
+            "rect": "box"
+          },
+          {
+            "on": "Go",
+            "kind": "keys",
+            "keys": [
+              "Enter"
+            ],
+            "at": [
+              0.5,
+              0.12
+            ]
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "sc-typed",
+        "voice": "A hardware scanner works anywhere in Flow, without even opening this window.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "anywhere",
+            "kind": "sticker",
+            "icon": "⚡",
+            "text": "Works anywhere",
+            "tone": "pink",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "sc-open",
+        "voice": "If the code is not one Flow knows, it says so plainly, and nothing is changed.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "says",
+            "kind": "sticker",
+            "icon": "🛡️",
+            "text": "Safe to try",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          },
+          {
+            "on": "changed",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "waste",
+    "title": "Waste and loss",
+    "section": "Artwork and quality",
+    "level": "Warehouse and managers",
+    "summary": "Recording what was lost or spoiled, what it cost, who was responsible, and approving the system's suggestions.",
+    "page": "waste",
+    "pageLabel": "Waste & loss",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "wa-over",
+        "voice": "The Waste and loss page records everything lost, spoiled, or written off, and what it cost.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "lost",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "cost",
+            "kind": "sticker",
+            "icon": "💷",
+            "text": "What it cost",
+            "tone": "pink",
+            "rect": "heading",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "wa-over",
+        "voice": "Record waste when it happens. Say where, why, whose fault, and how many units.",
+        "zoom": "record",
+        "pops": [
+          {
+            "on": "Record",
+            "kind": "arrow",
+            "rect": "record",
+            "text": "Record it",
+            "from": "bottom-left"
+          },
+          {
+            "on": "whose",
+            "kind": "sticker",
+            "icon": "🧐",
+            "text": "Whose fault?",
+            "tone": "yellow",
+            "at": [
+              0.8,
+              0.3
+            ]
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "wa-record",
+        "voice": "The reason you write is kept in the audit trail, and the cost is looked up from the [[S]] [[K]] [[U]] for you.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "reason",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "looked",
+            "kind": "sticker",
+            "icon": "🔎",
+            "text": "Cost looked up",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "wa-over",
+        "voice": "The overview shows the last thirty days: cost, what you got back, and the net loss.",
+        "zoom": "numbers",
+        "pops": [
+          {
+            "on": "overview",
+            "kind": "ring",
+            "rect": "numbers"
+          },
+          {
+            "on": "net",
+            "kind": "sticker",
+            "icon": "📉",
+            "text": "Net loss",
+            "tone": "pink",
+            "rect": "numbers",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "wa-breakdown",
+        "voice": "Break it down by cause, stage, fault, decorator, order, or [[S]] [[K]] [[U]], to spot where it keeps happening.",
+        "zoom": "cause",
+        "pops": [
+          {
+            "on": "cause",
+            "kind": "ring",
+            "rect": "cause"
+          },
+          {
+            "on": "spot",
+            "kind": "sticker",
+            "icon": "🕵️",
+            "text": "Spot the pattern",
+            "tone": "yellow",
+            "rect": "fault",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "wa-records",
+        "voice": "Check for waste lets the system suggest records. Each suggestion needs a person to confirm it.",
+        "zoom": "table",
+        "pops": [
+          {
+            "on": "suggest",
+            "kind": "ring",
+            "rect": "table"
+          },
+          {
+            "on": "confirm",
+            "kind": "sticker",
+            "icon": "✅",
+            "text": "A person confirms",
+            "tone": "teal",
+            "rect": "table",
+            "corner": "tr"
+          },
+          {
+            "on": "confirm",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "control",
+    "title": "Control and settings",
+    "section": "Admin",
+    "level": "Everyone to see, admins to change",
+    "summary": "What Control shows, the in-house production switch, the by-process switches, and who changed what.",
+    "page": "control",
+    "pageLabel": "Control",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "co-page",
+        "voice": "Control is where you see what [[A]] [[T]] [[A]] [[M]] Flow looks after. Every change is recorded with who, when, and why.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "Control",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "recorded",
+            "kind": "sticker",
+            "icon": "📒",
+            "text": "Who, when, why",
+            "tone": "teal",
+            "rect": "heading",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "co-page",
+        "voice": "The master switch is for in-house production. It is off, so Flow plans for third-party work only.",
+        "zoom": "master",
+        "pops": [
+          {
+            "on": "master",
+            "kind": "ring",
+            "rect": "master"
+          },
+          {
+            "on": "off",
+            "kind": "stamp",
+            "text": "IN-HOUSE: OFF"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "co-switch",
+        "voice": "Only an admin can flip it. Switching on shows what it will affect, and asks for a reason first.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "reason",
+            "kind": "ring",
+            "rect": "reason"
+          },
+          {
+            "on": "affect",
+            "kind": "sticker",
+            "icon": "🔎",
+            "text": "See the effect",
+            "tone": "yellow",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "co-page",
+        "voice": "Below that, each process has its own switch, so you can outsource one and keep another.",
+        "zoom": "byprocess",
+        "pops": [
+          {
+            "on": "process",
+            "kind": "ring",
+            "rect": "byprocess"
+          },
+          {
+            "on": "outsource",
+            "kind": "sticker",
+            "icon": "🔀",
+            "text": "Mix and match",
+            "tone": "teal",
+            "rect": "byprocess",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "co-scope",
+        "voice": "Orders by scope shows how many are third-party, in-house, unclassified, or out of scope.",
+        "zoom": "scope",
+        "pops": [
+          {
+            "on": "scope",
+            "kind": "ring",
+            "rect": "scope"
+          },
+          {
+            "on": "unclassified",
+            "kind": "sticker",
+            "icon": "❓",
+            "text": "Not decided yet",
+            "tone": "yellow",
+            "rect": "scope",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "co-viewer",
+        "voice": "Everyone else can see the switches and who changed them, but only an admin can change them.",
+        "zoom": "note",
+        "pops": [
+          {
+            "on": "admin",
+            "kind": "ring",
+            "rect": "note"
+          },
+          {
+            "on": "everyone",
+            "kind": "sticker",
+            "icon": "👀",
+            "text": "Look, don't touch",
+            "tone": "pink",
+            "rect": "note",
+            "corner": "tr"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "update-log",
+    "title": "The update log and suggestions",
+    "section": "Admin",
+    "level": "Everyone",
+    "summary": "Using the update log to see what changed and when, and suggesting what to build next.",
+    "page": "update-log",
+    "pageLabel": "Update log",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "ul-top",
+        "voice": "Every change made to [[A]] [[T]] [[A]] [[M]] Flow is added to the update log, as part of the same update.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "update",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "every",
+            "kind": "sticker",
+            "icon": "📚",
+            "text": "Every change",
+            "tone": "teal",
+            "rect": "heading",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "ul-top",
+        "voice": "So if something stops working, find roughly when it started and look at what changed just before.",
+        "zoom": "date",
+        "pops": [
+          {
+            "on": "started",
+            "kind": "ring",
+            "rect": "date"
+          },
+          {
+            "on": "stops",
+            "kind": "sticker",
+            "icon": "🔧",
+            "text": "Something broke?",
+            "tone": "pink",
+            "rect": "date",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "ul-search",
+        "voice": "Search for a word, like purchasing, or filter by area and by whether an update is live.",
+        "zoom": "search",
+        "pops": [
+          {
+            "on": "Search",
+            "kind": "ring",
+            "rect": "search"
+          },
+          {
+            "on": "filter",
+            "kind": "sticker",
+            "icon": "🧲",
+            "text": "Filter by area",
+            "tone": "yellow",
+            "rect": "find",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "ul-top",
+        "voice": "Each entry says what changed, which areas it touches, and what to keep an eye on.",
+        "zoom": "find",
+        "pops": [
+          {
+            "on": "changed",
+            "kind": "ring",
+            "rect": "find"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "ul-suggest",
+        "voice": "The Suggestions tab is where anyone on the team can say what to build next.",
+        "zoom": "tabs",
+        "pops": [
+          {
+            "on": "Suggestions",
+            "kind": "ring",
+            "rect": "tabs"
+          },
+          {
+            "on": "anyone",
+            "kind": "sticker",
+            "icon": "💡",
+            "text": "Anyone can add",
+            "tone": "yellow",
+            "rect": "tabs",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "ul-suggest",
+        "voice": "Rate every suggestion from one, nice to have, to five, needed now. The ranking shows what matters most.",
+        "zoom": "main",
+        "pops": [
+          {
+            "on": "rate",
+            "kind": "ring",
+            "rect": "main"
+          },
+          {
+            "on": "five",
+            "kind": "sticker",
+            "icon": "⭐",
+            "text": "Rate 1 to 5",
+            "tone": "teal",
+            "rect": "main",
+            "corner": "tr"
+          },
+          {
+            "on": "ranking",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sign-in",
+    "title": "Signing in and your role",
+    "section": "Getting started",
+    "level": "Everyone",
+    "summary": "Signing in, finding your role, what each role can do, and why a button might be greyed out.",
+    "page": "settings",
+    "pageLabel": "Settings",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "lg-login",
+        "voice": "Sign in to [[A]] [[T]] [[A]] [[M]] Flow with your [[A]] [[T]] [[A]] [[M]] email and password.",
+        "zoom": "card",
+        "pops": [
+          {
+            "on": "Sign",
+            "kind": "ring",
+            "rect": "card"
+          },
+          {
+            "on": "email",
+            "kind": "sticker",
+            "icon": "📧",
+            "text": "Your ATAM email",
+            "tone": "teal",
+            "rect": "email",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "lg-home",
+        "voice": "Once you are in, your email and role sit at the bottom of the screen.",
+        "zoom": "role",
+        "pops": [
+          {
+            "on": "role",
+            "kind": "ring",
+            "rect": "role"
+          },
+          {
+            "on": "bottom",
+            "kind": "arrow",
+            "rect": "role",
+            "text": "Your role",
+            "from": "top-right"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "lg-settings",
+        "voice": "Open Settings to see who you are signed in as, your role, and what your role can do.",
+        "zoom": "account",
+        "pops": [
+          {
+            "on": "Settings",
+            "kind": "ring",
+            "rect": "account"
+          },
+          {
+            "on": "role",
+            "kind": "sticker",
+            "icon": "🪪",
+            "text": "Your role",
+            "tone": "yellow",
+            "rect": "account",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "lg-settings",
+        "voice": "Admins and managers can do everything. Production and warehouse roles work in their own areas.",
+        "zoom": "account",
+        "pops": [
+          {
+            "on": "everything",
+            "kind": "sticker",
+            "icon": "🔑",
+            "text": "Admin and manager",
+            "tone": "teal",
+            "rect": "account",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "lg-viewer",
+        "voice": "Viewers can look at everything but cannot change anything, so buttons are greyed out for them.",
+        "zoom": "nw",
+        "pops": [
+          {
+            "on": "greyed",
+            "kind": "ring",
+            "rect": "nw"
+          },
+          {
+            "on": "Viewers",
+            "kind": "sticker",
+            "icon": "👓",
+            "text": "Read only",
+            "tone": "pink",
+            "rect": "nw",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "lg-viewer",
+        "voice": "If a button is greyed out, hover over it. It usually says which role can use it, so you know who to ask.",
+        "zoom": "nw",
+        "pops": [
+          {
+            "on": "hover",
+            "kind": "ring",
+            "rect": "nw"
+          },
+          {
+            "on": "ask",
+            "kind": "sticker",
+            "icon": "🙋",
+            "text": "Ask a manager",
+            "tone": "yellow",
+            "at": [
+              0.78,
+              0.4
+            ]
+          },
+          {
+            "on": "ask",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "producers",
+    "title": "Producers and rate cards",
+    "section": "Third-party work",
+    "level": "Managers and admins",
+    "summary": "The 3PD Producers list, adding a producer, and setting up a rate card so Flow can price their work.",
+    "page": "producers",
+    "pageLabel": "3PD Producers",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "pd-list",
+        "voice": "The three [[P]] [[D]] Producers page lists the decorators you send work to, and how reliable each one is.",
+        "zoom": "table",
+        "pops": [
+          {
+            "on": "Producers",
+            "kind": "ring",
+            "rect": "table"
+          },
+          {
+            "on": "decorators",
+            "kind": "sticker",
+            "icon": "🧵",
+            "text": "Your decorators",
+            "tone": "teal",
+            "rect": "table",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "pd-list",
+        "voice": "See open jobs, stock they hold, overdue returns, on-time rate, and how often there are discrepancies.",
+        "zoom": "table",
+        "pops": [
+          {
+            "on": "overdue",
+            "kind": "ring",
+            "rect": "table"
+          },
+          {
+            "on": "discrepancies",
+            "kind": "sticker",
+            "icon": "📊",
+            "text": "How reliable?",
+            "tone": "yellow",
+            "rect": "table",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "pd-add",
+        "voice": "Add a producer with their contact, what they can decorate, turnaround, and weekly capacity.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "decorate",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "capacity",
+            "kind": "sticker",
+            "icon": "📈",
+            "text": "Capacity",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "pd-detail",
+        "voice": "Click a producer to see their risk, performance, and what to do if they fail to deliver.",
+        "zoom": "drawer",
+        "pops": [
+          {
+            "on": "risk",
+            "kind": "ring",
+            "rect": "drawer"
+          },
+          {
+            "on": "fail",
+            "kind": "sticker",
+            "icon": "🚨",
+            "text": "Plan B ready",
+            "tone": "pink",
+            "rect": "drawer",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "pd-rates",
+        "voice": "Every producer needs a rate card. Without one, the selection engine cannot price their work.",
+        "zoom": "rate",
+        "pops": [
+          {
+            "on": "rate",
+            "kind": "ring",
+            "rect": "rate"
+          },
+          {
+            "on": "price",
+            "kind": "arrow",
+            "rect": "add",
+            "text": "Add a rate",
+            "from": "bottom-left"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "pd-rate-add",
+        "voice": "Pick the method, how it is charged, the price, the setup fee, and the minimum job charge.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "price",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "minimum",
+            "kind": "sticker",
+            "icon": "💷",
+            "text": "Minimum charge",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          },
+          {
+            "on": "minimum",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "send-producer",
+    "title": "Sending work to a producer",
+    "section": "Third-party work",
+    "level": "Managers and admins",
+    "summary": "Creating a consignment of blanks for a producer, and following it from packed to checked.",
+    "page": "producers",
+    "pageLabel": "3PD Producers",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "mv-new",
+        "voice": "To send work to a decorator, press New movement and choose what you are sending.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "movement",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "choose",
+            "kind": "sticker",
+            "icon": "📦",
+            "text": "Send blanks",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "mv-new",
+        "voice": "Pick the producer, then the order lines. You can only send stock that is secured, never more than needed.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "producer",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "secured",
+            "kind": "sticker",
+            "icon": "🔐",
+            "text": "Secured stock only",
+            "tone": "yellow",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "mv-new",
+        "voice": "Nothing leaves the building until you record the dispatch. Creating a consignment just prepares it.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "prepares",
+            "kind": "sticker",
+            "icon": "📝",
+            "text": "Prepare first",
+            "tone": "pink",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "mv-list",
+        "voice": "All consignments are on the Movements tab. Filter for open, overdue, or ones with discrepancies.",
+        "zoom": "table",
+        "pops": [
+          {
+            "on": "Movements",
+            "kind": "ring",
+            "rect": "table"
+          },
+          {
+            "on": "overdue",
+            "kind": "sticker",
+            "icon": "⏰",
+            "text": "Spot the late ones",
+            "tone": "yellow",
+            "rect": "tabs",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "mv-drawer",
+        "voice": "Each consignment moves along a path, from draft, picked, and packed, to dispatched and received.",
+        "zoom": "drawer",
+        "pops": [
+          {
+            "on": "path",
+            "kind": "ring",
+            "rect": "drawer"
+          },
+          {
+            "on": "dispatched",
+            "kind": "sticker",
+            "icon": "🚚",
+            "text": "On its way",
+            "tone": "teal",
+            "rect": "drawer",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "mv-drawer",
+        "voice": "Generate labels, draft the job sheet email, and when it comes back, book it in and check the goods.",
+        "zoom": "buttons",
+        "pops": [
+          {
+            "on": "labels",
+            "kind": "ring",
+            "rect": "buttons"
+          },
+          {
+            "on": "check",
+            "kind": "sticker",
+            "icon": "✅",
+            "text": "Check the goods",
+            "tone": "teal",
+            "rect": "drawer",
+            "corner": "tr"
+          },
+          {
+            "on": "check",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "direct-dispatch",
+    "title": "Direct dispatch and discrepancies",
+    "section": "Third-party work",
+    "level": "Managers and admins",
+    "summary": "Jobs the producer ships straight to the customer, and how to resolve a discrepancy.",
+    "page": "producers",
+    "pageLabel": "3PD Producers",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "dd-direct",
+        "voice": "Some jobs go straight from the decorator to the customer. That is a direct dispatch consignment.",
+        "zoom": "top",
+        "pops": [
+          {
+            "on": "straight",
+            "kind": "ring",
+            "rect": "top"
+          },
+          {
+            "on": "direct",
+            "kind": "sticker",
+            "icon": "➡️",
+            "text": "Skips our door",
+            "tone": "teal",
+            "rect": "top",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "dd-direct",
+        "voice": "When the producer has shipped it, press Producer shipped to customer.",
+        "zoom": "btn",
+        "pops": [
+          {
+            "on": "press",
+            "kind": "arrow",
+            "rect": "btn",
+            "text": "Press here",
+            "from": "bottom-left"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "dd-direct-dlg",
+        "voice": "A tracking reference is required. Add the carrier and a proof of delivery link if you have one.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "tracking",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "required",
+            "kind": "sticker",
+            "icon": "📮",
+            "text": "Tracking needed",
+            "tone": "yellow",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "dd-direct-dlg",
+        "voice": "The stock never comes back to your warehouse, so Flow does not expect a return.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "never",
+            "kind": "sticker",
+            "icon": "🙅",
+            "text": "No return",
+            "tone": "pink",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "dd-list",
+        "voice": "Discrepancies, like a shortage, appear here with the producer, the consignment, and the order.",
+        "zoom": "panel",
+        "pops": [
+          {
+            "on": "Discrepancies",
+            "kind": "ring",
+            "rect": "panel"
+          },
+          {
+            "on": "shortage",
+            "kind": "sticker",
+            "icon": "⛔",
+            "text": "Blocks completion",
+            "tone": "pink",
+            "rect": "panel",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "dd-resolve",
+        "voice": "Managers and admins resolve one by choosing an outcome and writing a note, kept in the audit trail.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "outcome",
+            "kind": "ring",
+            "rect": "dialog"
+          },
+          {
+            "on": "note",
+            "kind": "sticker",
+            "icon": "📝",
+            "text": "Note required",
+            "tone": "teal",
+            "rect": "dialog",
+            "corner": "tr"
+          },
+          {
+            "on": "note",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "portal-sign-in",
+    "title": "Signing in to the portal",
+    "section": "Decorator portal",
+    "level": "Decorators",
+    "summary": "How a decorator signs in to the portal with an emailed link, and how staff invite them.",
+    "page": "producers",
+    "pageLabel": "3PD Producers",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "pt-login",
+        "voice": "The decorator portal is where your third-party decorators see their jobs. It is a separate site.",
+        "zoom": "card",
+        "pops": [
+          {
+            "on": "portal",
+            "kind": "ring",
+            "rect": "card"
+          },
+          {
+            "on": "separate",
+            "kind": "sticker",
+            "icon": "🌐",
+            "text": "Separate site",
+            "tone": "teal",
+            "rect": "card",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "pt-login",
+        "voice": "It is by invitation only. Staff invite the decorator's email address from the producer's page in Flow.",
+        "zoom": "card",
+        "pops": [
+          {
+            "on": "invitation",
+            "kind": "ring",
+            "rect": "card"
+          },
+          {
+            "on": "invite",
+            "kind": "sticker",
+            "icon": "💌",
+            "text": "By invitation",
+            "tone": "yellow",
+            "rect": "card",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "pt-login",
+        "voice": "There is no password to remember. The decorator types their email and asks for a sign-in link.",
+        "zoom": "nopw",
+        "pops": [
+          {
+            "on": "password",
+            "kind": "ring",
+            "rect": "nopw"
+          },
+          {
+            "on": "link",
+            "kind": "sticker",
+            "icon": "🔗",
+            "text": "Emailed link",
+            "tone": "teal",
+            "rect": "button",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "pt-sent",
+        "voice": "The message is the same whether or not the address was invited, so nobody can guess who is invited.",
+        "zoom": "msg",
+        "pops": [
+          {
+            "on": "same",
+            "kind": "ring",
+            "rect": "msg"
+          },
+          {
+            "on": "guess",
+            "kind": "sticker",
+            "icon": "🕵️",
+            "text": "No guessing",
+            "tone": "pink",
+            "rect": "msg",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "pt-sent",
+        "voice": "If they were sent a code instead, they type it into the box below and sign in.",
+        "zoom": "msg",
+        "pops": [
+          {
+            "on": "code",
+            "kind": "sticker",
+            "icon": "🔢",
+            "text": "Code works too",
+            "tone": "yellow",
+            "rect": "msg",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "pt-list",
+        "voice": "Once in, a decorator only ever sees jobs sent to their own company.",
+        "zoom": "heading",
+        "pops": [
+          {
+            "on": "company",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "own",
+            "kind": "sticker",
+            "icon": "🔒",
+            "text": "Only theirs",
+            "tone": "teal",
+            "rect": "heading",
+            "corner": "tr"
+          },
+          {
+            "on": "company",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "portal-jobs",
+    "title": "Jobs, progress and uploads",
+    "section": "Decorator portal",
+    "level": "Decorators",
+    "summary": "Accepting a job, reading the job pack, checking goods in, and uploading a finished goods photo.",
+    "page": "producers",
+    "pageLabel": "3PD Producers",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "pt-list",
+        "voice": "Your work lists every job. Anything that needs the decorator's attention sits at the top.",
+        "zoom": "attention",
+        "pops": [
+          {
+            "on": "attention",
+            "kind": "ring",
+            "rect": "attention"
+          },
+          {
+            "on": "top",
+            "kind": "sticker",
+            "icon": "📌",
+            "text": "Do this first",
+            "tone": "yellow",
+            "rect": "attention",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "pt-next",
+        "voice": "Open a job to see what was sent, what to do next, and when it is due back.",
+        "zoom": "next",
+        "pops": [
+          {
+            "on": "job",
+            "kind": "ring",
+            "rect": "next"
+          },
+          {
+            "on": "due",
+            "kind": "sticker",
+            "icon": "📅",
+            "text": "Due date",
+            "tone": "teal",
+            "rect": "next",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "pt-pack",
+        "voice": "The job pack has the instructions, the decoration details, and the artwork file to download.",
+        "zoom": "pack",
+        "pops": [
+          {
+            "on": "instructions",
+            "kind": "ring",
+            "rect": "pack"
+          },
+          {
+            "on": "download",
+            "kind": "sticker",
+            "icon": "⬇️",
+            "text": "Artwork file",
+            "tone": "teal",
+            "rect": "pack",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "pt-next",
+        "voice": "Accept the job, or say they cannot take it. When the goods arrive, check them in.",
+        "zoom": "accept",
+        "pops": [
+          {
+            "on": "Accept",
+            "kind": "arrow",
+            "rect": "accept",
+            "text": "Accept",
+            "from": "bottom-left"
+          },
+          {
+            "on": "arrive",
+            "kind": "sticker",
+            "icon": "📦",
+            "text": "Check in goods",
+            "tone": "yellow",
+            "at": [
+              0.78,
+              0.55
+            ]
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "pt-direct",
+        "voice": "For a direct job, the portal shows where to send it, and says not to send it back to [[A]] [[T]] [[A]] [[M]].",
+        "zoom": "shipto",
+        "pops": [
+          {
+            "on": "where",
+            "kind": "ring",
+            "rect": "shipto"
+          },
+          {
+            "on": "back",
+            "kind": "sticker",
+            "icon": "🙅",
+            "text": "Don't send back",
+            "tone": "pink",
+            "rect": "shipto",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "pt-finish",
+        "voice": "A finished goods photo is needed before the job can be marked as complete.",
+        "zoom": "photo",
+        "pops": [
+          {
+            "on": "photo",
+            "kind": "ring",
+            "rect": "photo"
+          },
+          {
+            "on": "complete",
+            "kind": "arrow",
+            "rect": "complete",
+            "text": "Then complete",
+            "from": "top-right"
+          },
+          {
+            "on": "complete",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
   }
 ]

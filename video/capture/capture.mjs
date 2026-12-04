@@ -28,6 +28,12 @@ writeFileSync(path.join(E2E, '_capture_harness.gen.mjs'), lines.slice(0, cut).jo
 const { newPage, signIn, settle, goto, APP, PORT } = await import(path.join(E2E, '_capture_harness.gen.mjs'));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const F = await import(path.join(E2E, 'fixtures2.mjs'));
+// the decorator portal's own mocked backend, the same way
+const plines = readFileSync(path.join(E2E, 'portal.e2e.mjs'), 'utf8').split('\n');
+const pcut = plines.findIndex((l) => l.startsWith('const server = spawn'));
+if (pcut < 0) throw new Error('Could not find where the portal test starts its server.');
+writeFileSync(path.join(E2E, '_capture_portal.gen.mjs'), plines.slice(0, pcut).join('\n') + '\nexport { newPage as newPortal, APP as PORTAL_APP, PORT as PORTAL_PORT };\n');
+const { newPortal, PORTAL_APP, PORTAL_PORT } = await import(path.join(E2E, '_capture_portal.gen.mjs'));
 
 const manifest = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {};
 const only = process.argv.slice(2);
@@ -230,6 +236,210 @@ const SCENES = {
     await snap(page, 'ex-raise', { dialog: page.getByRole('dialog').first() });
     await ctx.close();
   },
+
+  // ---- Order rules ----
+  async rules(browser) {
+    const T0 = '2026-11-21T09:25:00Z';
+    const dr = (n, o) => ({ order_id: o.id ?? 'o-' + n, order_ref: '#' + n, customer_name: o.c, due_date: '2026-11-30T00:00:00Z', outcome: o.out, rule_name: o.out === 'no_rule_matched' ? null : 'More than 20 decorations', would_scope: o.out === 'no_rule_matched' ? null : 'third_party', would_producer_id: o.out === 'no_rule_matched' ? null : 'p1', would_producer_name: o.out === 'no_rule_matched' ? null : 'DPS', current_scope: o.cur ?? 'unclassified', current_source: o.src ?? 'none', detail: o.detail ?? null, evaluated_at: T0, decoration_count: o.dec });
+    const views = {
+      ui_routing_decisions: [dr(700101, { id: 'o-1', c: 'Acme Ltd', out: 'would_change', dec: 42, detail: '42 decorations (more than 20)' }), dr(700102, { id: 'o-2', c: 'Beta Co', out: 'protected', dec: 30, detail: 'This order has already been dispatched, so it is never moved. 30 decorations (more than 20)' }), dr(700201, { c: 'Gamma Ltd', out: 'already_matches', dec: 25, cur: 'third_party', src: 'deco_flag' }), dr(700202, { c: 'Delta Ltd', out: 'no_rule_matched', dec: 4 })],
+      ui_routing_rules: [{ id: 'r1', position: 10, name: 'More than 20 decorations', kind: 'decorations_over', params: { n: 20 }, outcome_scope: 'third_party', producer_id: 'p1', producer_name: 'DPS', is_active: true, created_at: T0, created_by: 'seed', mode: 'shadow' }],
+      ui_tag_rules: [{ id: 't1', tag_code: 'person_packing', tag_label: 'Requires person packing', name: 'Names in the "Uniform For" field', kind: 'custom_field_filled', params: { field: 'Uniform For' }, is_active: true, created_at: T0, created_by: 'seed' }],
+      ui_order_tags: [{ order_id: 'o-1', order_ref: '#700101', tag_code: 'person_packing', label: 'Requires person packing', quantity: 14, evidence: '14 name(s) in "Uniform For"', set_at: T0 }],
+    };
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false, views });
+    await signIn(page); await goto(page, '#/rules'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(800);
+    const panel = (t) => page.locator('.panel', { hasText: t }).first();
+    await snap(page, 'ru-page', { heading: page.locator('.page-head').first(), shadow: page.getByText(/Shadow mode/).first().locator('xpath=ancestor-or-self::*[contains(@class,"callout")][1]'), decisions: panel('Orders: what would happen'), table: page.locator('.dt').first() });
+    await panel('Routing rules').evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(500);
+    await snap(page, 'ru-rules', { rules: panel('Routing rules'), add: page.getByRole('button', { name: 'Add a routing rule' }), tags: panel('Tags'), addtag: page.getByRole('button', { name: 'Add a tag rule' }) });
+    await page.getByRole('button', { name: 'Add a routing rule' }).click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(700);
+    await snap(page, 'ru-add', { dialog: dlg, reason: dlg.getByText(/Why\? \(recorded/) });
+    await ctx.close();
+  },
+  // ---- Suppliers ----
+  async suppliers(browser) {
+    const sc = (id, o) => ({ id, code: id.toUpperCase(), name: o.name, contact_name: o.contact ?? null, email: o.email ?? null, phone: null, address: null, website: null, account_number: o.acc ?? null, payment_terms: null, lead_time_days: o.lead ?? 3, min_order_value: o.min ?? null, currency: 'GBP', order_method: o.method ?? 'email', order_method_notes: o.notes ?? null, notes: null, can_deliver_to_producer: false, is_active: o.active ?? true, updated_at: '2026-11-20T10:00:00Z', catalogue_items: o.items ?? 0 });
+    const so = (id, sup, o) => ({ id, supplier_id: sup, name: o.name, cost: o.cost, free_over: o.free ?? null, lead_time_days: o.lead ?? null, cut_off_time: o.cut ?? null, is_default: !!o.def, is_active: o.active ?? true, notes: null, updated_at: '2026-11-20T10:00:00Z' });
+    const views = { ui_supplier_cards: [sc('ral', { name: 'Ralawise', contact: 'Sam', email: 'orders@ralawise.test', method: 'api', items: 120, min: 150, acc: 'AC100' }), sc('orn', { name: 'ORN Workwear', method: 'api', items: 0 }), sc('btc', { name: 'BTC activewear', items: 3 }), sc('old', { name: 'Old Supplier', active: false })],
+      ui_supplier_shipping: [so('o1', 'ral', { name: 'Standard', cost: 6.95, free: 150, lead: 3, cut: '14:30', def: true }), so('o2', 'ral', { name: 'Next day', cost: 9.95, lead: 1, cut: '12:00' })] };
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false, views });
+    await signIn(page); await goto(page, '#/suppliers'); await page.getByRole('button', { name: 'Supplier Ralawise' }).waitFor(); await page.waitForTimeout(700);
+    const card = (n) => page.getByRole('button', { name: 'Supplier ' + n });
+    await snap(page, 'su-list', { heading: page.locator('.page-head').first(), cards: { all: page.getByRole('button', { name: /^Supplier / }) }, ral: card('Ralawise'), btc: card('BTC activewear'), orn: card('ORN Workwear'), add: page.getByRole('button', { name: 'Add a supplier' }) });
+    await card('Ralawise').click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(800);
+    await snap(page, 'su-card', { drawer: dlg, ship: dlg.getByText(/delivery/i).first(), form: dlg });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.getByRole('button', { name: 'Add a supplier' }).click(); await page.getByRole('dialog').first().waitFor(); await page.waitForTimeout(700);
+    await snap(page, 'su-add', { dialog: page.getByRole('dialog').first() });
+    await ctx.close();
+  },
+  // ---- Stock-takes ----
+  async stocktake(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/stocktake'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(700);
+    await snap(page, 'stk-list', { heading: page.locator('.page-head').first(), kpis: { all: page.locator('.kpi') }, table: page.locator('.dt').first(), nw: page.getByRole('button', { name: 'New stock-take' }), chips: page.locator('.dt .chip').first().locator('xpath=..') });
+    await page.getByRole('button', { name: 'New stock-take' }).click(); await page.getByRole('dialog').first().waitFor(); await page.waitForTimeout(700);
+    await snap(page, 'stk-new', { dialog: page.getByRole('dialog').first() });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.locator('.dt-row', { hasText: 'Valuables' }).click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'stk-detail', { drawer: dlg, top: dlg.locator('div').first() });
+    await ctx.close();
+  },
+  // ---- Warehouse ----
+  async warehouse(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/warehouse'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(700);
+    await snap(page, 'wh-list', { heading: page.locator('.page-head').first(), waiting: page.locator('.panel', { hasText: 'Orders waiting for a bin' }).first(), putaway: page.getByRole('button', { name: 'Put away' }).first(), table: page.locator('.dt').first(), search: page.getByPlaceholder(/Find a bin/), create: page.getByRole('button', { name: 'Create bins' }) });
+    await page.getByRole('button', { name: 'Put away' }).first().click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'wh-put', { dialog: dlg });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.locator('.dt-row', { hasText: 'WIP-01' }).click(); const d2 = page.getByRole('dialog').first(); await d2.waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'wh-bin', { drawer: d2 });
+    await ctx.close();
+  },
+  // ---- Scanning ----
+  async scan(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/warehouse'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Scan' }).first().click(); await page.waitForTimeout(900);
+    await snap(page, 'sc-open', { dialog: page.getByRole('dialog').first(), scanbtn: page.getByRole('button', { name: 'Scan' }).first(), camera: page.getByRole('button', { name: 'Scan with the camera' }), box: page.getByLabel('Scan or type a code') });
+    await page.getByLabel('Scan or type a code').fill('WIP-01'); await page.waitForTimeout(400);
+    await snap(page, 'sc-typed', { dialog: page.getByRole('dialog').first(), box: page.getByLabel('Scan or type a code'), go: page.getByRole('button', { name: 'Go', exact: true }) });
+    await ctx.close();
+  },
+
+  // ---- Waste and loss ----
+  async waste(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/waste'); await page.waitForSelector('.kpi, .panel'); await page.waitForTimeout(900);
+    const panel = (t) => page.locator('.panel', { hasText: t }).first();
+    await snap(page, 'wa-over', { heading: page.locator('.page-head').first(), buttons: [page.getByRole('button', { name: 'Check for waste' }), page.getByRole('button', { name: 'Record waste' })], record: page.getByRole('button', { name: 'Record waste' }), check: page.getByRole('button', { name: 'Check for waste' }), numbers: page.getByText('Last 30 days').locator('xpath=../..'), net: page.getByText('Net loss (30 days)').locator('xpath=..'), weeks: panel('Cost by week'), approve: page.getByText('Waiting for approval').locator('xpath=..'), suggested: page.getByText('Suggested by the system').locator('xpath=..') });
+    await panel('Cost by week').evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(400);
+    await snap(page, 'wa-breakdown', { cause: panel('By cause'), stage: panel('By stage'), fault: panel('By whose fault'), decorator: panel('By decorator'), order: panel('By customer order'), operator: panel('By operator') });
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.getByRole('tab', { name: /Records/ }).click(); await page.waitForTimeout(800);
+    await snap(page, 'wa-records', { tabs: page.getByRole('tab', { name: /Records/ }).locator('xpath=..'), table: page.locator('.dt').first(), row: page.locator('.dt-row').first(), chips: page.locator('.dt .chip').first().locator('xpath=..') });
+    await page.getByRole('button', { name: 'Record waste' }).click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(800);
+    await snap(page, 'wa-record', { dialog: dlg });
+    await ctx.close();
+  },
+  // ---- Control ----
+  async control(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'admin', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/control'); await page.waitForSelector('.panel'); await page.waitForTimeout(900);
+    const panel = (t) => page.locator('.panel', { hasText: t }).first();
+    await snap(page, 'co-page', { heading: page.locator('.page-head').first(), master: panel('In-house production'), toggle: page.getByRole('button', { name: /Switch on/ }), last: page.getByText(/Last changed/).first(), byprocess: panel('By process'), scope: panel('Orders by scope') });
+    await page.getByRole('button', { name: /Switch on/ }).click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(800);
+    await snap(page, 'co-switch', { dialog: dlg, reason: dlg.getByText(/reason|why/i).first() });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await panel('Orders by scope').evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(500);
+    await snap(page, 'co-scope', { scope: panel('Orders by scope') });
+    await ctx.close();
+    const v = await newPage(browser, { role: 'viewer', dsf: 2, focusDefault: false });
+    await signIn(v.page); await goto(v.page, '#/control'); await v.page.waitForSelector('.panel'); await v.page.waitForTimeout(800);
+    await snap(v.page, 'co-viewer', { note: v.page.getByText(/Only an admin can change the switches/).locator('xpath=ancestor-or-self::*[contains(@class,"callout")][1]'), master: v.page.locator('.panel', { hasText: 'In-house production' }).first() });
+    await v.ctx.close();
+  },
+  // ---- The update log and suggestions ----
+  async updatelog(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/update-log'); await page.waitForSelector('.panel'); await page.waitForTimeout(900);
+    const panel = (t) => page.locator('.panel', { hasText: t }).first();
+    await snap(page, 'ul-top', { heading: page.locator('.page-head').first(), intro: page.getByText(/Every change made to ATAM_FLOW/).locator('xpath=..'), tabs: page.getByRole('tab', { name: /Suggestions/ }).locator('xpath=..'), find: panel('Find an update'), search: page.getByPlaceholder(/Search updates/), date: page.getByText(/Something broke/).locator('xpath=..') });
+    await page.getByPlaceholder(/Search updates/).fill('purchasing'); await page.waitForTimeout(700);
+    await snap(page, 'ul-search', { search: page.getByPlaceholder(/Search updates/), find: panel('Find an update') });
+    await page.getByPlaceholder(/Search updates/).fill(''); await page.waitForTimeout(300);
+    await page.getByRole('tab', { name: /Suggestions/ }).click(); await page.waitForTimeout(800);
+    await snap(page, 'ul-suggest', { tabs: page.getByRole('tab', { name: /Suggestions/ }).locator('xpath=..'), main: page.locator('main').first() });
+    await ctx.close();
+  },
+  // ---- Signing in and your role ----
+  async login(browser) {
+    const o = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await o.page.goto(APP); await o.page.getByLabel('Email').waitFor(); await o.page.waitForTimeout(700);
+    await snap(o.page, 'lg-login', { card: o.page.getByRole('button', { name: 'Sign in' }).locator('xpath=ancestor::form[1]'), email: o.page.getByLabel('Email'), password: o.page.getByLabel('Password'), button: o.page.getByRole('button', { name: 'Sign in' }) });
+    await o.page.getByLabel('Email').fill('sam@atam.test'); await o.page.getByLabel('Password').fill('secret'); await o.page.getByRole('button', { name: 'Sign in' }).click(); await o.page.locator('.sidebar').waitFor(); await o.page.waitForTimeout(900);
+    await snap(o.page, 'lg-home', { role: o.page.getByText(/sam@atam.test · manager/), sidebar: o.page.locator('.sidebar'), status: o.page.locator('footer, .statusbar').last() });
+    await o.ctx.close();
+    const v = await newPage(browser, { role: 'viewer', dsf: 2, focusDefault: false });
+    await signIn(v.page); await goto(v.page, '#/stocktake'); await v.page.waitForSelector('.dt-row'); await v.page.waitForTimeout(800);
+    await snap(v.page, 'lg-viewer', { role: v.page.getByText(/sam@atam.test · viewer/), nw: v.page.getByRole('button', { name: 'New stock-take' }), heading: v.page.locator('.page-head').first() });
+    await v.ctx.close();
+    const a = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(a.page); await goto(a.page, '#/settings'); await a.page.waitForSelector('.panel'); await a.page.waitForTimeout(800);
+    await snap(a.page, 'lg-settings', { account: a.page.locator('.panel').first(), main: a.page.locator('main').first() });
+    await a.ctx.close();
+  },
+  // ---- Producers, rate cards ----
+  async producers(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/producers'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(800);
+    await snap(page, 'pd-list', { heading: page.locator('.page-head').first(), add: page.getByRole('button', { name: 'Add producer' }), tabs: page.getByRole('tab', { name: 'Movements' }).locator('xpath=..'), table: page.locator('.dt').first(), risk: page.locator('.dt-row').first(), stock: page.getByRole('tab', { name: 'Stock held' }) });
+    await page.getByRole('button', { name: 'Add producer' }).click(); await page.getByRole('dialog').first().waitFor(); await page.waitForTimeout(700);
+    await snap(page, 'pd-add', { dialog: page.getByRole('dialog').first() });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.locator('.dt-row', { hasText: 'Stitchworks' }).click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'pd-detail', { drawer: dlg, perf: dlg.getByText('Performance', { exact: true }).locator('xpath=..'), risk: dlg.getByText('Risk and recovery', { exact: true }).locator('xpath=..') });
+    const addRate = dlg.getByRole('button', { name: 'Add rate' }); await addRate.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+    await snap(page, 'pd-rates', { drawer: dlg, rate: dlg.getByText('Rate card', { exact: true }).locator('xpath=..'), add: addRate, notes: dlg.getByText(/No rates yet/) });
+    await addRate.click(); await page.getByRole('dialog').last().waitFor(); await page.waitForTimeout(800);
+    await snap(page, 'pd-rate-add', { dialog: page.getByRole('dialog').last() });
+    await ctx.close();
+  },
+  // ---- Sending work to a producer ----
+  async movement(browser) {
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false });
+    await signIn(page); await goto(page, '#/producers'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(700);
+    await page.getByRole('button', { name: 'New movement' }).click(); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'mv-new', { dialog: dlg });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await page.getByRole('tab', { name: 'Movements' }).click(); await page.waitForSelector('.dt-row'); await page.waitForTimeout(700);
+    await snap(page, 'mv-list', { table: page.locator('.dt').first(), row: page.locator('.dt-row').first(), tabs: page.getByRole('tab', { name: 'Movements' }).locator('xpath=..') });
+    await goto(page, '#/producers/movement/TP-2026-00007'); const d2 = page.getByRole('dialog').first(); await d2.waitFor(); await page.waitForTimeout(1200);
+    await snap(page, 'mv-drawer', { drawer: d2, progress: d2.getByText('Progress', { exact: true }).locator('xpath=..'), buttons: d2.getByRole('button', { name: 'Generate labels' }) });
+    await ctx.close();
+  },
+  // ---- Direct dispatch and discrepancies ----
+  async discrepancy(browser) {
+    const direct = { ...F.movements[0], movement_id: 'mv9', movement_code: 'TP-2026-00009', movement_type: 'direct_dispatch_to_customer', status: 'in_production', order_refs: ['#700104'], units_sent: 40, units_expected_back: 0, units_outstanding: 40 };
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false, views: { ui_tp_movements: [direct, ...F.movements] } });
+    await signIn(page); await goto(page, '#/producers/movement/TP-2026-00009'); const d = page.getByRole('dialog').first(); await d.waitFor(); await page.waitForTimeout(1200);
+    await snap(page, 'dd-direct', { drawer: d, btn: d.getByRole('button', { name: 'Producer shipped to customer' }), top: d.locator('div').first() });
+    await d.getByRole('button', { name: 'Producer shipped to customer' }).click(); await page.getByRole('dialog').last().waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'dd-direct-dlg', { dialog: page.getByRole('dialog').last() });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    await goto(page, '#/producers'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(500);
+    await page.getByRole('tab', { name: /Discrepancies/ }).click(); await page.getByText('Open producer discrepancies').waitFor(); await page.waitForTimeout(800);
+    await snap(page, 'dd-list', { panel: page.locator('.panel', { hasText: 'Open producer discrepancies' }).first(), resolve: page.getByRole('button', { name: 'Resolve…' }).first(), open: page.getByRole('link', { name: 'Open' }).first(), tabs: page.getByRole('tab', { name: /Discrepancies/ }).locator('xpath=..') });
+    await page.getByRole('button', { name: 'Resolve…' }).first().click(); await page.getByRole('dialog').first().waitFor(); await page.waitForTimeout(800);
+    await snap(page, 'dd-resolve', { dialog: page.getByRole('dialog').first() });
+    await ctx.close();
+  },
+  // ---- The decorator portal ----
+  async portal(browser) {
+    const o = await newPortal(browser, { signedOut: true, viewport: { width: 1440, height: 900 } });
+    await o.page.goto(PORTAL_APP); await o.page.getByRole('heading', { name: 'Sign in' }).waitFor(); await o.page.waitForTimeout(700);
+    await snap(o.page, 'pt-login', { card: o.page.getByRole('heading', { name: 'Sign in' }).locator('xpath=..'), nopw: o.page.getByText('There is no password to remember'), email: o.page.getByLabel('Email'), button: o.page.getByRole('button', { name: 'Email me a sign-in link' }) });
+    await o.page.getByLabel('Email').fill('sam@stitchers.test'); await o.page.getByRole('button', { name: 'Email me a sign-in link' }).click(); await o.page.getByText('If that address has been invited').waitFor(); await o.page.waitForTimeout(500);
+    await snap(o.page, 'pt-sent', { msg: o.page.getByText('If that address has been invited'), email: o.page.getByLabel('Email') });
+    await o.ctx.close();
+    const j = await newPortal(browser, { viewport: { width: 1440, height: 900 } });
+    await j.page.goto(PORTAL_APP); await j.page.getByRole('heading', { name: 'Your work' }).waitFor(); await j.page.waitForTimeout(800);
+    await snap(j.page, 'pt-list', { heading: j.page.getByRole('heading', { name: 'Your work' }), attention: j.page.getByText('Needs your attention'), jobs: j.page.getByText('TP-2026-00007').first().locator('xpath=ancestor::*[self::li or self::a or self::button or self::article][1]'), scan: j.page.getByRole('button', { name: 'Scan a parcel label' }) });
+    await j.page.getByText('TP-2026-00007').first().click(); await j.page.getByRole('heading', { name: 'What to do next' }).waitFor(); await j.page.waitForTimeout(900);
+    await snap(j.page, 'pt-job', { header: j.page.getByText(/due back/), sent: [j.page.getByText('Instructions for your work'), j.page.locator('table').first()], table: j.page.locator('table').first(), instructions: j.page.getByText('Instructions for your work').locator('xpath=..') });
+    await j.page.getByRole('heading', { name: 'What to do next' }).evaluate((e) => e.scrollIntoView({ block: 'center' })); await j.page.waitForTimeout(600);
+    await snap(j.page, 'pt-next', { next: j.page.getByRole('heading', { name: 'What to do next' }).locator('xpath=..'), accept: j.page.getByRole('button', { name: 'Accept this job' }), cannot: j.page.getByRole('button', { name: 'I cannot take this job' }), arrived: j.page.getByRole('button', { name: /goods have arrived/ }) });
+    await j.page.getByRole('region', { name: 'Job pack' }).evaluate((e) => e.scrollIntoView({ block: 'start' })); await j.page.waitForTimeout(600);
+    await snap(j.page, 'pt-pack', { pack: j.page.getByRole('region', { name: 'Job pack' }) });
+    await j.ctx.close();
+    const d = await newPortal(browser, { direct: true, state: 'in_production', viewport: { width: 1440, height: 900 } });
+    await d.page.goto(PORTAL_APP + '#/job/TP-2026-00007'); await d.page.getByTestId('ship-to').waitFor(); await d.page.waitForTimeout(800);
+    await snap(d.page, 'pt-direct', { shipto: d.page.getByTestId('ship-to') });
+    await d.page.getByTestId('finished-photo').evaluate((e) => e.scrollIntoView({ block: 'center' })); await d.page.waitForTimeout(600);
+    await snap(d.page, 'pt-finish', { photo: d.page.getByTestId('finished-photo'), complete: d.page.getByRole('button', { name: 'Production is complete' }) });
+    await d.ctx.close();
+  },
   // ---- The holding pen ----
   async pen(browser) {
     const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false, views: { ui_pen: F.pen, ui_pen_log: F.penLog } });
@@ -243,6 +453,8 @@ const SCENES = {
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(ROOT, 'apps', 'dashboard'), stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 2500));
+const pserver = spawn('npx', ['vite', 'preview', '--port', String(PORTAL_PORT), '--strictPort'], { cwd: path.join(ROOT, 'apps', 'dashboard'), stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 2500));
 const browser = await chromium.launch();
 let failed = 0;
 try {
@@ -253,6 +465,6 @@ try {
   }
 } finally {
   writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1) + '\n');
-  await browser.close(); server.kill();
+  await browser.close(); server.kill(); pserver.kill();
 }
 process.exit(failed ? 1 : 0);

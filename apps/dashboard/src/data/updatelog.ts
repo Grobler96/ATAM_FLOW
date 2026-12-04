@@ -15,6 +15,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v74', date: '2026-12-03', status: 'live', areas: ['How-to videos'], title: 'How-to videos: the other 14 are made',
+    summary: 'Fourteen more short how-to videos: order rules, suppliers, stock-takes, bins, scanning labels, waste, control, the update log, signing in, producers, sending work out, direct dispatch, and the two decorator portal videos. Only the in-house production videos are still on the list, because in-house is switched off.',
+    changes: ['The How-to videos page now lists 27 videos, each with its written steps and a button to the real page.', 'Same voice and style as the first 13; the screens are real pages with made-up data.', 'The "On the list" panel now holds only the in-house production videos and the production position override.'],
+    watch: 'A video plays only once its file is in the tutorials store; until then the page shows the written steps. Decorator logins cannot open this page, so the portal videos are shown to staff.' },
   { v: 'v73', date: '2026-12-04', status: 'built', pr: 106, areas: ['Production worksheet'], title: 'The worksheet shows the artwork file name from DecoNetwork\'s production sheet', summary: 'Flow now keeps the file name on DecoNetwork\'s production sheet (the "Fule Name" line) and the worksheet shows it.', changes: ['The sheet reader keeps the file name for each design.', 'The worksheet shows that name instead of the stored file\'s name, and falls back when the sheet has none.'], watch: 'Needs migration 107 and the updated sheet reader in n8n before it appears; sheets are re-read only when their file changes.' },
   { v: 'v72', date: '2026-12-04', status: 'built', areas: ['Production worksheet'], title: 'Print by logo now follows Daniel\'s decoration-led mock-up',
     summary: 'Daniel sent a mock-up of a worksheet where each decoration is shown once as a header, with every garment that needs it underneath. Print by logo now has that layout.',
