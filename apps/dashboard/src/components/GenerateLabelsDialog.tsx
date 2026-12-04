@@ -10,7 +10,7 @@ interface MovementRow { movement_code: string; producer_name: string; status: st
 interface Target { ref: string; title: string; sub: string }
 
 // Creates label records (and their QR payloads) for the chosen things. Printing happens afterwards from the Labels page.
-export function GenerateLabelsDialog({ open, onClose, presetType, presetRefs }: { open: boolean; onClose: () => void; presetType?: string; presetRefs?: string[] }) {
+export function GenerateLabelsDialog({ open, onClose, presetType, presetRefs, onPrintNow }: { open: boolean; onClose: () => void; presetType?: string; presetRefs?: string[]; onPrintNow?: (refs: string[]) => void }) {
   const orders = useView<OrderRow>('ui_orders'), bins = useView<BinRow>('ui_bins'), stock = useView<StockLocRow>('ui_stock_locations'), moves = useView<MovementRow>('ui_tp_movements');
   const [type, setType] = useState(presetType ?? 'order'); const [picked, setPicked] = useState<string[]>(presetRefs ?? []); const [q, setQ] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const toast = useToast();
@@ -22,15 +22,16 @@ export function GenerateLabelsDialog({ open, onClose, presetType, presetRefs }: 
   }, [type, orders.rows, bins.rows, stock.rows, moves.rows]);
   const shown = targets.filter((t) => !q || (t.title + ' ' + t.sub).toLowerCase().includes(q.toLowerCase())).slice(0, 200);
   const info = LABEL_TYPES.find((t) => t.id === type)!;
-  async function go() {
+  async function go(printNow = false) {
     setBusy(true); setErr(null);
     const r = await whAction('generate_labels', { type, refs: picked });
     setBusy(false);
     if (r.ok === false) { setErr(String(r.error ?? 'Could not generate the labels.')); return; }
-    void refreshAll();
+    if (printNow) await refreshAll(); else void refreshAll();
     const failed = Number(r.failed ?? 0), made = Number(r.created ?? 0);
     toast.push({ tone: failed ? 'info' : 'good', title: `${picked.length - failed} label(s) ready${made ? `, ${made} new` : ' (already up to date)'}`, body: failed ? `${failed} could not be generated.` : 'They are waiting in the Labels page to be printed.', href: '#/labels?view=await', linkLabel: 'Open Labels' });
     onClose();
+    if (printNow && failed < picked.length) onPrintNow?.(picked);
   }
   return (
     <Modal open={open} onClose={onClose} title="Generate labels">
@@ -45,7 +46,7 @@ export function GenerateLabelsDialog({ open, onClose, presetType, presetRefs }: 
         </Field>
         <p className="dim">Generating again later is safe: unchanged labels are left alone, and a label that was already printed but whose details changed is flagged for reprint.</p>
         {err && <div className="callout" style={{ borderColor: 'rgba(255,107,107,.5)', background: 'var(--critical-soft)' }} role="alert">{err}</div>}
-        <div className="row"><Button variant="primary" disabled={picked.length === 0 || busy} onClick={() => void go()}>{busy ? 'Generating…' : `Generate ${picked.length || ''} label(s)`}</Button><Button variant="ghost" onClick={onClose}>Cancel</Button></div>
+        <div className="row"><Button variant="primary" disabled={picked.length === 0 || busy} onClick={() => void go()}>{busy ? 'Generating…' : `Generate ${picked.length || ''} label(s)`}</Button>{onPrintNow && <Button variant="primary" icon="labels" disabled={picked.length === 0 || busy} onClick={() => void go(true)}>Generate and print</Button>}<Button variant="ghost" onClick={onClose}>Cancel</Button></div>
       </div>
     </Modal>
   );

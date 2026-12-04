@@ -6,7 +6,8 @@ import { useCtx } from '../data/context';
 import { postJson } from '../lib/api';
 import { shortDate } from '../lib/domain';
 import { GenerateLabelsDialog } from '../components/GenerateLabelsDialog';
-import { findPo, ISSUE_TYPES, issueText, nameFromEmail, orderLabelState } from '../lib/tablet';
+import { PrintDialog } from './Labels';
+import { findPo, ISSUE_TYPES, issueText, latestOrderLabels, nameFromEmail, orderLabelState } from '../lib/tablet';
 import type { LabelRow, PoLineRow, PoRow } from '../data/types';
 
 interface Entry { good: string; damaged: string; wrong: string; batch: string; notes: string; final: boolean; issueType: string; issue: string }
@@ -20,6 +21,9 @@ export function GoodsInPage({ tablet = false }: { tablet?: boolean } = {}) {
   const open = useMemo(() => pos.rows.filter((p) => p.origin === 'atam_flow' && p.units_outstanding > 0 && !['draft', 'cancelled', 'closed'].includes(p.po_status ?? '')).sort((a, b) => (a.expected_date ?? '9').localeCompare(b.expected_date ?? '9')), [pos.rows]);
   const [poId, setPoId] = useState(''); const [entries, setEntries] = useState<Record<string, Entry>>({}); const [delivery, setDelivery] = useState(''); const [receivedBy, setReceivedBy] = useState(() => nameFromEmail(email)); const [search, setSearch] = useState(''); const [labelDlg, setLabelDlg] = useState(false); const [notes, setNotes] = useState(''); const [evidence, setEvidence] = useState('');
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [result, setResult] = useState<Record<string, any> | null>(null);
+  // sales orders whose labels were just made here and are to be printed without leaving this screen
+  const [printRefs, setPrintRefs] = useState<string[] | null>(null);
+  const toPrint = useMemo(() => (printRefs ? latestOrderLabels(labels.rows, printRefs) : []), [printRefs, labels.rows]);
   // the person signed in is who received it, unless they type someone else
   useEffect(() => { setReceivedBy((r) => r || nameFromEmail(email)); }, [email]);
   const shown = useMemo(() => { const k = search.toLowerCase().replace(/[\s_-]+/g, ''); return k ? open.filter((p) => (p.po_ref + (p.supplier ?? '')).toLowerCase().replace(/[\s_-]+/g, '').includes(k)) : open; }, [open, search]);
@@ -77,7 +81,8 @@ export function GoodsInPage({ tablet = false }: { tablet?: boolean } = {}) {
           <p className="dim">An issue reported against a line is added to the supplier email when that line is short, damaged or the wrong item.</p>
           <div className="row"><Button variant="primary" disabled={!allowed || busy || poLines.length === 0} onClick={() => void submit()}>{busy ? 'Booking in…' : 'Book in delivery'}</Button></div>
         </div></Panel>}
-      {labelDlg && po && <GenerateLabelsDialog open onClose={() => setLabelDlg(false)} presetType="order" presetRefs={po.source_orders ?? []} />}
+      {labelDlg && po && <GenerateLabelsDialog open onClose={() => setLabelDlg(false)} presetType="order" presetRefs={po.source_orders ?? []} onPrintNow={(refs) => setPrintRefs(refs)} />}
+      {printRefs && toPrint.length > 0 && <PrintDialog labels={toPrint} onClose={() => setPrintRefs(null)} />}
       {tablet && po && (po.source_orders ?? []).length > 0 && <p className="dim">Labels made here wait on the Labels page of the main app to be printed (<a href="index.html#/labels?view=await">open it</a>).</p>}
     </div>
   );
