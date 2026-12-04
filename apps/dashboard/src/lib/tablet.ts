@@ -1,3 +1,4 @@
+import type { LabelRow } from '../data/types';
 import type { DtfItemRow } from './preproduction';
 
 // Helpers for the warehouse tablet pages (DTF booking in, goods in).
@@ -42,4 +43,22 @@ export function findPo<T extends { po_ref: string }>(pos: T[], q: string): T | n
   const exact = pos.find((p) => norm(p.po_ref) === k); if (exact) return exact;
   const part = pos.filter((p) => norm(p.po_ref).includes(k));
   return part.length === 1 ? part[0] : null;
+}
+
+// Dates on labels and on the goods in screen are written the English way, day first: 04/12/2026. Anything that is not an ISO date is left as it is.
+export function ukDate(v: unknown): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]|$)/.exec(String(v ?? ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v ?? '');
+}
+
+export interface LabelState { text: string; tone: 'good' | 'medium'; printed: boolean }
+// Has this sales order's label been printed before? Read from the label record the Labels page keeps (it counts every print), so nobody has to tick anything.
+export function orderLabelState(labels: LabelRow[], ref: string): LabelState {
+  const mine = labels.filter((l) => l.label_type === 'order' && l.order_ref === ref);
+  if (!mine.length) return { text: 'No label made yet', tone: 'medium', printed: false };
+  const printed = mine.filter((l) => l.print_count > 0);
+  if (!printed.length) return { text: 'Label made, not printed', tone: 'medium', printed: false };
+  const times = printed.reduce((t, l) => t + l.print_count, 0);
+  const last = printed.map((l) => l.printed_at).filter((x): x is string => !!x).sort().pop();
+  return { text: `Label printed${times > 1 ? ` ×${times}` : ''}${last ? ` · ${ukDate(last)}` : ''}`, tone: 'good', printed: true };
 }

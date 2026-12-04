@@ -12,7 +12,7 @@
     "e2e:portal": "node e2e/portal.e2e.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.119.2",
+    "@supabase/supabase-js": "2.120.0",
     "@zxing/browser": "0.1.5",
     "@zxing/library": "0.21.3",
     "jsbarcode": "3.12.3",
@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@types/qrcode": "1.5.5",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "typescript": "5.5.4",
