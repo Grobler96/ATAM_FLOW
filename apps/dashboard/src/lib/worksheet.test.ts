@@ -99,15 +99,25 @@ describe('worksheetHtml', () => {
   it('credits no one but the system', () => { expect(worksheetHtml(buildWorksheet(order, dq, [ln({})], [])).toLowerCase()).not.toMatch(new RegExp(['cla', 'ude'].join('') + '|' + ['anthro', 'pic'].join(''))); });
 });
 
-describe('groupByLogo', () => {
-  const lines = [ln({ deco_line_id: '1', product_name: 'Polo', colour: 'Navy', size: 'Medium', qty_required: 3 }), ln({ deco_line_id: '1', product_name: 'Polo', colour: 'Navy', size: 'Large', qty_required: 2 }), ln({ deco_line_id: '2', product_name: 'Hoodie', colour: 'Black', size: 'Small', qty_required: 4 })];
+describe('groupByLogo (decoration-led)', () => {
+  const lines = [ln({ deco_line_id: '1', sku: 'RX101', product_name: 'Polo', colour: 'Navy', size: 'Medium', qty_required: 3 }), ln({ deco_line_id: '1', sku: 'RX101', product_name: 'Polo', colour: 'Navy', size: 'Large', qty_required: 2 }), ln({ deco_line_id: '2', sku: 'GD057', product_name: 'Hoodie', colour: 'Black', size: 'Small', qty_required: 4 })];
   const emb = (line: string, hash: string | null, o: Partial<ArtworkFileRow> = {}) => art({ deco_line_id: line, area: 'Left chest', process: 'embroidery', file_format: 'dst', content_hash: hash, storage_status: 'stored', ...o });
-  it('shows one identical stored file once, with each garment that carries it and its sizes', () => {
-    const g = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', 'h1', { width_mm: 80, height_mm: 40 }), emb('2', 'h1', { width_mm: 100, height_mm: 50 })]));
+  it('shows one identical file, location and size once, with each garment, its code and its sizes', () => {
+    const g = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', 'h1', { width_mm: 80, height_mm: 40 }), emb('2', 'h1', { width_mm: 80, height_mm: 40 })]));
     expect(g.logos).toHaveLength(1); expect(g.loose).toHaveLength(0);
-    expect(g.logos[0].uses.map((u) => u.key)).toEqual(['1', '2']); expect(g.logos[0].units).toBe(9);
-    expect(g.logos[0].uses[0].sizes).toEqual([{ size: 'Medium', qty: 3 }, { size: 'Large', qty: 2 }]);
-    expect(g.logos[0].sizesDiffer).toBe(true);
+    expect(g.logos[0].uses.map((u) => u.key)).toEqual(['1', '2']); expect(g.logos[0].units).toBe(9); expect(g.logos[0].location).toBe('LEFT CHEST');
+    expect(g.logos[0].uses[0].code).toBe('RX101'); expect(g.logos[0].uses[0].sizes).toEqual([{ size: 'Medium', qty: 3 }, { size: 'Large', qty: 2 }]); expect(g.applications).toBe(9);
+  });
+  it('treats sizes within 1 mm as the same and shows a range, but keeps further-apart sizes separate', () => {
+    const near = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', 'h1', { width_mm: 110.3, height_mm: 86 }), emb('2', 'h1', { width_mm: 110.3, height_mm: 86.3 })]));
+    expect(near.logos).toHaveLength(1); expect(near.logos[0].sizeText).toBe('11.03 x 8.6–8.63 cm');
+    const far = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', 'h1', { width_mm: 80, height_mm: 40 }), emb('2', 'h1', { width_mm: 100, height_mm: 50 })]));
+    expect(far.logos).toHaveLength(2); expect(far.logos.map((l) => l.no)).toEqual([1, 2]);
+  });
+  it('keeps the same file in a different location apart, and a garment with two decorations appears under each', () => {
+    const g = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', 'h1'), emb('1', 'h1', { area: 'Back' }), emb('2', 'h1')]));
+    expect(g.logos).toHaveLength(2); expect(g.logos.map((l) => l.location).sort()).toEqual(['BACK', 'LEFT CHEST']);
+    expect(g.logos.filter((l) => l.uses.some((u) => u.key === '1'))).toHaveLength(2); expect(g.applications).toBe(5 + 5 + 4);
   });
   it('does not merge a different file, or the same hash used for print and for embroidery', () => {
     const g = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', 'h1'), emb('2', 'h2'), art({ deco_line_id: '2', area: 'Back', process: 'dtf', content_hash: 'h1', storage_status: 'stored' })]));
@@ -117,18 +127,19 @@ describe('groupByLogo', () => {
     const g = groupByLogo(buildWorksheet(order, dq, lines, [emb('1', null), emb('2', null), emb('2', 'h9', { storage_status: 'pending' })]));
     expect(g.logos).toHaveLength(0); expect(g.loose.map((x) => x.key)).toEqual(['1', '2']); expect(g.loose[1].designs).toHaveLength(2);
   });
-  it('lists embroidery before print', () => {
+  it('lists embroidery before print, and numbers the decorations from 1', () => {
     const g = groupByLogo(buildWorksheet(order, dq, lines, [art({ deco_line_id: '1', process: 'dtf', content_hash: 'a', storage_status: 'stored' }), emb('1', 'z')]));
-    expect(g.logos.map((l) => l.design.process)).toEqual(['embroidery', 'dtf']);
+    expect(g.logos.map((l) => l.design.process)).toEqual(['embroidery', 'dtf']); expect(g.logos.map((l) => l.no)).toEqual([1, 2]);
   });
-  it('prints the logo once, then the garments, and escapes names', () => {
+  it('prints numbered headers, the application counts, a size grid, and escapes names', () => {
     const w = buildWorksheet(order, dq, lines, [emb('1', 'h1', { storage_path: 'd-order-5-1-<b>x</b>-EMB.dst' }), emb('2', 'h1')]);
     const h = worksheetHtml(w, new Date('2026-12-03T10:00:00Z'), true);
-    expect(h.match(/LOGO: EMBROIDERY/g)).toHaveLength(1); expect(h).toContain('ALL ITEMS ON THIS ORDER'); expect(h).toContain('Polo'); expect(h).toContain('Hoodie'); expect(h).not.toContain('<b>x</b>');
-    expect(h).not.toContain('NO STORED FILE'); expect(worksheetHtml(w)).not.toContain('LOGO: EMBROIDERY');
+    expect(h).toContain('01 | EMBROIDERY - LEFT CHEST'); expect(h).toContain('9 applications'); expect(h).toContain('9 garments / 9 decoration applications');
+    expect(h).toContain('Code / item reference'); expect(h).toContain('RX101'); expect(h).toContain('<th class="c">Medium</th>'); expect(h).toContain('ALL ITEMS ON THIS ORDER');
+    expect(h).not.toContain('<b>x</b>'); expect(h).not.toContain('NO STORED FILE'); expect(worksheetHtml(w)).not.toContain('01 | EMBROIDERY');
   });
   it('says so when designs have no stored file, and handles an empty order', () => {
     const h = worksheetHtml(buildWorksheet(order, dq, lines, [emb('1', null)]), new Date(), true); expect(h).toContain('DESIGNS WITH NO STORED FILE');
-    expect(groupByLogo(buildWorksheet(order, dq, [], []))).toEqual({ logos: [], loose: [] });
+    expect(groupByLogo(buildWorksheet(order, dq, [], []))).toEqual({ logos: [], loose: [], applications: 0 });
   });
 });
