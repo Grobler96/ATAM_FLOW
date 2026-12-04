@@ -62,7 +62,7 @@ function LabelDrawer({ label, canAct, onPrint }: { label: LabelRow; canAct: bool
 }
 
 // Opens the browser print dialog, then asks the person to confirm what happened so the audit trail is true.
-function PrintDialog({ labels, onClose }: { labels: LabelRow[]; onClose: () => void }) {
+export function PrintDialog({ labels, onClose }: { labels: LabelRow[]; onClose: () => void }) {
   const [fmt, setFmt] = useState<PrintFormat>('thermal'); const [copies, setCopies] = useState(1); const [reason, setReason] = useState(''); const [sent, setSent] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const toast = useToast(); const reprints = useMemo(() => labels.filter((l) => l.print_status === 'printed').length, [labels]);
   async function send() { setErr(null); if (reprints && reason.trim().length < 3) { setErr('Some of these were already printed. Give a reason for reprinting first.'); return; } const ok = await printLabels(labels, fmt, copies); if (!ok) setErr('The browser blocked the print window. Allow pop-ups for this site and try again.'); else setSent(true); }

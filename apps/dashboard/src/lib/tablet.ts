@@ -62,3 +62,10 @@ export function orderLabelState(labels: LabelRow[], ref: string): LabelState {
   const last = printed.map((l) => l.printed_at).filter((x): x is string => !!x).sort().pop();
   return { text: `Label printed${times > 1 ? ` ×${times}` : ''}${last ? ` · ${ukDate(last)}` : ''}`, tone: 'good', printed: true };
 }
+
+// The newest order label for each of these sales orders, ready to print straight from goods in.
+export function latestOrderLabels(labels: LabelRow[], refs: string[]): LabelRow[] {
+  const best = new Map<string, LabelRow>();
+  for (const l of labels) { if (l.label_type !== 'order' || !l.order_ref || !refs.includes(l.order_ref)) continue; const cur = best.get(l.order_ref); if (!cur || l.version > cur.version) best.set(l.order_ref, l); }
+  return Array.from(best.values());
+}

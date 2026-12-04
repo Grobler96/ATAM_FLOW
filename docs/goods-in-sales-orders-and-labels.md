@@ -13,3 +13,6 @@ Built 4 Dec 2026 from Daniel's email of 3 Dec ("flow feedback goods in"). Databa
 
 - **Where the QR code goes.** On the live system the QR on an order label holds only the text `order:#637001`, because the web address for links has not been set. A phone camera therefore shows plain text. Inside Flow's own scan box it opens the order. If Daniel wants a camera scan to open a page, the address has to be set and he has to say which page (the order in the main app, or a warehouse page).
 - **A manual "label printed" tick.** Not added: the print count already does the job for labels printed from Flow. It would only be needed for labels printed somewhere else.
+
+## Generate and print (4 Dec)
+Daniel did not like the label opening a separate section, then having to go back to goods in. The label box on goods in now has **Generate and print** as well as **Generate**. It makes the order labels, then opens the same print box as the Labels page (paper, copies, "did it print?") over the goods in screen, and records the print in the history. **Generate** on its own still leaves the labels waiting on the Labels page. No database change.

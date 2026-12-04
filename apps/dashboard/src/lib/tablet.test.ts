@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookInLines, clampQty, findPo, issueText, nameFromEmail, orderLabelState, printsArriving, printsMissing, stillToCome, ukDate } from './tablet';
+import { bookInLines, clampQty, findPo, issueText, latestOrderLabels, nameFromEmail, orderLabelState, printsArriving, printsMissing, stillToCome, ukDate } from './tablet';
 import type { LabelRow } from '../data/types';
 import type { DtfItemRow } from './preproduction';
 
@@ -54,5 +54,10 @@ describe('goods in: dates and label state', () => {
   });
   it('only looks at order labels for that order', () => {
     expect(orderLabelState([lbl({ order_ref: '#2', print_count: 1 }), lbl({ label_type: 'bin', print_count: 1 })], '#1').printed).toBe(false);
+  });
+  it('picks the newest order label for each sales order, ignoring other label types and orders', () => {
+    const got = latestOrderLabels([lbl({ label_code: 'A1', order_ref: '#1', version: 1 }), lbl({ label_code: 'A2', order_ref: '#1', version: 2 }), lbl({ label_code: 'B1', order_ref: '#2', version: 1 }), lbl({ label_code: 'C1', order_ref: '#3', version: 1 }), lbl({ label_code: 'P1', order_ref: '#1', label_type: 'pick', version: 9 })], ['#1', '#2']);
+    expect(got.map((l) => l.label_code).sort()).toEqual(['A2', 'B1']);
+    expect(latestOrderLabels([], ['#1'])).toEqual([]);
   });
 });
