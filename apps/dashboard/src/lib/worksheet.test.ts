@@ -3,6 +3,7 @@ import type { OrderLineRow } from '../data/types';
 import type { QueueRow } from './dispatch';
 import type { ArtworkFileRow } from './proofs';
 import { buildWorksheet, groupByLogo, worksheetHtml } from './worksheet';
+import type { WorksheetDesignRow } from './worksheetDesigns';
 
 const order = { order_ref: '#636924', customer_name: 'CPI Corporate Solutions', due_date: '2026-12-04T12:45:00Z' };
 const ln = (o: Partial<OrderLineRow>): OrderLineRow => ({ id: 'l' + Math.random(), order_id: 'o1', sku: 'SKU', product_name: 'Vintage loose tee', colour: 'Magnet', size: 'Medium', qty_required: 1, qty_produced: 0, qty_shipped: 0, decoration_methods: [], decoration_placement: null, stitches_per_piece: null, qty_allocated_on_hand: 0, qty_allocated_incoming: 0, qty_shortage: 0, deco_line_id: '3739277986', ...o });
@@ -34,7 +35,7 @@ describe('buildWorksheet', () => {
     const e = w.garments[0].designs.find((x) => x.area === 'Left chest')!, p = w.garments[0].designs.find((x) => x.area === 'Back')!;
     expect(e.threads).toEqual(['Madeira Classic 40: 1110, 1278']); expect(e.size).toBe('5.05 x 1.14 cm'); expect(e.stitches).toBe(1258); expect(e.position).toBe('9.88 cm from the top, 3.35 cm from the left');
     expect(p.colours).toEqual(['White', '#F7942D', 'red; background:url(x)']);
-    const html = worksheetHtml(w); expect(html).toContain('Madeira Classic 40: 1110, 1278'); expect(html).toContain('background:#F7942D'); expect(html).toContain('background:white');
+    const html = worksheetHtml(w); expect(html).toContain('<b>Madeira Classic 40:</b> 1110, 1278'); expect(html).toContain('background:#F7942D'); expect(html).toContain('background:white');
     expect(html).not.toContain('style="background:red'); expect(html).not.toContain('style="background:url');   // odd text is shown as plain text, never put in a style
     expect((html.match(/class="sw"/g) ?? []).length).toBe(2);   // only White and the hex code get a swatch
     expect(w.gaps.join(' ')).not.toMatch(/Thread colours are not held/);
@@ -68,7 +69,7 @@ describe('buildWorksheet', () => {
   });
   it('puts the production order on the left and the dispatch date on the right of the top bar', () => {
     const h = worksheetHtml(buildWorksheet(order, dq, [ln({})], []));
-    expect(h).toMatch(/<div class="bar"><span>PRODUCTION ORDER #: 636924<\/span><span>DISPATCH DATE: 04 Dec 2026<\/span><\/div>/);
+    expect(h).toMatch(/<div class="bar"><span>ATAM PRODUCTION ORDER #: 636924<\/span><span>DISPATCH DATE: 04 Dec 2026<\/span><\/div>/);
   });
   it('lists embroidery first and print second, always, each under its own heading', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Back', process: 'dtf' }), art({ area: 'Left chest', process: 'embroidery', file_format: 'dst' }), art({ area: 'Arm', process: 'embroidery', file_format: 'dst' })]);
@@ -83,6 +84,12 @@ describe('buildWorksheet', () => {
     const f = art({ area: 'Back', thumbnail_url: null, file_format: 'png' });
     expect(buildWorksheet(order, dq, [ln({})], [f], [], { [f.id]: 'https://example.test/signed/back.png' }).garments[0].designs[0].picture).toBe('https://example.test/signed/back.png');
     expect(buildWorksheet(order, dq, [ln({})], [f]).garments[0].designs[0].picture).toBe('');
+  });
+  it('bolds the thread brand, drops the Position column, and calls the size column Decoration size', () => {
+    const sheet = [{ id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: null, product_name: null, side: 'Front', process: 'embroidery', process_label: 'EMBROIDERY', location: 'Left chest', size_text: null, width_mm: 50, height_mm: 11, top_mm: 98, left_mm: 33, stitch_count: 1258, thread_colours: [{ brand: 'Madeira Classic 40', code: '1110' }, { brand: 'Madeira Classic 40', code: '1278' }], image_colours: [] }] as unknown as WorksheetDesignRow[];
+    const h = worksheetHtml(buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Left chest', process: 'embroidery', file_format: 'dst' })], sheet));
+    expect(h).toContain('<b>Madeira Classic 40:</b> 1110, 1278');
+    expect(h).toContain('<th>Decoration size</th>'); expect(h).not.toContain('<th>Position</th>');
   });
   it('keeps the threads in the order of the DecoNetwork sheet, and flags any that are not Madeira', () => {
     const sheet = [{ id: 'w1', order_id: 'o1', order_ref: '#636924', deco_line_id: '3739277986', product_code: null, product_name: null, side: 'Front', process: 'embroidery', process_label: 'EMBROIDERY', location: 'Left chest', size_text: null, width_mm: 50, height_mm: 11, top_mm: null, left_mm: null, stitch_count: 100,
@@ -99,7 +106,7 @@ describe('worksheetHtml', () => {
   it('prints the order, the item number, the sizes and the designs, and escapes what it is given', () => {
     const w = buildWorksheet({ ...order, customer_name: '<b>Evil</b> & Co' }, dq, [ln({})], [art({ area: 'Back', thumbnail_url: 'javascript:alert(1)' }), art({ area: 'Chest', thumbnail_url: 'https://example.test/a.png' })]);
     const h = worksheetHtml(w, new Date('2026-11-24T10:00:00Z'));
-    expect(h).toContain('PRODUCTION ORDER #: 636924'); expect(h).toContain('ITEM: 3739277986'); expect(h).toContain('Tracked Courier Delivery'); expect(h).toContain('04 Dec 2026');
+    expect(h).toContain('ATAM PRODUCTION ORDER #: 636924'); expect(h).toContain('ITEM: 3739277986'); expect(h).not.toContain('Dispatch by'); expect(h).not.toContain('Tracked Courier Delivery'); expect(h).toContain('04 Dec 2026');
     expect(h).toContain('&lt;b&gt;Evil&lt;/b&gt; &amp; Co'); expect(h).not.toContain('<b>Evil</b>'); expect(h).toContain('https://example.test/a.png'); expect(h).not.toContain('javascript:alert'); expect(h).toContain('Not held in Flow');
   });
   it('credits no one but the system', () => { expect(worksheetHtml(buildWorksheet(order, dq, [ln({})], [])).toLowerCase()).not.toMatch(new RegExp(['cla', 'ude'].join('') + '|' + ['anthro', 'pic'].join(''))); });
