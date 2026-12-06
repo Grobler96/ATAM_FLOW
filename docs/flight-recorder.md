@@ -5,7 +5,7 @@ Built 5 Dec 2026. Idea 1 from the engine-upgrade brainstorm. Nothing here change
 ## What it is
 Flow's selection engine (`packages/engine/selector.js`) recommends a supplier and a production route for every order and explains why. It already saved each recommendation (`flow.selection_runs`, with older ones marked `superseded`, and the person's confirmed choice and reason). Two things were missing: the inputs it was working from, and a check of how the decision turned out.
 
-## Part 1: record and score (`supabase/pending/20261205000108_flight_recorder.sql`, NOT applied yet)
+## Part 1: record and score (`supabase/migrations/20261205000108_flight_recorder.sql`, applied live 6 Dec 2026)
 - `flow.selection_runs.input` now holds the full engine input (prices, stock, producer rates, queue, settings) that each recommendation was built from. Before, only a fingerprint was kept. Runs saved before this change have no input and cannot be replayed. Everything from now on can. No n8n change is needed: the database builds the input itself when the result is saved.
 - Three read-only views for signed-in staff:
   - `ui_decision_scorecard`: one row per shipped order. Predicted ready date, slack, cost, margin and risk, against the date it was really shipped and the date it was due. `prediction_right` is true when the engine's "on time or not" call matched what happened. It uses the last decision recorded before the order shipped.
@@ -24,3 +24,6 @@ It never writes anything.
 - A screen for the scorecards and the replay (Daniel needs to see these). Until then they can be read in the database and from `packages/engine`.
 - Recording the actual cost of an order against its predicted cost.
 - Scheduled scoring so the supplier and producer settings the selector uses can be tuned from the measured numbers (a decision for Daniel).
+
+## State on 6 Dec 2026
+The database change is live. At that moment `flow.selection_runs` held no rows at all, so the selection engine had never been run on live orders: there are no decisions to score or replay yet. The supplier scorecard already works because it only uses purchase orders (8 suppliers had delivery history). The producer scorecard has no returned movements yet. The decision scorecard and the time machine start filling once the selection workflow is saving recommendations.

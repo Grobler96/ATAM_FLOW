@@ -5,7 +5,7 @@
 --       ui_decision_scorecard  one row per shipped order: predicted ready date / slack / cost / margin / risk against the date it was really shipped.
 --       ui_supplier_scorecard  per supplier: the on-time rate and lead time the selector is told, against what purchase orders really did.
 --       ui_producer_scorecard  per third-party producer: declared turnaround and on-time rate against real returns.
--- Nothing here changes how Flow decides. NOT APPLIED to the live project yet.
+-- Nothing here changes how Flow decides. Applied to the live project on 6 Dec 2026.
 alter table flow.selection_runs add column if not exists input jsonb;
 
 create or replace function flow.save_selection(p_order uuid, p_result jsonb, p_actor text default 'engine') returns jsonb

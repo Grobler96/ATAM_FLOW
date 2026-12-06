@@ -1,4 +1,4 @@
--- Flight recorder part 1 (supabase/pending/20261205000108): decisions keep their input, and scorecards compare predictions with what happened.
+-- Flight recorder part 1 (supabase/migrations/20261205000108): decisions keep their input, and scorecards compare predictions with what happened.
 \set ON_ERROR_STOP on
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as
 $$ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg; end if; end $$;
