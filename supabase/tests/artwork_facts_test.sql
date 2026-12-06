@@ -38,6 +38,8 @@ insert into r select 'i4', flow.drive_import('f-dst', 'drive/900101/3700000001/f
 select pg_temp.assert((select j->>'outcome' from r where k = 'i4') = 'new_area', 'the DST is imported');
 
 -- ---- reading the facts ----
+-- isolate from files other tests left behind (a stored, unread DST from the exceptions test would otherwise be listed too)
+update flow.artwork_files set facts_at = now(), facts_status = 'ok' where order_id <> :'o1' and facts_at is null;
 select pg_temp.assert((select jsonb_array_length(flow.artwork_facts_todo(50))) = 1, 'only the DST waits to be read (the PDF is not a format Flow reads yet): ' || flow.artwork_facts_todo(50)::text);
 select id as a_dst from flow.artwork_files where order_id = :'o1' and file_format = 'dst' and is_current \gset
 select pg_temp.assert(flow.artwork_facts_todo(50)->0->>'id' = :'a_dst' and flow.artwork_facts_todo(50)->0->>'file_format' = 'dst', 'it lists the DST with its path');
