@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchInternal, parseOrn, parsePenCarrie, parsePortwest, parsePriceFile, parseRalawise, type FileRow, type Grid } from './priceFiles';
+import { matchInternal, parseCsv, parseOrn, parsePrestige, parsePenCarrie, parsePortwest, parsePriceFile, parseRalawise, type FileRow, type Grid } from './priceFiles';
 
 const ralHead: Grid = [
   [null, null, null], [null, 'Current Date', 'Future Date'], [null, 'Product Details', null, null, null, null, null, 'Current Prices', null, null, 'Future Prices'],
@@ -143,5 +143,55 @@ describe('parsePortwest', () => {
     expect(parsePortwest([['Style', 'Colour', 'Notes']], 'Portwest', known).problems[0]).toMatch(/no price column/);
     expect(parsePriceFile('portwest', grid, 'Portwest', known).rows).toHaveLength(5);
     expect(parsePortwest(g(['Q1', 'x', ' ', 1, 'X', 1, 1]), 'Portwest', known).problems[0]).toMatch(/None of the items/);
+  });
+});
+
+describe('parsePrestige', () => {
+  const head = ['SKU Code', 'Supplier Code', 'Colour', 'To Fit Size', 'To Fit Leg Length', 'Product Description', 'Customer Price'];
+  const g = (...rows: Grid): Grid => [head, ...rows];
+  const lines = [
+    { sku: 'JH030BLACL', product_code: 'JH030', colour: 'Black', size: 'Large', supplier: 'Ralawise' },
+    { sku: '343822646_1', product_code: 'JH030', colour: 'Black', size: 'X Large', supplier: 'Ralawise' },
+    { sku: 'RX603BLACLR', product_code: 'RX603', colour: 'Black', size: 'LR', supplier: 'Ralawise' },
+    { sku: 'TC059X', product_code: 'TC059', colour: 'White/Navy/Navy', size: '11-13', supplier: 'Ralawise' },
+    { sku: 'NOMATCH1', product_code: 'ZZ999', colour: 'Red', size: 'Small', supplier: 'Ralawise' },
+    { sku: 'WRONGCOL', product_code: 'JH030', colour: 'New French Navy', size: 'Large', supplier: 'Ralawise' },
+  ];
+  it("matches on brand style, colour and size and stores Prestige's own code", () => {
+    const r = parsePrestige(g(['JH030MBLKL', 'JH030', 'BLACK', 'L', '', 'AWDIS HOODIE', '7.5'], ['JH030MBLKXL', 'jh030', 'BLACK', 'XL', '', 'AWDIS HOODIE', 8], ['JH030MNVYL', 'JH030', 'NAVY', 'L', '', 'x', 1]), 'Prestige', lines);
+    expect(r.problems).toEqual([]);
+    expect(r.rows).toEqual([
+      { supplier: 'Prestige', item_code: 'JH030BLACL', cost: '7.5', supplier_sku: 'JH030MBLKL', title: 'AWDIS HOODIE BLACK L' },
+      { supplier: 'Prestige', item_code: '343822646_1', cost: '8', supplier_sku: 'JH030MBLKXL', title: 'AWDIS HOODIE BLACK XL' },
+    ]);
+    expect(r.unpriced).toContain('WRONGCOL'); expect(r.notes.join(' ')).toMatch(/could not be matched with certainty/);
+  });
+  it('reads a trouser size with the leg on the end, and a range written with a dash', () => {
+    const r = parsePrestige(g(['RX603MBLKLR', 'RX603', 'BLACK', 'L', 'R', 't', 11.99], ['RX603MBLKLL', 'RX603', 'BLACK', 'L', 'L', 't', 12.5], ['TC059W1113', 'TC059', 'WHITE/NAVY', '1113', '', 't', 2.1]), 'Prestige', lines);
+    expect(r.rows.map((x) => [x.item_code, x.supplier_sku, x.cost])).toEqual([['RX603BLACLR', 'RX603MBLKLR', '11.99'], ['TC059X', 'TC059W1113', '2.1']]);
+  });
+  it('never guesses when two Prestige rows fit', () => {
+    const r = parsePrestige(g(['A1', 'JH030', 'BLACK', 'L', '', 't', 5], ['A2', 'JH030', 'BLACK', 'L', '', 't', 6]), 'Prestige', lines);
+    expect(r.rows).toEqual([]); expect(r.problems[0]).toMatch(/nothing to load/);
+  });
+  it('skips rows broken across the wrong number of columns and says so', () => {
+    const r = parsePrestige(g(['JH030MBLKL', 'JH030', 'BLACK', 'L', '', 'ok', 7.5], ['BROKEN', 'JH030', 'BLACK', 'XL', '', 'extra', 'col', 9, 9]), 'Prestige', lines);
+    expect(r.rows.map((x) => x.item_code)).toEqual(['JH030BLACL']); expect(r.notes.join(' ')).toMatch(/1 lines in the file were skipped/);
+  });
+  it('refuses a file that is not a Prestige price file', () => { expect(parsePrestige([['a', 'b']], 'Prestige', lines).problems[0]).toMatch(/does not look like a Prestige/); });
+  it('is chosen by parsePriceFile for the prestige layout', () => {
+    expect(parsePriceFile('prestige', g(['JH030MBLKL', 'JH030', 'BLACK', 'L', '', 't', 7.5]), 'Prestige', new Set(), lines).rows).toHaveLength(1);
+  });
+});
+
+describe('parseCsv', () => {
+  it('reads quoted fields, doubled quotes, commas and line breaks inside quotes', () => {
+    expect(parseCsv('a,b,c\r\n"x,1","he said ""hi""","two\nlines"\n1,2,3')).toEqual([['a', 'b', 'c'], ['x,1', 'he said "hi"', 'two\nlines'], ['1', '2', '3']]);
+  });
+});
+
+describe('parseCsv with stray quotes', () => {
+  it('treats a quote in the middle of a field as a character, so it cannot swallow the following rows', () => {
+    expect(parseCsv('a,b\n12" LONG,x\n1,2')).toEqual([['a', 'b'], ['12" LONG', 'x'], ['1', '2']]);
   });
 });

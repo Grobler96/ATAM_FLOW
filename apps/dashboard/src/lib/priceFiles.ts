@@ -16,7 +16,7 @@ export type Grid = Cell[][];
 export interface CatalogueLine { supplier: string; item_code: string; cost: string; title?: string; supplier_sku?: string }
 // An item DecoNetwork has given its own number (like 264928361_194082258), with the style code, colour and size DecoNetwork recorded for it.
 export interface InternalLine { sku: string; product_code: string; colour: string | null; size: string | null; supplier: string | null }
-export type PriceLayout = 'ralawise' | 'orn' | 'pencarrie' | 'portwest';
+export type PriceLayout = 'ralawise' | 'orn' | 'pencarrie' | 'portwest' | 'prestige';
 export interface PriceFileResult { rows: CatalogueLine[]; problems: string[]; notes: string[]; fileRows: number; unpriced: string[] }
 
 export const LAYOUTS: { id: PriceLayout; label: string; hint: string }[] = [
@@ -24,6 +24,7 @@ export const LAYOUTS: { id: PriceLayout; label: string; hint: string }[] = [
   { id: 'orn', label: 'ORN price file', hint: 'Excel. Prices are per style; each style price is applied to every ORN item code we know in that style.' },
   { id: 'pencarrie', label: 'PenCarrie price file', hint: 'Excel. Matches our item codes on either the PenCarrie code or the brand code, and uses the single price.' },
   { id: 'portwest', label: 'Portwest price file', hint: 'Excel. Prices are per style (the 2027 price, after the discount column if there is one); each is applied to every Portwest item code we know in that style. Styles with different prices for different colour bands are skipped.' },
+  { id: 'prestige', label: 'Prestige Leisure price file', hint: 'CSV (C31132.csv as sent). Matches each item we know on the brand style, colour and size, and uses the Customer Price. Prestige prices are added alongside the supplier we already buy from; they never replace it.' },
 ];
 
 const text = (c: Cell): string => (c === null || c === undefined ? '' : c instanceof Date ? '' : String(c)).replace(/\s+/g, ' ').trim();
@@ -167,14 +168,74 @@ export function parsePortwest(grid: Grid, supplier: string, known: ReadonlySet<s
   return finish(rows, rows.length ? [] : ['None of the items in this file are items Flow knows yet, so there is nothing to load.'], notes, fileRows, unpriced);
 }
 
+// ---- Prestige Leisure (customer file C31132.csv): one row per SKU. "Supplier Code" is the BRAND's style code (RX603, JH030), the same code Flow holds as an order line's
+// product_code; Prestige's own "SKU Code" (RX603MBLK3XLL) is style + colour code + size and is stored as the supplier's code. Colour is a name (BLACK), size is in "To Fit Size"
+// with "To Fit Leg Length" (L/R/S/U) for trousers. "Customer Price" is the price after the brand and style discounts. A known item matches only when exactly ONE Prestige row fits
+// its style, colour and size: a wrong code would order the wrong item. Rows broken by stray commas or line breaks (wrong number of columns) are skipped and counted.
+const PRESTIGE_SIZE_WORDS: Record<string, string> = { SMALL: 'S', MEDIUM: 'M', LARGE: 'L', 'X LARGE': 'XL', 'XX LARGE': 'XXL', '2X LARGE': 'XXL', '2XL': 'XXL', '3X LARGE': '3XL', '4X LARGE': '4XL', '5X LARGE': '5XL', 'ONE SIZE': 'ONE', 'ONESIZE': 'ONE' };
+const flatSize = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9.]/g, '');
+const prestigeSize = (s: string | null): string => { const u = (s ?? '').trim().toUpperCase().replace(/\s+/g, ' '); if (u in PRESTIGE_SIZE_WORDS) return PRESTIGE_SIZE_WORDS[u]; if (/^\d+\.\d+$/.test(u)) return u.replace(/0+$/, '').replace(/\.$/, ''); return flatSize(u); };
+const prestigeColour = (c: string | null): string => { const parts = (c ?? '').toUpperCase().split('/').map((p) => p.replace(/[^A-Z0-9]/g, '')).filter(Boolean); return parts.filter((p, i) => i === 0 || p !== parts[i - 1]).join('/'); };
+export function parsePrestige(grid: Grid, supplier: string, lines: readonly InternalLine[]): PriceFileResult {
+  const hi = grid.findIndex((r) => r.some((c) => key(c) === 'sku code') && r.some((c) => key(c) === 'supplier code') && r.some((c) => key(c) === 'customer price'));
+  if (hi < 0) return finish([], ['This does not look like a Prestige price file: there is no row with "SKU Code", "Supplier Code" and "Customer Price" columns.'], [], 0, []);
+  const head = grid[hi]; const col = (n: string) => head.findIndex((c) => key(c) === n);
+  const iSku = col('sku code'), iStyle = col('supplier code'), iColour = col('colour'), iSize = col('to fit size'), iLeg = col('to fit leg length'), iPrice = col('customer price'), iDesc = col('product description');
+  if ([iSku, iStyle, iColour, iSize, iPrice].some((i) => i < 0)) return finish([], ['The file is missing one of the columns SKU Code, Supplier Code, Colour, To Fit Size or Customer Price.'], [], 0, []);
+  const styles = new Set(lines.map((l) => l.product_code.trim().toUpperCase()).filter(Boolean));
+  const byStyle = new Map<string, { sku: string; colour: string; size: string; leg: string; cost: string; title: string }[]>(); let fileRows = 0, broken = 0, noPrice = 0;
+  for (const r of grid.slice(hi + 1)) {
+    if (!r.some((c) => text(c))) continue; fileRows++;
+    if (r.length !== head.length) { broken++; continue; }
+    const style = text(r[iStyle]).toUpperCase(); if (!styles.has(style)) continue;
+    const cost = price(r[iPrice]); if (cost === null) { noPrice++; continue; }
+    (byStyle.get(style) ?? byStyle.set(style, []).get(style)!).push({ sku: text(r[iSku]), colour: prestigeColour(text(r[iColour])), size: prestigeSize(text(r[iSize])), leg: text(iLeg >= 0 ? r[iLeg] : '').toUpperCase(), cost, title: [iDesc >= 0 ? text(r[iDesc]) : '', text(r[iColour]), text(r[iSize])].filter(Boolean).join(' ') });
+  }
+  const bySku = new Map<string, CatalogueLine>(); const noStyle = new Set<string>(); const unmatched: string[] = []; let ambiguous = 0;
+  for (const l of lines) {
+    const style = l.product_code.trim().toUpperCase(); const cand = byStyle.get(style);
+    if (!cand) { noStyle.add(l.sku); continue; }
+    if (bySku.has(l.sku)) continue;
+    const colour = prestigeColour(l.colour), size = prestigeSize(l.size);
+    // trousers: the leg letter may be on the end of Flow's size (3XLR); Prestige holds it in its own column
+    const hits = cand.filter((c) => c.colour === colour && (c.size === size || (c.leg !== '' && c.leg !== 'U' && size === c.size + c.leg)));
+    if (hits.length === 1) bySku.set(l.sku, { supplier, item_code: l.sku, cost: hits[0].cost, supplier_sku: hits[0].sku, ...(hits[0].title ? { title: hits[0].title } : {}) });
+    else { unmatched.push(l.sku); if (hits.length > 1) ambiguous++; }
+  }
+  const rows = [...bySku.values()]; const inStyle = new Set(lines.filter((l) => byStyle.has(l.product_code.trim().toUpperCase())).map((l) => l.sku));
+  const notes = [`${fileRows.toLocaleString('en-GB')} lines in the file. Flow knows ${new Set(lines.map((l) => l.sku)).size} items from order lines; ${inStyle.size} are in a style Prestige also lists, and ${rows.length} of those matched on colour and size.`,
+    'The price is the Customer Price (after the brand and style discounts). These are added alongside the supplier we already buy from: an item that already has a preferred supplier keeps it.'];
+  if (unmatched.length) notes.push(`${unmatched.length} items in a Prestige style could not be matched with certainty (the colour name or size differs, or more than one row fits${ambiguous ? `: ${ambiguous} of them` : ''}) and were left alone.`);
+  if (broken) notes.push(`${broken} lines in the file were skipped because stray commas or line breaks broke them across the wrong number of columns.`);
+  if (noPrice) notes.push(`${noPrice} lines had no usable price and were ignored.`);
+  notes.push('The file\'s Status column is not understood yet (it changed on some lines between the 23 and 25 Nov files), so it is not used: ask Prestige whether it stops a line being ordered.');
+  return finish(rows, rows.length ? [] : ['None of the items Flow knows match a Prestige row, so there is nothing to load.'], notes, fileRows, unmatched.sort());
+}
+
+// A small CSV reader (quoted fields, doubled quotes, line breaks inside quotes) for the supplier's own CSV files.
+export function parseCsv(textIn: string): Grid {
+  const out: Grid = []; let row: string[] = []; let cur = ''; let q = false;
+  for (let i = 0; i < textIn.length; i++) {
+    const ch = textIn[i];
+    if (q) { if (ch === '"') { if (textIn[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"' && cur === '') q = true; // a quote only opens a quoted field at the start of a field; elsewhere (12" pizza) it is just a character
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && textIn[i + 1] === '\n') i++; row.push(cur); out.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); out.push(row); }
+  return out;
+}
+
 export function parsePriceFile(layout: PriceLayout, grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = [], links: ReadonlyMap<string, string> = new Map()): PriceFileResult {
-  const r = layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : layout === 'portwest' ? parsePortwest(grid, supplier, known) : parseOrn(grid, supplier, known);
+  const r = layout === 'prestige' ? parsePrestige(grid, supplier, lines) : layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : layout === 'portwest' ? parsePortwest(grid, supplier, known) : parseOrn(grid, supplier, known);
   if (r.rows.length > 20000) return finish([], ['This would load more than 20,000 lines, which is more than one import allows.'], r.notes, r.fileRows, r.unpriced);
   return r;
 }
 
 // Reads the first sheet of an .xlsx file. The reader is loaded only when a spreadsheet is picked.
 export async function readSpreadsheet(file: File): Promise<Grid> {
+  if (/\.csv$/i.test(file.name)) return parseCsv(await file.text());
   const { readSheet } = await import('read-excel-file/browser');
   return (await readSheet(file)) as Grid;
 }
