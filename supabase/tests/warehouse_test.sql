@@ -80,7 +80,14 @@ select pg_temp.assert((select bool_and(e->>'state' = 'unchanged') from r, jsonb_
 select pg_temp.assert((select count(*) from flow.labels) = 3, 'still three labels');
 select pg_temp.assert((flow.wh_generate_label('stock', 'H-POLO-M')->>'state') = 'created' and (flow.wh_generate_label('bin', 'WH-04')->>'state') = 'created', 'stock and bin labels');
 select pg_temp.assert(not (flow.wh_generate_label('order', '#NOPE')->>'ok')::bool and not (flow.wh_generate_label('weird', 'x')->>'ok')::bool, 'unknown targets rejected');
-select pg_temp.assert((select qr_payload from flow.labels where label_type = 'order') = 'order:#H1', 'order QR payload');
+select pg_temp.assert((select qr_payload from flow.labels where label_type = 'order') = 'https://grobler96.github.io/ATAM_FLOW/#/ih-orders/H1', 'order QR payload is a link to the in-house order');
+-- a configured link stem is used instead of the default; a third-party order links to #/tp-orders/
+insert into flow.flow_settings (key, value) values ('labels.base_url', to_jsonb('https://example.test/ATAM_FLOW'::text)) on conflict (key) do update set value = excluded.value;
+select pg_temp.assert((flow.wh_label_payload('order', '#H1')->>'qr_payload') = 'https://example.test/ATAM_FLOW/#/ih-orders/H1', 'a configured link stem is used: ' || (flow.wh_label_payload('order', '#H1')->>'qr_payload'));
+update flow.orders set scope_override = 'third_party' where order_ref = '#H1';
+select pg_temp.assert((flow.wh_label_payload('order', '#H1')->>'qr_payload') = 'https://example.test/ATAM_FLOW/#/tp-orders/H1', 'a third-party order links to #/tp-orders/');
+update flow.orders set scope_override = null where order_ref = '#H1';
+delete from flow.flow_settings where key = 'labels.base_url';
 select pg_temp.assert((select payload->'bins'->0->>'bin_code' from flow.labels where label_type = 'pick') = 'WH-02' and (select jsonb_array_length(payload->'lines') from flow.labels where label_type = 'pick') = 2, 'pick list shows bin and lines');
 
 -- 9. print: first print needs no reason; reprint does

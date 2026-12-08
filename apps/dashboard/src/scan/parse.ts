@@ -1,7 +1,7 @@
 // Reads whatever a scanner gives us (a QR code, a Code 128 barcode, or a hardware scanner typing into the page) and says what it is.
 // Parcel labels (DSP-<order>-<n>of<total>) are the courier labels made on the Dispatch page.
 // The label formats come from the warehouse and consignment labels: QR payloads `tp:CODE`, `order:#REF`, `bin:CODE`, `sku:SKU` or the same
-// thing as a link ending in `#/tp/CODE`, `#/orders/REF`; the printed barcode is the label code, e.g. `ORD-636220-261109`, `PRO-TP-2026-00007-261109`.
+// thing as a link ending in `#/tp/CODE`, `#/orders/REF` (or `#/ih-orders/REF`, `#/tp-orders/REF`); the printed barcode is the label code, e.g. `ORD-636220-261109`, `PRO-TP-2026-00007-261109`.
 // Pure and has no internal imports, so the decorator portal can use it too.
 export type ScanKind = 'consignment' | 'parcel' | 'order' | 'bin' | 'sku' | 'unknown';
 export interface ScanResult { kind: ScanKind; ref: string; raw: string }
@@ -22,7 +22,7 @@ export function parseScan(input: string, known: Known = {}): ScanResult {
   if (link && link[2]) {
     const seg = decodeURIComponent(link[2]); const page = link[1].toLowerCase();
     if (page === 'tp' || page === 'producers') { const m = seg.match(TP); if (m) return out('consignment', m[0].toUpperCase()); }
-    if (page === 'orders') return out('order', '#' + seg.replace(/^#/, ''));
+    if (page === 'orders' || page === 'ih-orders' || page === 'tp-orders') return out('order', '#' + seg.replace(/^#/, ''));
     if (page === 'warehouse') return out('bin', seg);
     if (page === 'stock') return out('sku', seg);
   }
