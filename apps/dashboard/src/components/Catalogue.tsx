@@ -19,7 +19,7 @@ export function CataloguePanel() {
   const [q, setQ] = useState(''); const [rows, setRows] = useState<CatalogueRow[] | null>(null); const [problems, setProblems] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [fileName, setFileName] = useState('');
   const shown = useMemo(() => { const t = q.trim().toLowerCase(); return cat.rows.filter((r) => !t || `${r.item_code} ${r.supplier} ${r.product_name ?? ''} ${r.title ?? ''}`.toLowerCase().includes(t)).sort((a, b) => a.item_code.localeCompare(b.item_code) || a.supplier.localeCompare(b.supplier)).slice(0, 500); }, [cat.rows, q]);
   const items = useMemo(() => new Set(cat.rows.map((r) => r.item_code)).size, [cat.rows]);
-  const ages = useView<SupplierPriceAgeRow>('ui_supplier_price_age'); const stale = useMemo(() => ages.rows.filter((a) => a.priced_items > 0 && priceIsStale(a.days_old)), [ages.rows]); const known = useView<{ sku: string }>('ui_known_skus'), internalLines = useView<InternalLine>('ui_known_sku_lines'), suppliers = useView<SupplierCardRow>('ui_supplier_cards');
+  const ages = useView<SupplierPriceAgeRow>('ui_supplier_price_age'); const stale = useMemo(() => ages.rows.filter((a) => a.priced_items > 0 && priceIsStale(a.days_old)), [ages.rows]); const known = useView<{ sku: string }>('ui_known_skus'), internalLines = useView<InternalLine>('ui_known_sku_lines'), itemLines = useView<InternalLine>('ui_known_item_lines'), suppliers = useView<SupplierCardRow>('ui_supplier_cards');
   const activeSuppliers = useMemo(() => suppliers.rows.filter((s) => s.is_active).sort((a, b) => a.name.localeCompare(b.name)), [suppliers.rows]);
   const [layout, setLayout] = useState<PriceLayout>('ralawise'); const [supplierName, setSupplierName] = useState(''); const [pf, setPf] = useState<{ rows: CatalogueRow[]; notes: string[]; unpriced: string[]; name: string } | null>(null); const [pfBusy, setPfBusy] = useState(false); const pfFile = useRef<HTMLInputElement>(null);
   const [links, setLinks] = useState<Map<string, string>>(new Map()); const [linkName, setLinkName] = useState(''); const linkFile = useRef<HTMLInputElement>(null);
@@ -30,16 +30,16 @@ export function CataloguePanel() {
     if (r.problems.length && r.links.size === 0) { setLinks(new Map()); setLinkName(''); return; }
     setLinks(r.links); setLinkName(`${f.name}: ${r.links.size} code${r.links.size === 1 ? '' : 's'}${r.blank ? `, ${r.blank} left blank` : ''}`); setPf(null);
   }
-  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : l === 'portwest' ? 'portwest' : 'ralawise'))?.name ?? '';
+  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : l === 'portwest' ? 'portwest' : l === 'prestige' ? 'prestige' : 'ralawise'))?.name ?? '';
   const chosenSupplier = supplierName || guess(layout);
   async function pickPriceFile(f: File | undefined) {
     if (!f) return; setPf(null); setProblems([]);
     if (!chosenSupplier) { setProblems(['Choose the supplier first.']); return; }
     setPfBusy(true);
     try {
-      const r = parsePriceFile(layout, await readSpreadsheet(f), chosenSupplier, new Set(known.rows.map((k) => k.sku)), internalLines.rows, links);
+      const r = parsePriceFile(layout, await readSpreadsheet(f), chosenSupplier, new Set(known.rows.map((k) => k.sku)), layout === 'prestige' ? itemLines.rows : internalLines.rows, links);
       if (r.problems.length) setProblems(r.problems); else setPf({ rows: r.rows, notes: r.notes, unpriced: r.unpriced, name: f.name });
-    } catch { setProblems(['That file could not be read. It needs to be an Excel (.xlsx) file as the supplier sent it.']); }
+    } catch { setProblems(['That file could not be read. It needs to be the file as the supplier sent it: Excel (.xlsx), or the CSV for Prestige.']); }
     setPfBusy(false);
   }
   async function savePriceFile() {
@@ -76,7 +76,7 @@ export function CataloguePanel() {
           <div className="row wrap">
             <label className="stack" style={{ gap: 4 }}><span className="dim">Layout</span><select className="input" aria-label="Price file layout" value={layout} onChange={(e) => { setLayout(e.target.value as PriceLayout); setSupplierName(''); setPf(null); setProblems([]); }}>{LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
             <label className="stack" style={{ gap: 4 }}><span className="dim">Supplier</span><select className="input" aria-label="Supplier for the price file" value={chosenSupplier} onChange={(e) => { setSupplierName(e.target.value); setPf(null); }}><option value="">Choose…</option>{activeSuppliers.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}</select></label>
-            <input ref={pfFile} type="file" accept=".xlsx" aria-label="Supplier price file" disabled={pfBusy || known.loading} onChange={(e) => void pickPriceFile(e.target.files?.[0])} />
+            <input ref={pfFile} type="file" accept={layout === 'prestige' ? '.csv,text/csv' : '.xlsx'} aria-label="Supplier price file" disabled={pfBusy || known.loading || itemLines.loading} onChange={(e) => void pickPriceFile(e.target.files?.[0])} />
           </div>
           <p className="dim">{LAYOUTS.find((l) => l.id === layout)?.hint}</p>
           {layout === 'ralawise' && <div className="callout soft" data-testid="link-codes">

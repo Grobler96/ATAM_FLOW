@@ -24,4 +24,9 @@ select pg_temp.assert((select count(*) from public.ui_known_sku_lines where sku 
 select pg_temp.assert((select count(*) from public.ui_known_sku_lines where sku = 'PLAINSKU') = 0, 'an ordinary item code is not listed');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000a5c02', false);
 select pg_temp.assert((select count(*) from public.ui_known_sku_lines) = 0, 'a user who is not staff sees nothing');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000a5c01', false);
+select pg_temp.assert((select count(*) from public.ui_known_item_lines where sku = 'PLAINSKU' and product_code = 'WM118' and colour = 'Natural' and size = 'XS') = 1, 'ui_known_item_lines lists an ordinary item code with its style, colour and size');
+select pg_temp.assert((select count(*) from public.ui_known_item_lines where sku = '900000002_222') = 1, 'ui_known_item_lines also lists DecoNetwork-numbered items');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000a5c02', false);
+select pg_temp.assert((select count(*) from public.ui_known_item_lines) = 0, 'a user who is not staff sees no item lines');
 select 'catalogue_supplier_codes_test OK' as result;
