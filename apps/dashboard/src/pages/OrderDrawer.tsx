@@ -9,6 +9,7 @@ import { useRpcList } from '../data/useRpcList';
 import { useCtx } from '../data/context';
 import { AssignDialog } from '../components/CrewParts';
 import { OrderChangesPanel } from '../components/OrderChangesPanel';
+import { OrderFlowStrip } from '../components/OrderFlowStrip';
 import type { ChangeRow } from '../lib/orderChanges';
 import { defectLabel, penCaseFor, sortedDefects, type PenRow } from '../lib/pen';
 import { href, navigate } from '../router';
@@ -81,7 +82,7 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
 
   return (
     <Drawer open onClose={onClose} wide title={<span className="row wrap" style={{ gap: 10 }}>{o.order_ref}<StatusCell s={o.order_status} />{o.is_overdue && <Status tone="critical">Overdue</Status>}</span>} subtitle={`${o.customer_name ?? 'No customer'}${o.customer_po ? ' · PO ' + o.customer_po : ''}`}
-      header={<Tabs label="Order sections" value={tab} tabs={tabs} onChange={setTab} />}>
+      header={<><OrderFlowStrip status={o.order_status} /><Tabs label="Order sections" value={tab} tabs={tabs} onChange={setTab} /></>}>
       {tab === 'overview' && d && <div className="stack" style={{ gap: 16 }}>
         {o && scopeRows.rows.find((x) => x.order_id === o.id)?.scope === 'unclassified' && <div className="callout soft" role="status" data-testid="unclassified-note"><b>Nothing says whether this order is third party, so Flow treats it as an in-house order.</b> A third-party order is marked by DecoNetwork's Priority Order flag, which Flow reads every hour, or by a person here. This order has neither. To make it third party, set the Priority Order flag in DecoNetwork and wait up to an hour, or {senior ? <Button size="sm" onClick={() => setTpOpen(true)}>Make it third-party here</Button> : 'ask a manager or admin to make it third-party here'}.</div>}
         {orderActions}

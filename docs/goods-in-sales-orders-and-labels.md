@@ -11,7 +11,7 @@ Built 4 Dec 2026 from Daniel's email of 3 Dec ("flow feedback goods in"). Databa
 
 ## Not changed (needs Daniel)
 
-- **Where the QR code goes.** On the live system the QR on an order label holds only the text `order:#637001`, because the web address for links has not been set. A phone camera therefore shows plain text. Inside Flow's own scan box it opens the order. If Daniel wants a camera scan to open a page, the address has to be set and he has to say which page (the order in the main app, or a warehouse page).
+- **Where the QR code goes.** From 8 Dec (migration 110) the QR on an order label holds a link such as `https://grobler96.github.io/ATAM_FLOW/#/ih-orders/637042` (`#/tp-orders/` for a third-party order), so a camera scan opens the order on the tablet. The link stem is the `labels.base_url` setting when set, otherwise the dashboard address. A label printed before then keeps its old QR until it is generated again and reprinted.
 - **A manual "label printed" tick.** Not added: the print count already does the job for labels printed from Flow. It would only be needed for labels printed somewhere else.
 
 ## Generate and print (4 Dec)

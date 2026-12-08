@@ -22,6 +22,8 @@ describe('parseScan', () => {
     expect(p('order:#636220')).toBe('order:#636220');
     expect(p('order:636220')).toBe('order:#636220');
     expect(p('https://x.github.io/ATAM_FLOW/#/orders/636220')).toBe('order:#636220');
+    expect(p('https://x.github.io/ATAM_FLOW/#/ih-orders/637042')).toBe('order:#637042');
+    expect(p('https://x.github.io/ATAM_FLOW/#/tp-orders/637042')).toBe('order:#637042');
     expect(p('ORD-636220-261109')).toBe('order:#636220');
     expect(p('ORD-636220-261109-a1b2')).toBe('order:#636220');
     expect(p('636220')).toBe('order:#636220');
