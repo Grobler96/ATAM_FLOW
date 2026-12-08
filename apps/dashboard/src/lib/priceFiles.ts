@@ -174,7 +174,7 @@ export function parsePortwest(grid: Grid, supplier: string, known: ReadonlySet<s
 // its style, colour and size: a wrong code would order the wrong item. Rows broken by stray commas or line breaks (wrong number of columns) are skipped and counted.
 const PRESTIGE_SIZE_WORDS: Record<string, string> = { SMALL: 'S', MEDIUM: 'M', LARGE: 'L', 'X LARGE': 'XL', 'XX LARGE': 'XXL', '2X LARGE': 'XXL', '2XL': 'XXL', '3X LARGE': '3XL', '4X LARGE': '4XL', '5X LARGE': '5XL', 'ONE SIZE': 'ONE', 'ONESIZE': 'ONE' };
 const flatSize = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9.]/g, '');
-const prestigeSize = (s: string | null): string => { const u = (s ?? '').trim().toUpperCase().replace(/\s+/g, ' '); if (u in PRESTIGE_SIZE_WORDS) return PRESTIGE_SIZE_WORDS[u]; if (/^\d+\.\d+$/.test(u)) return u.replace(/0+$/, '').replace(/\.$/, ''); return flatSize(u); };
+const prestigeSize = (s: string | null): string => { const u = (s ?? '').trim().toUpperCase().replace(/\s+/g, ' '); if (u in PRESTIGE_SIZE_WORDS) return PRESTIGE_SIZE_WORDS[u]; if (/^\d+\.\d+$/.test(u)) return u.replace(/0+$/, '').replace(/\.$/, ''); return flatSize(u).replace(/^2XL/, 'XXL'); };
 const prestigeColour = (c: string | null): string => { const parts = (c ?? '').toUpperCase().split('/').map((p) => p.replace(/[^A-Z0-9]/g, '')).filter(Boolean); return parts.filter((p, i) => i === 0 || p !== parts[i - 1]).join('/'); };
 export function parsePrestige(grid: Grid, supplier: string, lines: readonly InternalLine[]): PriceFileResult {
   const hi = grid.findIndex((r) => r.some((c) => key(c) === 'sku code') && r.some((c) => key(c) === 'supplier code') && r.some((c) => key(c) === 'customer price'));

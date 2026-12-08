@@ -170,6 +170,10 @@ describe('parsePrestige', () => {
     const r = parsePrestige(g(['RX603MBLKLR', 'RX603', 'BLACK', 'L', 'R', 't', 11.99], ['RX603MBLKLL', 'RX603', 'BLACK', 'L', 'L', 't', 12.5], ['TC059W1113', 'TC059', 'WHITE/NAVY', '1113', '', 't', 2.1]), 'Prestige', lines);
     expect(r.rows.map((x) => [x.item_code, x.supplier_sku, x.cost])).toEqual([['RX603BLACLR', 'RX603MBLKLR', '11.99'], ['TC059X', 'TC059W1113', '2.1']]);
   });
+  it('reads 2XL with a leg letter as Prestige\'s XXL plus the leg', () => {
+    const r = parsePrestige(g(['RX603MBLKXXLR', 'RX603', 'BLACK', 'XXL', 'R', 't', 12]), 'Prestige', [{ sku: 'RX603BLAC2XLR', product_code: 'RX603', colour: 'Black', size: '2XLR', supplier: 'Ralawise' }]);
+    expect(r.rows.map((x) => x.supplier_sku)).toEqual(['RX603MBLKXXLR']);
+  });
   it('never guesses when two Prestige rows fit', () => {
     const r = parsePrestige(g(['A1', 'JH030', 'BLACK', 'L', '', 't', 5], ['A2', 'JH030', 'BLACK', 'L', '', 't', 6]), 'Prestige', lines);
     expect(r.rows).toEqual([]); expect(r.problems[0]).toMatch(/nothing to load/);
