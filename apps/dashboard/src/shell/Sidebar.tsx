@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo';
 import { Icon } from '../ui/Icon';
 import { href, NAV, type Route } from '../router';
 import { useView } from '../data/store';
@@ -10,7 +11,7 @@ export function Sidebar({ route, collapsed, onToggle }: { route: Route; collapse
   const groups: [string, string[]][] = [['Operate', ['home', 'orders', 'pen', 'preprod', 'embroidery']], ['In house', ['ih-orders', 'dtf-prints', 'production', 'crew', 'floor', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'goods-in', 'warehouse', 'dispatch', 'artwork', 'labels']], ['Stock & buying', ['stock', 'stocktake', 'purchasing', 'suppliers']], ['Control', ['exceptions', 'waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings', 'producers']]];
   return (
     <aside className="sidebar" aria-label="Main navigation">
-      <div className="brand"><span className="logo"><Icon name="bolt" size={16} stroke={2.4} /></span><span className="name">ATAM_FLOW</span></div>
+      <div className="brand"><Logo size={34} /></div>
       <nav className="nav">
         {groups.map(([label, ids]) => (<div key={label} style={{ display: 'contents' }}><div className="nav-label">{label}</div>
           {ids.map((id) => { const n = NAV.find((x) => x.id === id)!; return (
