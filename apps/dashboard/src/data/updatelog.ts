@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v88', date: '2026-12-09', status: 'built', areas: ['Catalogue', 'Suppliers'], title: 'Uneek Clothing product file can be loaded into the catalogue',
+    summary: 'Catalogue, Load a supplier\'s price file now has an Uneek layout that adds the whole Uneek range (about 7,000 colour and size lines, 145 styles) from Uneek\'s product CSV.',
+    changes: ['Each line is added under its Uneek Short Code (for example GR11BGXS) at the MyPrice column, with Uneek\'s description. Single, pack and carton prices are ignored.', 'Unlike the other layouts it adds items Flow does not hold yet, instead of only pricing known ones. Nothing is linked to Ralawise.', 'Files saved by Excel in Windows-1252 (as Uneek\'s is) now read correctly instead of garbling symbols.'],
+    watch: 'Nothing is loaded until someone picks the file and confirms the preview. Check the line count (7,058) and a few prices before confirming. Orders still need an Uneek account number on the supplier card.' },
   { v: 'v87', date: '2026-12-09', status: 'built', areas: ['Orders', 'Production'], title: 'Print by logo sheet: Daniel\'s three changes of 9 Dec',
     summary: 'The print-by-logo worksheet now has a clear line round every decoration, a picture for embroidery logos, and the order number and dispatch date in bold black.',
     changes: ['Each decoration block is boxed with a heavy line above it and a thin line below, like the on-screen version, so the blocks are easy to tell apart on paper.', 'An embroidery logo shows a picture of the same logo when Flow holds one on the same order item (the embroidery file itself cannot be drawn). If there is none it still says no picture.', 'The top bar is black bold text on white with a border, instead of white on black, which came out faint on some printers.'],

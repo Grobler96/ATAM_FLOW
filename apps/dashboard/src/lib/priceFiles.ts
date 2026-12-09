@@ -16,7 +16,7 @@ export type Grid = Cell[][];
 export interface CatalogueLine { supplier: string; item_code: string; cost: string; title?: string; supplier_sku?: string }
 // An item DecoNetwork has given its own number (like 264928361_194082258), with the style code, colour and size DecoNetwork recorded for it.
 export interface InternalLine { sku: string; product_code: string; colour: string | null; size: string | null; supplier: string | null }
-export type PriceLayout = 'ralawise' | 'orn' | 'pencarrie' | 'portwest' | 'prestige';
+export type PriceLayout = 'ralawise' | 'orn' | 'pencarrie' | 'portwest' | 'prestige' | 'uneek';
 export interface PriceFileResult { rows: CatalogueLine[]; problems: string[]; notes: string[]; fileRows: number; unpriced: string[] }
 
 export const LAYOUTS: { id: PriceLayout; label: string; hint: string }[] = [
@@ -25,6 +25,7 @@ export const LAYOUTS: { id: PriceLayout; label: string; hint: string }[] = [
   { id: 'pencarrie', label: 'PenCarrie price file', hint: 'Excel. Matches our item codes on either the PenCarrie code or the brand code, and uses the single price.' },
   { id: 'portwest', label: 'Portwest price file', hint: 'Excel. Prices are per style (the 2027 price, after the discount column if there is one); each is applied to every Portwest item code we know in that style. Styles with different prices for different colour bands are skipped.' },
   { id: 'prestige', label: 'Prestige Leisure price file', hint: 'CSV (C31132.csv as sent). Matches each item we know on the brand style, colour and size, and uses the Customer Price. Prestige prices are added alongside the supplier we already buy from; they never replace it.' },
+  { id: 'uneek', label: 'Uneek Clothing product file', hint: 'CSV (CPI01-UneekProdData.csv as sent). Adds EVERY line in the file to the Uneek catalogue (item code = the Short Code, price = the MyPrice column, description = Full Description), not just items Flow already knows. Nothing else is touched.' },
 ];
 
 const text = (c: Cell): string => (c === null || c === undefined ? '' : c instanceof Date ? '' : String(c)).replace(/\s+/g, ' ').trim();
@@ -212,6 +213,31 @@ export function parsePrestige(grid: Grid, supplier: string, lines: readonly Inte
   return finish(rows, rows.length ? [] : ['None of the items Flow knows match a Prestige row, so there is nothing to load.'], notes, fileRows, unmatched.sort());
 }
 
+// Uneek's product file: one row per colour and size (about 7,000 rows). Unlike the other layouts it creates the catalogue: every row is loaded, because Flow does not hold these items yet.
+// Item code = "Short Code" (GR11BGXS: style + colour + size), price = "MyPrice" (ATAM's own price, not the single or pack prices), title = "Full Description".
+// A row with no code or no usable price is left out and counted; a code that appears twice keeps the later row, and the file says how many.
+export function parseUneek(grid: Grid, supplier: string): PriceFileResult {
+  const hi = grid.findIndex((r) => r.some((c) => key(c) === 'short code') && r.some((c) => key(c) === 'myprice'));
+  if (hi < 0) return finish([], ['This does not look like the Uneek product file: it needs "Short Code" and "MyPrice" columns.'], [], 0, []);
+  const head = grid[hi].map(key); const iCode = head.indexOf('short code'), iPrice = head.indexOf('myprice'), iDesc = head.indexOf('full description'), iStyle = head.indexOf('product code');
+  const byCode = new Map<string, CatalogueLine>(); let fileRows = 0, noPrice = 0, noCode = 0, dupes = 0; const styles = new Set<string>(); const unpriced: string[] = [];
+  for (const r of grid.slice(hi + 1)) {
+    if (!r.some((c) => text(c))) continue; fileRows++;
+    const code = text(r[iCode]).toUpperCase().replace(/\s+/g, ''); if (!code) { noCode++; continue; }
+    const cost = price(r[iPrice]); if (cost === null) { noPrice++; unpriced.push(code); continue; }
+    if (byCode.has(code)) dupes++;
+    if (iStyle >= 0 && text(r[iStyle])) styles.add(text(r[iStyle]).toUpperCase());
+    const title = iDesc >= 0 ? text(r[iDesc]) : '';
+    byCode.set(code, { supplier, item_code: code, cost, supplier_sku: code, ...(title ? { title } : {}) });
+  }
+  const rows = [...byCode.values()];
+  const notes = [`${fileRows} rows in the file: ${rows.length} item codes across ${styles.size} styles will be added or updated at the MyPrice price.`];
+  if (noPrice) notes.push(`${noPrice} rows have no usable MyPrice and were left out.`);
+  if (noCode) notes.push(`${noCode} rows have no Short Code and were left out.`);
+  if (dupes) notes.push(`${dupes} rows repeated a Short Code already seen; the later row was used.`);
+  return finish(rows, rows.length ? [] : ['No rows with a Short Code and a MyPrice were found.'], notes, fileRows, unpriced);
+}
+
 // A small CSV reader (quoted fields, doubled quotes, line breaks inside quotes) for the supplier's own CSV files.
 export function parseCsv(textIn: string): Grid {
   const out: Grid = []; let row: string[] = []; let cur = ''; let q = false;
@@ -228,14 +254,19 @@ export function parseCsv(textIn: string): Grid {
 }
 
 export function parsePriceFile(layout: PriceLayout, grid: Grid, supplier: string, known: ReadonlySet<string>, lines: readonly InternalLine[] = [], links: ReadonlyMap<string, string> = new Map()): PriceFileResult {
-  const r = layout === 'prestige' ? parsePrestige(grid, supplier, lines) : layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : layout === 'portwest' ? parsePortwest(grid, supplier, known) : parseOrn(grid, supplier, known);
+  const r = layout === 'uneek' ? parseUneek(grid, supplier) : layout === 'prestige' ? parsePrestige(grid, supplier, lines) : layout === 'ralawise' ? parseRalawise(grid, supplier, known, lines, links) : layout === 'pencarrie' ? parsePenCarrie(grid, supplier, known) : layout === 'portwest' ? parsePortwest(grid, supplier, known) : parseOrn(grid, supplier, known);
   if (r.rows.length > 20000) return finish([], ['This would load more than 20,000 lines, which is more than one import allows.'], r.notes, r.fileRows, r.unpriced);
   return r;
 }
 
+// Supplier CSVs are often saved by Excel in Windows-1252, not UTF-8 (Uneek's is): read as UTF-8 when the bytes allow it, otherwise as Windows-1252, so symbols and accents are not garbled.
+export function decodeCsv(buf: ArrayBuffer): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, ''); } catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+
 // Reads the first sheet of an .xlsx file. The reader is loaded only when a spreadsheet is picked.
 export async function readSpreadsheet(file: File): Promise<Grid> {
-  if (/\.csv$/i.test(file.name)) return parseCsv(await file.text());
+  if (/\.csv$/i.test(file.name)) return parseCsv(decodeCsv(await file.arrayBuffer()));
   const { readSheet } = await import('read-excel-file/browser');
   return (await readSheet(file)) as Grid;
 }

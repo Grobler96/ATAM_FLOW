@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchInternal, parseCsv, parseOrn, parsePrestige, parsePenCarrie, parsePortwest, parsePriceFile, parseRalawise, type FileRow, type Grid } from './priceFiles';
+import { matchInternal, parseCsv, parseOrn, parsePrestige, parsePenCarrie, parsePortwest, parsePriceFile, parseRalawise, parseUneek, decodeCsv, type FileRow, type Grid } from './priceFiles';
 
 const ralHead: Grid = [
   [null, null, null], [null, 'Current Date', 'Future Date'], [null, 'Product Details', null, null, null, null, null, 'Current Prices', null, null, 'Future Prices'],
@@ -197,5 +197,32 @@ describe('parseCsv', () => {
 describe('parseCsv with stray quotes', () => {
   it('treats a quote in the middle of a field as a character, so it cannot swallow the following rows', () => {
     expect(parseCsv('a,b\n12" LONG,x\n1,2')).toEqual([['a', 'b'], ['12" LONG', 'x'], ['1', '2']]);
+  });
+});
+
+describe('parseUneek', () => {
+  const head = ['Company', 'Category', 'Product Code', 'Product Name', 'Full Description', 'Short Code', 'Price Single', 'MyPrice'];
+  const row = (style: string, desc: string, code: string, single: number | null, mine: number | null): Grid[number] => ['Uneek Clothing', 'Polos', style, 'Eco Poloshirt', desc, code, single, mine];
+  it('loads every row at MyPrice with the Short Code as the item code, whether or not Flow knows it', () => {
+    const r = parseUneek([head, row('GR11', 'GR11 - Bottle Green - XS - Eco Poloshirt', 'GR11BGXS', 4.55, 3.95), row('GR11', 'GR11 - Bottle Green - SM', 'gr11bgsm', 4.55, 3.95), row('UC101', 'UC101 Classic', 'UC101BKSM', 6, 5.5)], 'Uneek Clothing Limited Ltd');
+    expect(r.problems).toEqual([]); expect(r.rows.map((x) => x.item_code)).toEqual(['GR11BGXS', 'GR11BGSM', 'UC101BKSM']);
+    expect(r.rows[0]).toEqual({ supplier: 'Uneek Clothing Limited Ltd', item_code: 'GR11BGXS', cost: '3.95', supplier_sku: 'GR11BGXS', title: 'GR11 - Bottle Green - XS - Eco Poloshirt' });
+    expect(r.notes[0]).toContain('3 item codes across 2 styles');
+  });
+  it('uses MyPrice, not the single price, and leaves out rows with no price or no code, counting each', () => {
+    const r = parseUneek([head, row('A', 'd', 'A1', 9, null), row('A', 'd', '', 9, 4), row('A', 'd', 'A2', 9, 4)], 'U');
+    expect(r.rows.map((x) => [x.item_code, x.cost])).toEqual([['A2', '4']]); expect(r.unpriced).toEqual(['A1']); expect(r.notes.join(' ')).toContain('1 rows have no usable MyPrice'); expect(r.notes.join(' ')).toContain('1 rows have no Short Code');
+  });
+  it('keeps the later row for a repeated Short Code and says so; refuses a file with the wrong columns', () => {
+    const r = parseUneek([head, row('A', 'd', 'A1', 1, 2), row('A', 'd', 'A1', 1, 3)], 'U');
+    expect(r.rows).toHaveLength(1); expect(r.rows[0].cost).toBe('3'); expect(r.notes.join(' ')).toContain('repeated a Short Code');
+    expect(parseUneek([['Code', 'Price'], ['x', 1]], 'U').problems[0]).toContain('Short Code');
+  });
+  it('is chosen by the uneek layout in parsePriceFile', () => { expect(parsePriceFile('uneek', [head, row('A', 'd', 'A1', 1, 2)], 'U', new Set()).rows).toHaveLength(1); });
+});
+describe('decodeCsv', () => {
+  it('reads UTF-8 as UTF-8 and Windows-1252 as Windows-1252', () => {
+    expect(decodeCsv(new TextEncoder().encode('Café ®').buffer as ArrayBuffer)).toBe('Café ®');
+    expect(decodeCsv(new Uint8Array([0x43, 0x61, 0x66, 0xe9, 0x20, 0xae]).buffer)).toBe('Café ®');
   });
 });
