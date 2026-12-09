@@ -171,7 +171,7 @@ try {
   console.log('command centre'); await goto(page, '#/');
   ok((await page.locator('.kpi').count()) >= 10, 'ten KPI tiles'); const overdue = F.orders.filter((o) => o.is_overdue).length;
   ok((await page.locator('.kpi', { hasText: 'Overdue orders' }).locator('.kpi-value').innerText()) === String(overdue), 'overdue KPI matches the data');
-  ok((await page.locator('.kpi', { hasText: 'Current bottleneck' }).count()) === 1, 'bottleneck tile'); await shot(page, '01-command-centre');
+  ok((await page.locator('.kpi', { hasText: 'Current bottleneck' }).count()) === 1, 'bottleneck tile'); await page.waitForTimeout(3200); await shot(page, '01-command-centre');
   await page.locator('.kpi', { hasText: 'Overdue orders' }).click(); await page.waitForFunction(() => location.hash.includes('view=overdue')); await page.waitForSelector('.dt-row');
   ok((await page.locator('.dt-row').count()) === overdue, 'KPI drills to exactly the overdue orders'); await goto(page, '#/');
   ok((await page.getByText('What needs attention now').count()) === 1 && (await page.locator('text=Order at risk of missing dispatch').count()) >= 1, 'priority panel lists the urgent issue'); ok(/critical/i.test(await page.locator('.panel', { hasText: 'What needs attention now' }).locator('.status').first().innerText()), 'critical first');
