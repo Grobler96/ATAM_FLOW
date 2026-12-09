@@ -1203,15 +1203,10 @@ async function queryView(env, token, view, args) {
 var schemaCache = { at: 0, views: null };
 async function viewCatalogue(env, token) {
   if (schemaCache.views && Date.now() - schemaCache.at < 30 * 60 * 1e3) return schemaCache.views;
-  const res = await fetch(`${SB_URL}/rest/v1/`, { headers: { apikey: FLOW_KEY(env), Authorization: `Bearer ${token}`, Accept: "application/openapi+json" } });
-  if (!res.ok) return schemaCache.views || {};
-  const spec = await res.json();
-  const views = {};
-  for (const [name, def] of Object.entries(spec.definitions || {})) {
-    if (isView(name)) views[name] = Object.keys(def.properties || {});
-  }
-  schemaCache = { at: Date.now(), views };
-  return views;
+  const r = await rpc(env, token, "danbot_views", {});
+  if (!r.ok || !r.data) return schemaCache.views || {};
+  schemaCache = { at: Date.now(), views: r.data };
+  return r.data;
 }
 function aggregate(rows, groupBy, sumCols) {
   const groups = /* @__PURE__ */ new Map();
