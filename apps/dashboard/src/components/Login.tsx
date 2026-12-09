@@ -1,7 +1,7 @@
+import { Logo } from './Logo';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/api';
 import { Button, Field } from '../ui/primitives';
-import { Icon } from '../ui/Icon';
 
 export function Login() {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
@@ -14,7 +14,7 @@ export function Login() {
   return (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
       <form className="panel stack" style={{ width: 'min(400px, 100%)', padding: 28, gap: 16 }} onSubmit={submit}>
-        <div className="brand" style={{ fontSize: 22 }}><span className="logo"><Icon name="bolt" size={16} stroke={2.4} /></span>ATAM_FLOW</div>
+        <div className="brand" style={{ fontSize: 22 }}><Logo size={44} /></div>
         <p className="muted">Operations command centre. Sign in with your ATAM account.</p>
         <Field label="Email"><input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>

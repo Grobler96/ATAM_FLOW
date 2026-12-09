@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v83', date: '2026-12-08', status: 'live', pr: 115, areas: ['Dashboard'], title: 'New ATAM_FLOW logo with a moving flow line',
+    summary: 'A logo for the top left of the dashboard and the sign-in page: an A with a line flowing through it and an arrow.',
+    changes: ['The flow line moves like current, the arrow and speed-lines pulse, and the tile glows slowly. Hover over the logo and it speeds up.', 'The browser tab icon is the same A. The motion switches off for anyone whose device is set to reduce motion.'],
+    watch: 'Live once deployed from main. Check the top left of the dashboard, and the collapsed sidebar, where only the A shows.' },
   { v: 'v82', date: '2026-12-08', status: 'partly', areas: ['Buying', 'Suppliers'], title: 'Prestige ordering: account set up and the email automation built in test mode',
     summary: 'Prestige have no ordering API: they take orders as a CSV by email (or FTP). Flow can now build that file for an approved Prestige order.',
     changes: ['The Prestige supplier card is set to electronic ordering with account C31132, so approved Prestige orders show in Purchasing, Supplier orders.', 'A new automation checks every 5 minutes for approved Prestige orders and writes Prestige\'s CSV: one row per item (account, order reference, Prestige code, quantity), then a delivery address row. Addresses are cleaned to plain letters with no commas, as Prestige require.', 'It is in test mode: the file is built and kept on the order but nothing is emailed.'],
