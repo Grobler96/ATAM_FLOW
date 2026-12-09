@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v84', date: '2026-12-09', status: 'built', areas: ['Orders', 'Production'], title: 'Print by logo sheet: Daniel\'s three changes of 9 Dec',
+    summary: 'The print-by-logo worksheet now has a clear line round every decoration, a picture for embroidery logos, and the order number and dispatch date in bold black.',
+    changes: ['Each decoration block is boxed with a heavy line above it and a thin line below, like the on-screen version, so the blocks are easy to tell apart on paper.', 'An embroidery logo shows a picture of the same logo when Flow holds one on the same order item (the embroidery file itself cannot be drawn). If there is none it still says no picture.', 'The top bar is black bold text on white with a border, instead of white on black, which came out faint on some printers.'],
+    watch: 'Live once deployed from main. Print by logo on an order that has an embroidery logo and a PNG or proof of the same logo, and check the picture appears.' },
   { v: 'v83', date: '2026-12-08', status: 'live', pr: 115, areas: ['Dashboard'], title: 'New ATAM_FLOW logo with a moving flow line',
     summary: 'A logo for the top left of the dashboard and the sign-in page: an A with a line flowing through it and an arrow.',
     changes: ['The flow line moves like current, the arrow and speed-lines pulse, and the tile glows slowly. Hover over the logo and it speeds up.', 'The browser tab icon is the same A. The motion switches off for anyone whose device is set to reduce motion.'],

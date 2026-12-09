@@ -39,17 +39,27 @@ export function buildWorksheet(order: Pick<OrderRow, 'order_ref' | 'customer_nam
   const embFirst = (a: WsDesign, b: WsDesign): number => Number(b.process.toLowerCase() === 'embroidery') - Number(a.process.toLowerCase() === 'embroidery') || a.area.localeCompare(b.area);
   const keyOf = (l: OrderLineRow): string => l.deco_line_id ?? l.sku ?? l.id;
   const current = files.filter((f) => f.is_current);
+  // An embroidery file (.emb, .dst) cannot be shown as a picture. Daniel (9 Dec) wants a picture for embroidery logos, so when the file has none we use a picture of the same logo
+  // that Flow does hold on the same order item: first one in the same placement, otherwise the only picture on that item. Never a picture from a different item.
+  const picOf = (f: ArtworkFileRow): string => safeUrl(f.thumbnail_url) || safeUrl(pics[f.id]);
+  const areaKey = (a: string | null): string => (a ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const siblingPic = (f: ArtworkFileRow): string => {
+    const same = current.filter((x) => x.id !== f.id && (x.deco_line_id ?? '') === (f.deco_line_id ?? '') && picOf(x));
+    const hit = same.find((x) => areaKey(x.area) === areaKey(f.area)) ?? (same.length === 1 ? same[0] : null);
+    return hit ? picOf(hit) : '';
+  };
+  const mk = (f: ArtworkFileRow): WsDesign => { const d = designOf(f, sheet, pics); if (!d.picture && d.process.toLowerCase() === 'embroidery') d.picture = siblingPic(f); return d; };
   const by = new Map<string, WsGarment>();
   for (const l of lines) {
     const k = keyOf(l); let g = by.get(k);
-    if (!g) { g = { key: k, code: (l.sku ?? '').trim(), product: l.product_name ?? 'Item', colour: l.colour ?? '', sizes: [], total: 0, designs: current.filter((f) => f.deco_line_id === k).map((f) => designOf(f, sheet, pics)).sort(embFirst) }; by.set(k, g); }
+    if (!g) { g = { key: k, code: (l.sku ?? '').trim(), product: l.product_name ?? 'Item', colour: l.colour ?? '', sizes: [], total: 0, designs: current.filter((f) => f.deco_line_id === k).map(mk).sort(embFirst) }; by.set(k, g); }
     const sz = (l.size ?? '').trim() || '—'; const hit = g.sizes.find((s) => s.size === sz);
     if (hit) hit.qty += l.qty_required; else g.sizes.push({ size: sz, qty: l.qty_required });
     g.total += l.qty_required;
   }
   const garments = [...by.values()].map((g) => ({ ...g, sizes: [...g.sizes].sort((a, b) => sizeRank(a.size) - sizeRank(b.size) || a.size.localeCompare(b.size)) })).sort((a, b) => a.key.localeCompare(b.key));
   const lineKeys = new Set(garments.map((g) => g.key));
-  const orderDesigns = current.filter((f) => !f.deco_line_id || !lineKeys.has(f.deco_line_id)).map((f) => designOf(f, sheet, pics)).sort(embFirst);
+  const orderDesigns = current.filter((f) => !f.deco_line_id || !lineKeys.has(f.deco_line_id)).map(mk).sort(embFirst);
   const all = [...garments.flatMap((g) => g.designs), ...orderDesigns];
   const gaps: string[] = [];
   const n = (pred: (d: WsDesign) => boolean): number => all.filter(pred).length;
@@ -105,11 +115,11 @@ export function groupByLogo(w: Worksheet): WsByLogo {
   return { logos: out, loose, applications };
 }
 
-const CSS = `*{box-sizing:border-box}body{font:12px/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0}.pg{padding:12mm}.bar{background:#111;color:#fff;font-size:17px;display:flex;justify-content:space-between;gap:12mm;padding:6px 10px;margin-bottom:10px}.proc{font-weight:bold;font-size:11px;letter-spacing:.06em;margin:8px 0 0}
+const CSS = `*{box-sizing:border-box}body{font:12px/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0}.pg{padding:12mm}.bar{background:#fff;color:#000;font-weight:bold;border:2px solid #000;font-size:17px;display:flex;justify-content:space-between;gap:12mm;padding:6px 10px;margin-bottom:10px}.proc{font-weight:bold;font-size:11px;letter-spacing:.06em;margin:8px 0 0}
 .top{display:flex;justify-content:space-between;gap:12mm;margin-bottom:10px}h2{font-size:15px;margin:0 0 4px}.dim{color:#555}.hl{background:#ff0;padding:0 3px}.k{color:#555;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
 .item{background:#777;color:#fff;font-weight:bold;padding:4px 8px;margin-top:10px;display:flex;justify-content:space-between}table{width:100%;border-collapse:collapse;margin:4px 0}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eee;font-size:10px;text-transform:uppercase}
 .sw{display:inline-block;width:9px;height:9px;border:1px solid #888;margin-right:4px;vertical-align:middle}.pic{width:30mm}.pic img{max-width:28mm;max-height:22mm}.none{color:#a00}.sz td,.sz th{text-align:center}.box{border:1px solid #999;padding:6px;margin:8px 0;min-height:18mm}.gap{border:1px dashed #a00;padding:6px;margin-top:10px;color:#a00}.gap ul{margin:2px 0 0 16px;padding:0}
-.dh{background:#1b3a4b;color:#fff;font-weight:bold;font-size:14px;padding:6px 10px;margin-top:14px;display:flex;justify-content:space-between;break-after:avoid}.dd{display:flex;gap:6mm;align-items:flex-start;padding:6px 2px;break-after:avoid}.dd img{max-width:34mm;max-height:26mm}.dd .pic{width:34mm}.dd div div{margin-bottom:2px}th.l,td.l{text-align:left}th.c,td.c{text-align:center}.fine{font-size:10px;color:#555;margin-top:8px}
+.lg{border-top:3px solid #000;border-bottom:1px solid #000;margin-top:14px;padding-bottom:8px;break-inside:avoid}.dh{background:#1b3a4b;color:#fff;font-weight:bold;font-size:14px;padding:6px 10px;display:flex;justify-content:space-between;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dd{display:flex;gap:6mm;align-items:flex-start;padding:6px 2px;break-after:avoid}.dd img{max-width:34mm;max-height:26mm}.dd .pic{width:34mm}.dd div div{margin-bottom:2px}th.l,td.l{text-align:left}th.c,td.c{text-align:center}.fine{font-size:10px;color:#555;margin-top:8px}
 @media print{.pg{padding:8mm}}`;
 
 const picCell = (d: WsDesign): string => `<td class="pic">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none">no picture</span>'}</td>`;
@@ -137,10 +147,10 @@ const sizeGrid = (cols: string[], sizes: { size: string; qty: number }[]): strin
 const logoBlock = (g: WsLogoGroup): string => { const d = g.design; const cols = sizeCols(g.uses);
   const colourLine = isEmb(d) ? (d.threads.length ? d.threads.map(threadHtml).join('; ') + (d.offBrand.length ? ` <b class="none">NOT MADEIRA: ${d.offBrand.map(esc).join(', ')}</b>` : '') : '<span class="none">thread colours not held</span>') : (d.colours.length ? d.colours.map(esc).join(', ') : '<span class="none">print colours not held</span>');
   const stitch = isEmb(d) ? ` | ${d.stitches !== null ? d.stitches.toLocaleString('en-GB') + ' stitches' + (d.colourChanges !== null ? `, ${d.colourChanges} colour change${d.colourChanges === 1 ? '' : 's'}` : '') : '<span class="none">stitch count not recorded</span>'}` : '';
-  return `<div class="dh"><span>${String(g.no).padStart(2, '0')} | ${isEmb(d) ? 'EMBROIDERY' : esc(d.process.toUpperCase())} - ${esc(g.location)}</span><span>${g.units} application${g.units === 1 ? '' : 's'}</span></div>
+  return `<div class="lg"><div class="dh"><span>${String(g.no).padStart(2, '0')} | ${isEmb(d) ? 'EMBROIDERY' : esc(d.process.toUpperCase())} - ${esc(g.location)}</span><span>${g.units} application${g.units === 1 ? '' : 's'}</span></div>
 <div class="dd">${d.picture ? `<img src="${esc(d.picture)}" alt="">` : '<span class="none pic">no picture</span>'}<div><div><b>Artwork file:</b> ${d.file ? `<span style="word-break:break-all">${esc(d.file)}</span>` : '<span class="none">file name not recorded</span>'} <span class="dim">(${esc(d.format)} v${d.version}, ${esc(d.approval)})</span></div>
 <div><b>Colour / thread:</b> ${colourLine}${stitch}</div><div><b>Design size:</b> ${g.sizeText ? esc(g.sizeText) : '<span class="none">not recorded</span>'}</div></div></div>
-<table class="sz"><thead><tr><th class="l">Code / item reference</th><th class="l">Garment</th><th class="l">Colour</th>${cols.map((c) => `<th class="c">${esc(c)}</th>`).join('')}<th class="c">Qty</th></tr></thead><tbody>${g.uses.map((u) => `<tr><td class="l">${esc(u.code || '—')}<br><span class="dim">${esc(u.key)}</span></td><td class="l">${esc(u.product)}</td><td class="l">${esc(u.colour)}</td>${sizeGrid(cols, u.sizes)}<td class="c"><b>${u.total}</b></td></tr>`).join('')}</tbody></table>`;
+<table class="sz"><thead><tr><th class="l">Code / item reference</th><th class="l">Garment</th><th class="l">Colour</th>${cols.map((c) => `<th class="c">${esc(c)}</th>`).join('')}<th class="c">Qty</th></tr></thead><tbody>${g.uses.map((u) => `<tr><td class="l">${esc(u.code || '—')}<br><span class="dim">${esc(u.key)}</span></td><td class="l">${esc(u.product)}</td><td class="l">${esc(u.colour)}</td>${sizeGrid(cols, u.sizes)}<td class="c"><b>${u.total}</b></td></tr>`).join('')}</tbody></table></div>`;
 };
 
 export function worksheetHtml(w: Worksheet, printedAt: Date = new Date(), byLogo = false): string {
