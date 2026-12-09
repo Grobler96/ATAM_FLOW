@@ -2,7 +2,8 @@ import { useMemo, useState, useEffect } from 'react';
 import { Button, EmptyState, Facts, Panel, Segmented, Skeleton, Status } from '../ui/primitives';
 import { Drawer, Modal, useToast } from '../ui/overlay';
 import { DataTable, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
-import { rpc, useView } from '../data/store';
+import { useView } from '../data/store';
+import { call } from '../lib/api';
 import { useCtx } from '../data/context';
 import { href, navigate, tableStateFromQuery, type Route } from '../router';
 import { exceptionActionTo } from '../lib/api';
@@ -28,11 +29,11 @@ const poTone = (s: string | null) => (s === 'received' || s === 'closed' ? 'good
 // DecoNetwork link for PO stock ordering (Daniel, 9 Dec). While connected, purchase orders from DecoNetwork count as stock on order; when disconnected only ATAM_FLOW's own POs do.
 interface DecoLinkRow { enabled: boolean; changed_at: string | null; deco_pos_active: number }
 function DecoLinkCard() {
-  const v = useView<DecoLinkRow>('ui_deco_po_link'); const { senior, email } = useCtx(); const toast = useToast(); const [busy, setBusy] = useState(false);
+  const v = useView<DecoLinkRow>('ui_deco_po_link'); const { senior } = useCtx(); const toast = useToast(); const [busy, setBusy] = useState(false);
   const row = v.rows[0]; if (!row) return null;
   const flip = async () => {
     setBusy(true);
-    try { const r = await rpc<{ ok: boolean; error?: string }>('flow_set_deco_po_link', { p_enabled: !row.enabled, p_actor: email ?? 'dashboard' }); if (!r.ok) throw new Error(r.error ?? 'Could not change the link'); await v.refresh(); refreshAll(); toast.push({ tone: 'good', title: row.enabled ? 'Disconnected from DecoNetwork POs' : 'Reconnected to DecoNetwork POs', body: 'The stock plan updates on its next run.' }); }
+    try { const r = await call('purchasing', { action: 'deco_po_link', params: { enabled: !row.enabled } }); if (!r.ok) throw new Error(r.error ?? 'Could not change the link'); await v.refresh(); refreshAll(); toast.push({ tone: 'good', title: row.enabled ? 'Disconnected from DecoNetwork POs' : 'Reconnected to DecoNetwork POs', body: 'The stock plan updates on its next run.' }); }
     catch (e) { toast.push({ tone: 'bad', title: 'Could not change the link', body: (e as Error).message }); } finally { setBusy(false); }
   };
   return <div className="row wrap" style={{ gap: 10, padding: '8px 12px', border: '1px solid var(--line, #ddd)', borderRadius: 8, alignItems: 'center' }}>

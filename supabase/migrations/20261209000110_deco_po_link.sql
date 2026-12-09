@@ -4,7 +4,7 @@
 -- on order. When disabled, only purchase orders raised in ATAM_FLOW (origin 'atam_flow') count: the allocation engine, the shortage list and the overdue-PO list ignore DecoNetwork
 -- POs, so "requires PO" / "awaiting stock" is decided by what Flow has ordered. Nothing is deleted or changed on the DecoNetwork POs, so switching back on reconnects them at once.
 -- Allocations already reserved against a DecoNetwork PO are released by the next allocation run once the link is off (and re-made once it is back on).
--- Switch it with flow.set_deco_po_link(enabled, actor) (admins and managers); every change is audited.
+-- Switch it from the dashboard (Purchasing, admin and manager) or with flow.set_deco_po_link(enabled, actor) as the service role; every change is audited.
 
 insert into flow.flow_settings (key, value) values ('purchasing.deco_link', '{"enabled": true}'::jsonb) on conflict (key) do nothing;
 
@@ -30,7 +30,8 @@ begin
   return jsonb_build_object('ok', true, 'enabled', p_enabled, 'changed', v_before is distinct from p_enabled);
 end $$;
 revoke all on function flow.set_deco_po_link(boolean, text) from public, anon;
-grant execute on function flow.set_deco_po_link(boolean, text) to authenticated, service_role;
+revoke all on function flow.set_deco_po_link(boolean, text) from authenticated;
+grant execute on function flow.set_deco_po_link(boolean, text) to service_role;
 
 create or replace function flow.allocation_input() returns jsonb
 language sql stable security definer set search_path = flow, public as $$
@@ -105,5 +106,6 @@ where flow.is_member();
 revoke all on public.ui_deco_po_link from public, anon;
 grant select on public.ui_deco_po_link to authenticated;
 create or replace function public.flow_set_deco_po_link(p_enabled boolean, p_actor text) returns jsonb language sql security definer set search_path = flow, public as $$ select flow.set_deco_po_link(p_enabled, p_actor) $$;
-revoke all on function public.flow_set_deco_po_link(boolean, text) from public, anon;
-grant execute on function public.flow_set_deco_po_link(boolean, text) to authenticated, service_role;
+-- writes go through n8n with the service role (Purchasing actions webhook, admin and manager only), never straight from the browser
+revoke all on function public.flow_set_deco_po_link(boolean, text) from public, anon, authenticated;
+grant execute on function public.flow_set_deco_po_link(boolean, text) to service_role;
