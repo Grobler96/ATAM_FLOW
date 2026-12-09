@@ -52,6 +52,18 @@ describe('buildWorksheet', () => {
     expect(w.garments[0].designs[0].size).toBe('25.06 x 10.82 cm');
     expect(buildWorksheet(order, dq, [ln({ deco_line_id: '3739277986' })], [art({ area: 'Collar: Back', process: 'dtf', width_mm: 280, height_mm: 140 })]).garments[0].designs[0].size).toBe('28 x 14 cm');   // with no sheet, the file's size is used
   });
+  it('shows a picture for an embroidery logo from a picture of the same logo on the same item, and never from another item', () => {
+    const emb = art({ id: 'e1', area: 'Left chest', process: 'embroidery', file_format: 'dst' });
+    const png = art({ id: 'p1', area: 'Left chest', process: 'dtf', thumbnail_url: 'https://x.test/logo.png' });
+    const w = buildWorksheet(order, dq, [ln({})], [emb, png]);
+    expect(w.garments[0].designs.find((d) => d.process === 'embroidery')!.picture).toBe('https://x.test/logo.png');
+    const other = buildWorksheet(order, dq, [ln({})], [emb, art({ id: 'p2', deco_line_id: '999', area: 'Left chest', thumbnail_url: 'https://x.test/other.png' })]);
+    expect(other.garments[0].designs[0].picture).toBe('');
+  });
+  it('draws a rule round each decoration block and prints the top bar in bold black', () => {
+    const h = worksheetHtml(buildWorksheet(order, dq, [ln({})], [art({ area: 'Back', content_hash: 'h1' })]), new Date(), true);
+    expect(h).toContain('class="lg"'); expect(h).toMatch(/\.bar\{background:#fff;color:#000;font-weight:bold/);
+  });
   it('says when the sheet has not been read', () => {
     const w = buildWorksheet(order, dq, [ln({})], [art({ area: 'Left chest', process: 'embroidery' })]);
     expect(w.gaps.join(' | ')).toMatch(/Thread colours are not held for 1 embroidery design/); expect(w.gaps.join(' | ')).toMatch(/Garment pictures are not held/);
