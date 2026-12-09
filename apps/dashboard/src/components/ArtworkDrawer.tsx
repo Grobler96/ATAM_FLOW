@@ -16,13 +16,14 @@ const PROCESSES: [string, string][] = [['embroidery', 'Embroidery'], ['dtf', 'DT
 type Dlg = null | { kind: 'upload'; file?: ArtworkFileRow } | { kind: 'approval'; file: ArtworkFileRow } | { kind: 'view'; path: string; name: string; title: string } | { kind: 'proof' } | { kind: 'pack' } | { kind: 'packsent'; pack: JobPackRow }
   | { kind: 'send'; proof: ProofRow } | { kind: 'answer'; proof: ProofRow } | { kind: 'withdraw'; proof: ProofRow };
 
+type SourceFileRow = { id: string; order_id: string; area: string | null; location: string | null; process: string | null; file_format: string | null; name: string; size_bytes: number | null; storage_path: string };
 function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) { return <Modal open onClose={onClose} title={title}><div className="stack" style={{ gap: 12 }}>{children}</div></Modal>; }
 const Err = ({ m }: { m: string | null }) => (m ? <div className="callout" role="alert">{m}</div> : null);
 
 export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose: () => void }) {
   const ref = '#' + orderRef; const { role, senior } = useCtx(); const toast = useToast();
   const files = useView<ArtworkFileRow>('ui_artwork_files'), proofs = useView<ProofRow>('ui_artwork_proofs'); const orders = useView<{ id: string; order_ref: string; customer_name: string | null; due_date: string | null }>('ui_orders');
-  const packs = useView<JobPackRow>('ui_job_packs'), sheetDesigns = useView<WorksheetDesignRow>('ui_worksheet_designs'); const [dlg, setDlg] = useState<Dlg>(null); const [open, setOpen] = useState<Record<string, boolean>>({}); const [dlErr, setDlErr] = useState<string | null>(null);
+  const sources = useView<SourceFileRow>('ui_artwork_source_files'); const packs = useView<JobPackRow>('ui_job_packs'), sheetDesigns = useView<WorksheetDesignRow>('ui_worksheet_designs'); const [dlg, setDlg] = useState<Dlg>(null); const [open, setOpen] = useState<Record<string, boolean>>({}); const [dlErr, setDlErr] = useState<string | null>(null);
   const canWrite = role === 'admin' || role === 'manager' || role === 'production';
   const all = useMemo(() => files.rows.filter((f) => f.order_ref === ref), [files.rows, ref]);
   const current = useMemo(() => all.filter((f) => f.is_current).sort((a, b) => a.area.localeCompare(b.area)), [all]);
@@ -30,6 +31,7 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
   const mySheet = useMemo(() => sheetDesigns.rows.filter((w) => w.order_ref === ref), [sheetDesigns.rows, ref]);
   const myPacks = useMemo(() => packs.rows.filter((k) => k.order_ref === ref).sort((a, b) => b.built_at.localeCompare(a.built_at)), [packs.rows, ref]);
   const myProofs = useMemo(() => proofs.rows.filter((p) => p.order_ref === ref).sort((a, b) => b.created_at.localeCompare(a.created_at)), [proofs.rows, ref]);
+  const mySources = useMemo(() => sources.rows.filter((x) => x.order_id === orderId).sort((a, b) => (a.area ?? '').localeCompare(b.area ?? '') || a.name.localeCompare(b.name)), [sources.rows, orderId]);
   const refresh = async () => { await Promise.all([files.refresh(), proofs.refresh(), packs.refresh()]); };
   const done = async (msg: string) => { toast.push({ tone: 'good', title: msg }); setDlg(null); await refresh(); };
   const hist = (f: ArtworkFileRow) => all.filter((x) => x.area === f.area && (x.deco_line_id ?? '') === (f.deco_line_id ?? '') && !x.is_current).sort((a, b) => b.version - a.version);
@@ -65,6 +67,20 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
                 {open[f.id] && <ul className="plain" style={{ display: 'grid', gap: 6 }}>{hist(f).map((h) => <li key={h.id} className="row wrap" style={{ gap: 8 }}><b>v{h.version}</b><span className="dim">{h.created_by ?? 'sync'} · {dateTime(h.created_at)}{h.note ? ` · ${h.note.split('\n')[0]}` : ''}</span>{h.storage_path && <Button size="sm" variant="ghost" onClick={() => void dl(h.storage_path!, fileNameOf(h.storage_path))}>Download</Button>}</li>)}</ul>}
               </div>))}
         </section>
+
+        {mySources.length > 0 && (
+          <section className="stack" style={{ gap: 8 }} aria-label="Original files">
+            <h3>Original files</h3>
+            <p className="dim">The designers' own files from Google Drive (for example the embroidery file and the print PDF). They are kept here for reference; the artwork above is what gets approved and used.</p>
+            {mySources.map((x) => (
+              <div key={x.id} className="row wrap" style={{ gap: 10 }}>
+                <b>{x.area ?? x.name}</b><span className="dim">{[x.location, x.process, x.file_format?.toUpperCase(), x.size_bytes ? `${Math.max(1, Math.round(x.size_bytes / 1024)).toLocaleString('en-GB')} KB` : null].filter(Boolean).join(' · ')}</span><span className="grow" />
+                {x.file_format && ['pdf', 'png', 'jpg', 'jpeg'].includes(x.file_format) && <Button size="sm" onClick={() => setDlg({ kind: 'view', path: x.storage_path, name: fileNameOf(x.storage_path), title: `${x.area ?? ''} · original` })}>Preview</Button>}
+                <Button size="sm" onClick={() => void dl(x.storage_path, x.name)}>Download</Button>
+              </div>
+            ))}
+          </section>
+        )}
 
         <section className="stack" style={{ gap: 10 }} aria-label="Proofs">
           <div className="row" style={{ justifyContent: 'space-between' }}><h3>Customer proofs</h3>{canWrite && current.length > 0 && <Button icon="plus" onClick={() => setDlg({ kind: 'proof' })}>New proof</Button>}</div>

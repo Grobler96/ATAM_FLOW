@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v89', date: '2026-12-09', status: 'built', areas: ['Orders', 'Production'], title: 'The designers\' original .emb and .pdf files are now kept with the order',
+    summary: 'The Google Drive artwork sync used to ignore the designers\' edited files (named edit_order-…). It now stores them and shows them on the order\'s artwork screen as Original files.',
+    changes: ['Files named edit_order-<order>-<line>-<place>-<area>-<EMB or DTF…> in the Drive folder are fetched and stored securely, whatever the file type (.emb, .pdf and so on), once the order line is in Flow.', 'The Artwork screen of an order has a new Original files list with Preview (PDF and images) and Download.', 'They are kept for reference only. The approved artwork is still the DST for embroidery and the PDF or PNG for print, so nothing already approved changes.', 'Files that were set aside before are picked up automatically over the next few hours; the originals use at most half of each 15-minute run so new designs are never held back.'],
+    watch: 'Needs the database change applied (Oliver). Customer photos named img_… carry no order number, so they are still not matched.' },
   { v: 'v88', date: '2026-12-09', status: 'built', areas: ['Catalogue', 'Suppliers'], title: 'Uneek Clothing product file can be loaded into the catalogue',
     summary: 'Catalogue, Load a supplier\'s price file now has an Uneek layout that adds the whole Uneek range (about 7,000 colour and size lines, 145 styles) from Uneek\'s product CSV.',
     changes: ['Each line is added under its Uneek Short Code (for example GR11BGXS) at the MyPrice column, with Uneek\'s description. Single, pack and carton prices are ignored.', 'Unlike the other layouts it adds items Flow does not hold yet, instead of only pricing known ones. Nothing is linked to Ralawise.', 'Files saved by Excel in Windows-1252 (as Uneek\'s is) now read correctly instead of garbling symbols.'],
