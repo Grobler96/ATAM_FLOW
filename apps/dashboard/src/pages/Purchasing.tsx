@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { Button, EmptyState, Facts, Panel, Segmented, Skeleton, Status } from '../ui/primitives';
 import { Drawer, Modal, useToast } from '../ui/overlay';
 import { DataTable, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
-import { useView } from '../data/store';
+import { rpc, useView } from '../data/store';
 import { useCtx } from '../data/context';
 import { href, navigate, tableStateFromQuery, type Route } from '../router';
 import { exceptionActionTo } from '../lib/api';
@@ -24,6 +24,23 @@ interface CommRow { id: string; comm_ref: string; kind: string; status: string; 
 type Mode = 'pos' | 'discrepancies' | 'emails' | 'electronic' | 'suppliers' | 'cheapest' | 'catalogue';
 const MODES: readonly string[] = ['pos', 'discrepancies', 'emails', 'electronic', 'suppliers', 'cheapest', 'catalogue'];
 const poTone = (s: string | null) => (s === 'received' || s === 'closed' ? 'good' : s === 'short_shipped' ? 'critical' : s === 'cancelled' ? 'low' : s === 'draft' ? 'medium' : 'info') as 'good' | 'critical' | 'low' | 'medium' | 'info';
+
+// DecoNetwork link for PO stock ordering (Daniel, 9 Dec). While connected, purchase orders from DecoNetwork count as stock on order; when disconnected only ATAM_FLOW's own POs do.
+interface DecoLinkRow { enabled: boolean; changed_at: string | null; deco_pos_active: number }
+function DecoLinkCard() {
+  const v = useView<DecoLinkRow>('ui_deco_po_link'); const { senior, email } = useCtx(); const toast = useToast(); const [busy, setBusy] = useState(false);
+  const row = v.rows[0]; if (!row) return null;
+  const flip = async () => {
+    setBusy(true);
+    try { const r = await rpc<{ ok: boolean; error?: string }>('flow_set_deco_po_link', { p_enabled: !row.enabled, p_actor: email ?? 'dashboard' }); if (!r.ok) throw new Error(r.error ?? 'Could not change the link'); await v.refresh(); refreshAll(); toast.push({ tone: 'good', title: row.enabled ? 'Disconnected from DecoNetwork POs' : 'Reconnected to DecoNetwork POs', body: 'The stock plan updates on its next run.' }); }
+    catch (e) { toast.push({ tone: 'bad', title: 'Could not change the link', body: (e as Error).message }); } finally { setBusy(false); }
+  };
+  return <div className="row wrap" style={{ gap: 10, padding: '8px 12px', border: '1px solid var(--line, #ddd)', borderRadius: 8, alignItems: 'center' }}>
+    <b>DecoNetwork purchase orders:</b>
+    <span>{row.enabled ? `Connected. ${row.deco_pos_active} DecoNetwork POs count as stock on order.` : `Disconnected. Only POs raised in ATAM_FLOW count as stock on order (${row.deco_pos_active} DecoNetwork POs ignored).`}</span>
+    {senior && <Button disabled={busy} onClick={() => void flip()} title={row.enabled ? 'Stop counting DecoNetwork POs as stock on order. Nothing is changed in DecoNetwork. You can reconnect at any time.' : 'Count DecoNetwork POs as stock on order again.'}>{row.enabled ? 'Disconnect' : 'Reconnect'}</Button>}
+  </div>;
+}
 
 export function PurchasingPage({ route, onCreatePo }: { route: Route; onCreatePo: () => void }) {
   const pos = useView<PoRow>('ui_purchase_orders'), disc = useView<SupplierDiscRow>('ui_supplier_discrepancies'), sup = useView<SupplierRow>('ui_suppliers'), comms = useView<CommRow>('ui_communications'), etx = useView<PoTransmissionRow>('ui_po_transmissions');
@@ -50,6 +67,7 @@ export function PurchasingPage({ route, onCreatePo }: { route: Route; onCreatePo
       <div className="page-head"><div><h1>Purchasing</h1><p>{pos.rows.filter((p) => p.units_outstanding > 0).length} POs with stock outstanding · {pos.rows.filter((p) => p.is_late).length} late{draftCount ? ` · ${draftCount} draft` : ''}</p></div>
         <div className="row"><Segmented label="Purchasing section" value={mode} options={[{ id: 'pos', label: 'Purchase orders' }, { id: 'discrepancies', label: `Discrepancies (${disc.rows.length})` }, { id: 'emails', label: `Emails (${comms.rows.filter((c) => ['pending_review', 'draft', 'failed'].includes(c.status)).length})` }, { id: 'electronic', label: `Supplier orders (${etx.rows.filter((t) => t.status === 'pending_review' || t.status === 'failed').length})` }, { id: 'suppliers', label: 'Suppliers' }, { id: 'cheapest', label: 'Cheapest supplier' }, { id: 'catalogue', label: 'Product catalogue' }]} onChange={setMode} />
           {canAct && <Button onClick={() => void chaseAll()} title="Draft a chase email for every late or unacknowledged PO. Nothing is sent until you approve it.">Draft chases for late POs</Button>}{canAct && <Button variant="primary" icon="plus" onClick={onCreatePo}>Create PO</Button>}</div></div>
+      {mode === 'pos' && <DecoLinkCard />}
       {mode === 'pos' && <Panel flush><DataTable<PoRow> rows={pos.rows} columns={cols} rowKey={(p) => p.po_id} loading={pos.loading} error={pos.error} onRetry={() => void pos.refresh()} views={views} filters={filters} storageKey="purchasing" exportName="purchase-orders" defaultTab="open"
         searchText={(p) => [p.po_ref, p.supplier, (p.source_orders ?? []).join(' '), p.po_status, p.delivery_status].join(' ')} searchPlaceholder="Search PO, supplier, order…" onRowClick={(p) => navigate('purchasing/' + p.po_id)} activeKey={open} rowTone={(p) => (p.is_late ? 'critical' : p.open_discrepancies ? 'high' : '')}
         defaultSort={{ col: 'exp', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>}

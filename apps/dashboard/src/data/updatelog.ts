@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v86', date: '2026-12-09', status: 'built', areas: ['Buying', 'Purchasing'], title: 'A switch to break (and restore) the link to DecoNetwork purchase orders',
+    summary: 'Daniel asked to break the link between DecoNetwork and Flow for PO stock ordering, with an easy way back. Purchasing now has a Disconnect / Reconnect switch for DecoNetwork purchase orders.',
+    changes: ['Connected (as today): DecoNetwork POs count as stock on order. Disconnected: only POs raised in ATAM_FLOW count, so Requires PO and Awaiting stock are decided by what Flow has ordered.', 'Nothing is changed in DecoNetwork and nothing is deleted. Reconnecting counts the DecoNetwork POs again straight away. Admins and managers can switch it, and every change is recorded.', 'The stock plan picks the change up on its next run.'],
+    watch: 'Needs the database change applied before the switch appears, and it starts Connected so nothing changes until someone presses Disconnect. After disconnecting, orders that were waiting on a DecoNetwork PO should show Requires PO again.' },
   { v: 'v83', date: '2026-12-08', status: 'live', pr: 115, areas: ['Dashboard'], title: 'New ATAM_FLOW logo with a moving flow line',
     summary: 'A logo for the top left of the dashboard and the sign-in page: an A with a line flowing through it and an arrow.',
     changes: ['The flow line moves like current, the arrow and speed-lines pulse, and the tile glows slowly. Hover over the logo and it speeds up.', 'The browser tab icon is the same A. The motion switches off for anyone whose device is set to reduce motion.'],
