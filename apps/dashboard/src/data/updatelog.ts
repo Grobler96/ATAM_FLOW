@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v90', date: '2026-12-09', status: 'built', areas: ['Goods in'], title: 'Goods in is now also in the In house menu',
+    summary: 'Daniel asked for a Goods in tab in the In house section, the same as the third-party one. It is the same screen, so a delivery booked in from either menu is booked in the same way.',
+    changes: ['A new IH Goods in item sits in the In house menu (shortcut g then 3). It opens the same Goods in screen as before: pick the purchase order, enter what arrived, damaged and wrong, and book it in.', 'The Goods in item under Third parties & floor is unchanged.'],
+    watch: 'Both menu items open the same list of open Flow purchase orders. If in-house deliveries should be kept apart from third-party ones, say so and it can be split.' },
   { v: 'v89', date: '2026-12-09', status: 'built', areas: ['Orders', 'Production'], title: 'The designers\' original .emb and .pdf files are now kept with the order',
     summary: 'The Google Drive artwork sync used to ignore the designers\' edited files (named edit_order-…). It now stores them and shows them on the order\'s artwork screen as Original files.',
     changes: ['Files named edit_order-<order>-<line>-<place>-<area>-<EMB or DTF…> in the Drive folder are fetched and stored securely, whatever the file type (.emb, .pdf and so on), once the order line is in Flow.', 'The Artwork screen of an order has a new Original files list with Preview (PDF and images) and Download.', 'They are kept for reference only. The approved artwork is still the DST for embroidery and the PDF or PNG for print, so nothing already approved changes.', 'Files that were set aside before are picked up automatically over the next few hours; the originals use at most half of each 15-minute run so new designs are never held back.'],
