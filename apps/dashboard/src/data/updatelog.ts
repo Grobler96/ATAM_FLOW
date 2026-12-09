@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v91', date: '2026-12-09', status: 'built', areas: ['Catalogue', 'Suppliers'], title: 'Uneek Clothing\'s 7,058 products are loaded into the catalogue',
+    summary: 'Daniel\'s Uneek price file has been loaded: every line is now in the Uneek catalogue with its code, description and his price.',
+    changes: ['7,058 Uneek lines, priced from the MyPrice column (from £1.15 to £19.95), each under its Short Code such as GR11BGXS with its full description.', 'They are catalogue-only and not linked to Ralawise, as Daniel asked. Nothing else in the catalogue changed.', 'A service-only database route now exists for loading a supplier file without a signed-in manager, so later price files (Portwest, BTC) can be loaded the same way.'],
+    watch: 'Ordering from Uneek still needs their account number and API credentials.' },
   { v: 'v90', date: '2026-12-09', status: 'built', areas: ['Goods in'], title: 'Goods in is now also in the In house menu',
     summary: 'Daniel asked for a Goods in tab in the In house section, the same as the third-party one. It is the same screen, so a delivery booked in from either menu is booked in the same way.',
     changes: ['A new IH Goods in item sits in the In house menu (shortcut g then 3). It opens the same Goods in screen as before: pick the purchase order, enter what arrived, damaged and wrong, and book it in.', 'The Goods in item under Third parties & floor is unchanged.'],
