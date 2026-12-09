@@ -44,3 +44,10 @@ begin
 
   raise notice 'permissions_test: OK';
 end $$;
+
+do $$ begin
+  if has_function_privilege('authenticated', 'public.flow_catalogue_import(jsonb,text)', 'execute') or has_function_privilege('anon', 'public.flow_catalogue_import(jsonb,text)', 'execute') then
+    raise exception 'SECURITY: the service-only catalogue import is callable by browser roles';
+  end if;
+  raise notice 'catalogue import service wrapper: OK';
+end $$;
