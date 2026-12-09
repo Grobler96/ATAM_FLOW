@@ -121,7 +121,13 @@ Name: `ATAM_FLOW · Supplier orders: PenCarrie (EDI API)`. Same shape as the Ral
 
 **Test plan:** (a) PenCarrie confirms the sandbox customer code and whitelists the outbound IP; (b) from n8n, `pcgetstockprices` for one style (read-only) to prove connectivity and compare a price with the price file; (c) `pcautoorder` of one line on the sandbox with `parkorder=1`, then read it back with `pcget`; (d) a sandbox order for a mix including an out-of-stock line and an unknown code, to capture the real error and backorder shapes; (e) one live order with a small quantity, approved by a manager, with PenCarrie told first. Only then switch `TEST_MODE` off.
 
-## 6. Build plan: Prestige n8n workflow (unpublished draft; skeleton only)
+## 6. Prestige n8n workflow: built (8 Dec 2026) as email CSV, test mode
+
+Prestige's EDI & API guide v1.2 (received 8 Dec) shows there is no ordering API: orders are a CSV emailed to sales@prestigeleisure.com (or sent by FTP). Built: `ATAM_FLOW · Supplier orders: Prestige (CSV email)`, unpublished, `TEST_MODE = true`. It claims approved orders (`p_method='edi'`, `p_supplier='PRESTIGE'`), writes one row per line (account C31132, PO reference, Prestige SKU, quantity, line reference) plus a `SHIPTO` row with the full pipe-separated address (ASCII, no commas, country GB), and in test mode keeps the CSV on the order as a failed attempt. Live mode emails the CSV from an Outlook credential (mailbox still to be chosen) and records done/failed. Open questions for Prestige: release method 2 (immediate), emailed orders to sales@ and from which address, acknowledgement format, full-address SHIPTO accepted.
+
+The older plan below assumed an API and is kept for reference.
+
+### 6.1 Original plan (API, superseded)
 
 Name: `ATAM_FLOW · Supplier orders: Prestige (API)`. **Blocked on the real documentation.** Build order once it arrives:
 
