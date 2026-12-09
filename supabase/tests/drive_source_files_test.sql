@@ -4,6 +4,8 @@ create or replace function pg_temp.assert(cond boolean, msg text) returns void l
 $$ begin if not coalesce(cond, false) then raise exception 'ASSERT FAILED: %', msg; end if; end $$;
 select pg_temp.assert(flow.drive_parse_name('edit_order-637063-3771495786-Front-Left_Chest-EMB.emb') = '{"kind":"source","order":"637063","line":"3771495786","location":"Front","area":"Left Chest","process":"EMB","ext":"emb"}'::jsonb, 'edit_ emb name is a source file');
 select pg_temp.assert(flow.drive_parse_name('edit_order-637063-3771495786-Back-Collar-_Back-DTF.pdf')->>'kind' = 'source', 'edit_ pdf name is a source file');
+select pg_temp.assert(flow.drive_parse_name('edit_order-636999-3756340091-Front-Right_Leg_-Long--EMB.emb') = '{"kind":"source","order":"636999","line":"3756340091","location":"Front","area":"Right Leg -Long","process":"EMB","ext":"emb"}'::jsonb, 'a name whose area holds dashes is still a source file: ' || flow.drive_parse_name('edit_order-636999-3756340091-Front-Right_Leg_-Long--EMB.emb')::text);
+select pg_temp.assert(flow.drive_parse_name('edit_order-636978-3750610001-Back-Back-DTF.pdf')->>'area' = 'Back', 'the normal shape still reads the same');
 select pg_temp.assert(flow.drive_parse_name('order-637063-3771495786-Front-Left_Chest-EMB.dst')->>'kind' = 'design', 'normal design names are unchanged');
 select pg_temp.assert(flow.drive_parse_name('img_1234.png')->>'kind' = 'other', 'unmatched names stay other');
 insert into flow.orders (deco_order_id, order_ref, customer_name, due_date, order_status, deco_status, stock_secured, total_units) values ('900111', '#900111', 'Source Co', '2026-12-20 12:00+00', 'awaiting_stock', 9, false, 4);
