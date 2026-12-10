@@ -1,0 +1,37 @@
+.dan-fab { position: fixed; right: 20px; bottom: 44px; z-index: 60; width: 52px; height: 52px; border-radius: var(--r-pill); border: 1px solid var(--accent-line); background: var(--accent); color: var(--text-inverse); font-weight: 800; font-size: 20px; cursor: pointer; box-shadow: var(--glow), var(--shadow-2); }
+.dan-fab:hover { filter: brightness(1.1); }
+.dan-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--critical); color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
+.dan-panel { position: fixed; right: 20px; bottom: 106px; z-index: 60; width: min(420px, calc(100vw - 24px)); height: min(640px, calc(100vh - 140px)); display: flex; flex-direction: column; background: var(--glass-strong); backdrop-filter: var(--blur); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-2); color: var(--text-1); overflow: hidden; }
+.dan-panel header { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--border); }
+.dan-panel header > div:first-child { display: flex; flex-direction: column; }
+.dan-panel header small { color: var(--text-3); font-size: var(--fs-xs); }
+.dan-tabs { display: flex; gap: 4px; margin-left: auto; }
+.dan-tabs button { background: transparent; border: 1px solid transparent; color: var(--text-2); padding: 4px 10px; border-radius: var(--r-pill); cursor: pointer; font-size: var(--fs-sm); }
+.dan-tabs button.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text-1); }
+.dan-tabs i { font-style: normal; margin-left: 6px; background: var(--neutral-soft); border-radius: var(--r-pill); padding: 0 6px; font-size: var(--fs-xs); }
+.dan-x { background: transparent; border: 0; color: var(--text-2); font-size: 22px; cursor: pointer; line-height: 1; }
+.dan-log { flex: 1; overflow-y: auto; padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+.dan-empty p { color: var(--text-2); margin: 0 0 var(--s-3); }
+.dan-chip { display: block; width: 100%; text-align: left; margin: 0 0 var(--s-2); padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--glass); color: var(--text-1); cursor: pointer; font-size: var(--fs-sm); }
+.dan-chip:hover { background: var(--glass-hover); }
+.dan-chip.big { border-color: var(--accent-line); background: var(--accent-soft); font-weight: 600; }
+.dan-msg { display: flex; flex-direction: column; max-width: 92%; }
+.dan-msg.user { align-self: flex-end; align-items: flex-end; }
+.dan-bubble { padding: 9px 12px; border-radius: var(--r-md); white-space: pre-wrap; word-break: break-word; font-size: var(--fs-md); line-height: 1.45; background: var(--glass); border: 1px solid var(--border); }
+.dan-msg.user .dan-bubble { background: var(--accent-soft); border-color: var(--accent-line); }
+.dan-think { color: var(--text-3); }
+.dan-did { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: var(--fs-xs); color: var(--good); }
+.dan-input { display: flex; gap: var(--s-2); padding: var(--s-3); border-top: 1px solid var(--border); }
+.dan-input textarea { flex: 1; resize: none; background: var(--bg-1); color: var(--text-1); border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 8px 10px; font: inherit; font-size: var(--fs-md); }
+.dan-input button { border: 1px solid var(--accent-line); background: var(--accent); color: var(--text-inverse); border-radius: var(--r-md); padding: 0 16px; font-weight: 700; cursor: pointer; }
+.dan-input button:disabled { opacity: 0.45; cursor: default; }
+.dan-card { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--r-md); padding: var(--s-3); background: var(--glass); }
+.dan-card.urgent { border-left-color: var(--critical); } .dan-card.warn { border-left-color: var(--high); } .dan-card.info { border-left-color: var(--low); } .dan-card.good { border-left-color: var(--good); }
+.dan-card h4 { margin: 2px 0 4px; font-size: var(--fs-md); }
+.dan-card p { margin: 0 0 4px; color: var(--text-2); font-size: var(--fs-sm); }
+.dan-card p.why { color: var(--text-3); font-style: italic; }
+.dan-tag { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
+.dan-actions { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
+.dan-actions button { border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); border-radius: var(--r-pill); padding: 3px 10px; cursor: pointer; font-size: var(--fs-sm); }
+.dan-actions button:first-child { border-color: var(--accent-line); background: var(--accent-soft); }
+@media (max-width: 640px) { .dan-fab { bottom: 70px; right: 12px; } .dan-panel { right: 8px; bottom: 130px; } }
