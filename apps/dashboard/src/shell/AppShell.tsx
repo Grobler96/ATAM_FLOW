@@ -11,6 +11,7 @@ import { CommandPalette } from './CommandPalette';
 import { useRunner } from './useRunner';
 import { CreatePoDialog } from '../components/CreatePoDialog';
 import { ScanHost } from '../components/ScanHost';
+import { DanbotPanel } from '../components/DanbotPanel';
 import { DispatchPage } from '../pages/Dispatch';
 import { PenPage } from '../pages/Pen';
 import { OrderRulesPage } from '../pages/OrderRules';
@@ -95,6 +96,7 @@ function Frame() {
       </div>
       {palette && <CommandPalette onClose={closePalette} onRun={(d) => void runner.run(d)} canRun={runner.can} onCreatePo={() => setPoOpen(true)} />}
       <ScanHost />
+      <DanbotPanel />
       {poOpen && <CreatePoDialog open onClose={() => { setPoOpen(false); setPoPreset([]); }} presetOrders={poPreset} />}
       {qcDlg && <RecordCheckDialog orderId={qcDlg.orderId} onClose={() => setQcDlg(null)} />}
       {moveDlg && <CreateMovementDialog onClose={() => setMoveDlg(null)} presetOrders={moveDlg.orders} />}
