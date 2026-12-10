@@ -6,4 +6,4 @@ export const REFRESH_MS = 60_000;
 export const STALE_AFTER_MIN = 90;   // warn if the detector has not run for this long
 export const TUTORIAL_BUCKET = 'tutorials';   // private Storage bucket holding the how-to videos as <id>.mp4 (see docs/how-to-videos.md)
 // Danbot, the assistant (a Cloudflare Worker). The page sends the signed-in person's login with every question, so Danbot can only see and do what that person can.
-export const DANBOT_URL = 'DANBOT_URL_TO_FILL';
+export const DANBOT_URL = 'https://danbotv2.grobleroliver.workers.dev';
