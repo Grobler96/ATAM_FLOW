@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Odometer } from './motion';
 
 export function Button({ variant = '', size = '', icon, children, ...r }: { variant?: 'primary' | 'good' | 'danger' | 'ghost' | ''; size?: 'sm' | ''; icon?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button {...r} className={`btn ${variant} ${size} ${!children ? 'icon' : ''} ${r.className ?? ''}`}>{icon && <Icon name={icon} size={size === 'sm' ? 14 : 16} />}{children}</button>;
@@ -24,7 +25,7 @@ export function Panel({ title, count, actions, children, flush, className = '', 
 
 export function Kpi({ label, value, sub, tone = '', onClick, text }: { label: string; value?: number | string; text?: string; sub?: ReactNode; tone?: Tone; onClick?: () => void }) {
   const zero = value === 0 || value === '0';
-  const body = <><span className="kpi-label">{label}</span><span className="kpi-value">{text ?? value}</span>{sub && <span className="kpi-sub">{sub}</span>}</>;
+  const body = <><span className="kpi-label">{label}</span><span className="kpi-value">{text ?? (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? <Odometer value={value} /> : value)}</span>{sub && <span className="kpi-sub">{sub}</span>}</>;
   return onClick ? <button className={`kpi ${tone} ${zero ? 'zero' : ''}`} onClick={onClick}>{body}</button> : <div className={`kpi ${tone} ${zero ? 'zero' : ''}`}>{body}</div>;
 }
 

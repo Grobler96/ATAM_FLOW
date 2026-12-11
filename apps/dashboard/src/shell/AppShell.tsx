@@ -84,7 +84,7 @@ function Frame() {
       <Sidebar route={route} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className="main">
         <TopBar onMenu={() => setMobileOpen((o) => !o)} onCollapse={() => setCollapsed((c) => !c)} onSearch={() => setPalette(true)} onCreatePo={() => { setPoPreset([]); setPoOpen(true); }} onGenerateLabels={() => setLabelDlg({})} onNewMovement={() => setMoveDlg({})} onRun={(d) => void runner.run(d)} running={runner.running} canRun={runner.can} email={email} />
-        <main className="content" id="main">
+        <main className="content page-in" id="main" key={page}>
           <RoleBanner />
           <CutOffBanner />
           {page === 'home' && <Home />}{page === 'orders' && <OrdersPage route={route} />}{page === 'ih-orders' && <OrdersPage route={route} mode="ih" />}{page === 'tp-orders' && <OrdersPage route={route} mode="tp" />}{page === 'pen' && <PenPage route={route} />}{page === 'rules' && <OrderRulesPage route={route} />}{page === 'preprod' && <PreproductionPage route={route} />}{page === 'embroidery' && <EmbroideryPage route={route} />}{page === 'dtf-prints' && <DtfPrintsPage route={route} />}{page === 'dtf-3pd' && <DtfThirdPartyPage route={route} />}{page === 'howto' && <HowToPage route={route} />}{page === 'update-log' && <UpdateLogPage route={route} />}{page === 'suppliers' && <SuppliersPage />}{page === 'production' && <ProductionPage route={route} />}{page === 'stock' && <StockPage route={route} />}

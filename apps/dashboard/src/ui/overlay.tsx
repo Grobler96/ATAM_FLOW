@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { Button } from './primitives';
+import { chime, lastPointer } from './motion';
 
 // Overlays can stack (a dialog over a drawer). Escape closes only the top-most one, so cancelling a small dialog does not also close the page behind it.
 const layers: symbol[] = [];
@@ -17,10 +18,12 @@ function useEscape(open: boolean, onClose: () => void) {
 
 export function Drawer({ open, onClose, title, subtitle, wide, children, header }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; wide?: boolean; children: ReactNode; header?: ReactNode }) {
   useEscape(open, onClose);
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { const el = ref.current, p = lastPointer(); if (!el || !open) return; const r = el.getBoundingClientRect(); const x = p ? Math.min(Math.max(p.x - r.left, 0), r.width) : r.width, y = p ? p.y - r.top : 80; el.style.setProperty('--ox', x + 'px'); el.style.setProperty('--oy', y + 'px'); el.classList.add('portal'); }, [open]);
   if (!open) return null;
   return (<>
     <div className="scrim" onClick={onClose} />
-    <aside className={`drawer ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'}>
+    <aside ref={ref} className={`drawer ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'}>
       <div className="drawer-head">
         <div className="row" style={{ alignItems: 'flex-start' }}><div className="grow"><h1>{title}</h1>{subtitle && <div className="muted" style={{ marginTop: 2 }}>{subtitle}</div>}</div><Button variant="ghost" icon="x" onClick={onClose} aria-label="Close" /></div>
         {header}
@@ -46,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const seq = useRef(1); const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const dismiss = useCallback((id: number) => { clearTimeout(timers.current.get(id)); timers.current.delete(id); setItems((x) => x.filter((t) => t.id !== id)); }, []);
   const arm = useCallback((id: number, ttl?: number) => { clearTimeout(timers.current.get(id)); if (ttl) timers.current.set(id, setTimeout(() => dismiss(id), ttl)); }, [dismiss]);
-  const push = useCallback((t: Omit<ToastItem, 'id'>, ttl = 6000) => { const id = seq.current++; setItems((x) => [...x.slice(-3), { ...t, id }]); if (!t.running) arm(id, ttl); return id; }, [arm]);
+  const push = useCallback((t: Omit<ToastItem, 'id'>, ttl = 6000) => { const id = seq.current++; if (!t.running) chime(t.tone === 'bad' ? 'bad' : t.tone === 'good' ? 'good' : 'tick'); setItems((x) => [...x.slice(-3), { ...t, id }]); if (!t.running) arm(id, ttl); return id; }, [arm]);
   const update = useCallback((id: number, t: Partial<ToastItem>, ttl = 7000) => { setItems((x) => x.map((i) => (i.id === id ? { ...i, ...t } : i))); if (!t.running) arm(id, ttl); }, [arm]);
   return (
     <Ctx.Provider value={{ push, update, dismiss }}>
