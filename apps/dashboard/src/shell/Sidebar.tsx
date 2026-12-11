@@ -10,7 +10,7 @@ export function Sidebar({ route, collapsed, onToggle }: { route: Route; collapse
   const critical = ex.rows.filter((e) => e.severity === 'critical').length;
   const current = route.path[0] ?? 'home';
   const { nav, box } = useGlider([current, collapsed]);
-  const groups: [string, string[]][] = [['Operate', ['home', 'orders', 'pen', 'preprod', 'embroidery']], ['In house', ['ih-orders', 'dtf-prints', 'production', 'crew', 'floor', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'goods-in', 'warehouse', 'dispatch', 'artwork', 'labels']], ['Stock & buying', ['stock', 'stocktake', 'purchasing', 'suppliers']], ['Control', ['exceptions', 'waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings', 'producers']]];
+  const groups: [string, string[]][] = [['Operate', ['home', 'orders', 'pen', 'preprod', 'embroidery']], ['In house', ['ih-orders', 'dtf-prints', 'ih-goods-in', 'production', 'crew', 'floor', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'goods-in', 'warehouse', 'dispatch', 'artwork', 'labels']], ['Stock & buying', ['stock', 'stocktake', 'purchasing', 'suppliers']], ['Control', ['exceptions', 'waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings', 'producers']]];
   return (
     <aside className="sidebar" aria-label="Main navigation">
       <div className="brand"><Logo size={34} /></div>

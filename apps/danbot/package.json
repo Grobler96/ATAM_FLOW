@@ -1,0 +1,12 @@
+{
+  "name": "danbot",
+  "private": true,
+  "type": "module",
+  "version": "18.0.0",
+  "scripts": {
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "build": "node scripts/build-knowledge.mjs && node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

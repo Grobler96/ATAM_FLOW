@@ -1,0 +1,109 @@
+/* Danbot, in the Obsidian look: near-black glass, cursor-lit edges, spring motion, one gold moment.
+   Colours are set here (with the app's own tokens as fallbacks) so it looks right before and after the full Obsidian theme lands. */
+.dan-fab, .dan-panel {
+  --d-bg: #07070c; --d-bg2: #0d0d15; --d-line: rgba(255, 255, 255, 0.08); --d-line2: rgba(255, 255, 255, 0.16);
+  --d-text: #f2f4fa; --d-text2: #aab0c2; --d-text3: #7a8196; --d-blue: #4f8dff; --d-teal: #2dd4bf; --d-gold: #e6c27a;
+  --d-red: #ff5d6c; --d-amber: #ffb454; --d-green: #3fd69b;
+  --d-spring: cubic-bezier(0.34, 1.45, 0.5, 1); --d-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- the orb button ---- */
+.dan-fab { position: fixed; right: 20px; bottom: 44px; z-index: 60; width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform 0.35s var(--d-spring); }
+.dan-fab:hover { transform: scale(1.08); } .dan-fab:active { transform: scale(0.94); }
+.dan-ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, var(--d-blue), var(--d-teal), var(--d-gold), var(--d-blue)); animation: dan-spin 6s linear infinite; filter: blur(0.3px); box-shadow: 0 0 26px rgba(79, 141, 255, 0.55), 0 0 60px rgba(45, 212, 191, 0.18); }
+.dan-fab::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(79, 141, 255, 0.5); animation: dan-ping 2.8s ease-out infinite; pointer-events: none; }
+.dan-core { position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 28%, #1c2440, #07070c 72%); }
+.dan-core b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; background: linear-gradient(135deg, #fff, #9cc0ff 60%, var(--d-teal)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: dan-breathe 3.4s ease-in-out infinite; }
+.dan-fab.warn .dan-ring { background: conic-gradient(from 0deg, var(--d-amber), var(--d-gold), var(--d-blue), var(--d-amber)); box-shadow: 0 0 28px rgba(255, 180, 84, 0.5); }
+.dan-fab.warn::after { border-color: rgba(255, 180, 84, 0.55); }
+.dan-fab.alert .dan-ring { background: conic-gradient(from 0deg, var(--d-red), var(--d-amber), var(--d-red)); animation-duration: 2.6s; box-shadow: 0 0 32px rgba(255, 93, 108, 0.6); }
+.dan-fab.alert::after { border-color: rgba(255, 93, 108, 0.65); animation-duration: 1.6s; }
+.dan-fab.open::after { animation: none; opacity: 0; }
+.dan-badge { position: absolute; top: -5px; right: -5px; z-index: 2; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: var(--d-red); color: #fff; font: 700 11px/21px inherit; font-style: normal; text-align: center; box-shadow: 0 0 0 3px var(--d-bg), 0 0 14px rgba(255, 93, 108, 0.7); animation: dan-pop 0.5s var(--d-spring); }
+@keyframes dan-spin { to { transform: rotate(360deg); } }
+@keyframes dan-ping { 0% { transform: scale(0.92); opacity: 0.8; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes dan-breathe { 50% { filter: brightness(1.35) drop-shadow(0 0 6px rgba(120, 170, 255, 0.8)); } }
+@keyframes dan-pop { from { transform: scale(0); } }
+
+/* ---- the panel ---- */
+.dan-panel { --mx: 50%; --my: -60%; position: fixed; right: 20px; bottom: 114px; z-index: 60; width: min(440px, calc(100vw - 24px)); height: min(680px, calc(100vh - 150px)); display: flex; flex-direction: column; color: var(--d-text); border-radius: 20px; overflow: hidden; transform-origin: 90% 100%;
+  border: 1px solid transparent; background: linear-gradient(var(--d-bg), var(--d-bg)) padding-box, radial-gradient(320px circle at var(--mx) var(--my), rgba(110, 160, 255, 0.85), rgba(255, 255, 255, 0.1) 55%, rgba(255, 255, 255, 0.06)) border-box;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(79, 141, 255, 0.05), 0 0 80px rgba(79, 141, 255, 0.1); animation: dan-in 0.5s var(--d-spring); }
+.dan-panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(420px 220px at 85% -10%, rgba(79, 141, 255, 0.16), transparent 70%), radial-gradient(360px 240px at -10% 110%, rgba(45, 212, 191, 0.09), transparent 70%); animation: dan-aurora 14s ease-in-out infinite alternate; }
+.dan-panel > * { position: relative; z-index: 1; }
+@keyframes dan-in { from { opacity: 0; transform: translateY(24px) scale(0.92); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes dan-aurora { to { transform: translate(-30px, 16px) scale(1.08); } }
+
+.dan-panel header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; padding: 16px 16px 10px; }
+.dan-orb { width: 38px; height: 38px; border-radius: 50%; position: relative; background: conic-gradient(var(--d-blue), var(--d-teal), var(--d-gold), var(--d-blue)); animation: dan-spin 8s linear infinite; }
+.dan-orb span { position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #25315a, #07070c 75%); }
+.dan-title { display: flex; flex-direction: column; min-width: 0; }
+.dan-title strong { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
+.dan-title small { display: flex; align-items: center; gap: 7px; color: var(--d-text3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dan-title small i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--d-amber); }
+.dan-title small.live i { background: var(--d-green); animation: dan-live 2s ease-in-out infinite; }
+@keyframes dan-live { 0% { box-shadow: 0 0 0 0 rgba(63, 214, 155, 0.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(63, 214, 155, 0); } }
+.dan-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--d-line); background: rgba(255, 255, 255, 0.04); color: var(--d-text2); font-size: 20px; line-height: 1; cursor: pointer; transition: transform 0.3s var(--d-spring), background 0.2s; }
+.dan-x:hover { background: rgba(255, 255, 255, 0.1); transform: rotate(90deg); color: #fff; }
+.dan-tabs { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--d-line); }
+.dan-tabs button { position: relative; z-index: 1; background: none; border: 0; color: var(--d-text2); padding: 7px 10px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 9px; transition: color 0.2s; }
+.dan-tabs button.on { color: #fff; }
+.dan-tabs i { font-style: normal; margin-left: 7px; background: var(--d-red); color: #fff; border-radius: 9px; padding: 1px 6px; font-size: 11px; }
+.dan-slide { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; background: linear-gradient(135deg, rgba(79, 141, 255, 0.35), rgba(45, 212, 191, 0.18)); border: 1px solid rgba(110, 160, 255, 0.4); transition: transform 0.45s var(--d-spring); }
+.dan-slide[data-tab='ideas'] { transform: translateX(100%); }
+
+.dan-log { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+.dan-empty h3 { margin: 10px 0 4px; font-size: 22px; letter-spacing: -0.03em; font-weight: 650; background: linear-gradient(120deg, #fff 30%, #9cc0ff 70%, var(--d-teal)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: dan-rise 0.6s var(--d-out) both; }
+.dan-empty p { margin: 0 0 14px; color: var(--d-text2); font-size: 14px; line-height: 1.5; animation: dan-rise 0.6s 0.06s var(--d-out) both; }
+.dan-brief { width: 100%; text-align: left; border: 1px solid rgba(230, 194, 122, 0.4); border-radius: 14px; padding: 13px 16px; margin-bottom: 10px; cursor: pointer; color: var(--d-text); background: linear-gradient(120deg, rgba(230, 194, 122, 0.16), rgba(230, 194, 122, 0.04) 60%), var(--d-bg2); background-size: 200% 100%; display: grid; gap: 2px; transition: transform 0.3s var(--d-spring), box-shadow 0.3s; animation: dan-rise 0.6s 0.12s var(--d-out) both; position: relative; overflow: hidden; }
+.dan-brief::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 235, 190, 0.22) 50%, transparent 70%); transform: translateX(-120%); animation: dan-sheen 4.5s 1.2s ease-in-out infinite; pointer-events: none; }
+.dan-brief span { font-weight: 650; font-size: 15px; color: var(--d-gold); } .dan-brief em { font-style: normal; font-size: 12px; color: var(--d-text3); }
+.dan-brief:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(230, 194, 122, 0.18); }
+@keyframes dan-sheen { 40%, 100% { transform: translateX(120%); } }
+.dan-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dan-tile { --mx: 50%; --my: -80%; text-align: left; display: grid; gap: 3px; padding: 13px; border-radius: 14px; cursor: pointer; color: var(--d-text); border: 1px solid transparent; background: linear-gradient(var(--d-bg2), var(--d-bg2)) padding-box, radial-gradient(180px circle at var(--mx) var(--my), rgba(110, 160, 255, 0.8), rgba(255, 255, 255, 0.08) 70%) border-box; animation: dan-rise 0.55s calc(0.18s + var(--i) * 0.07s) var(--d-out) both; transition: transform 0.3s var(--d-spring), box-shadow 0.3s; }
+.dan-tile:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(79, 141, 255, 0.14); } .dan-tile:active { transform: scale(0.97); }
+.dan-tile .ic { font-size: 18px; color: var(--d-blue); } .dan-tile:nth-child(2) .ic { color: var(--d-amber); } .dan-tile:nth-child(3) .ic { color: var(--d-teal); } .dan-tile:nth-child(4) .ic { color: var(--d-gold); }
+.dan-tile b { font-size: 13.5px; font-weight: 650; } .dan-tile small { color: var(--d-text3); font-size: 11.5px; line-height: 1.35; }
+.dan-stuck { margin-top: 12px; width: 100%; padding: 10px; border-radius: 12px; border: 1px dashed var(--d-line2); background: none; color: var(--d-text2); cursor: pointer; font-size: 13px; transition: color 0.2s, border-color 0.2s, background 0.2s; animation: dan-rise 0.55s 0.5s var(--d-out) both; }
+.dan-stuck:hover { color: #fff; border-color: rgba(110, 160, 255, 0.6); background: rgba(79, 141, 255, 0.08); }
+@keyframes dan-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+.dan-msg { display: flex; flex-direction: column; max-width: 94%; animation: dan-msg 0.4s var(--d-spring) both; }
+.dan-msg.user { align-self: flex-end; align-items: flex-end; }
+@keyframes dan-msg { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+.dan-bubble { padding: 11px 14px; border-radius: 16px; font-size: 14px; line-height: 1.55; word-break: break-word; background: var(--d-bg2); border: 1px solid var(--d-line); border-top-left-radius: 5px; }
+.dan-bubble p { margin: 0 0 8px; } .dan-bubble > :last-child { margin-bottom: 0; }
+.dan-bubble h5 { margin: 4px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--d-gold); }
+.dan-bubble ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; } .dan-bubble li::marker { color: var(--d-blue); } .dan-bubble strong { color: #fff; font-weight: 650; }
+.dan-msg.user .dan-bubble { background: linear-gradient(135deg, rgba(79, 141, 255, 0.34), rgba(45, 212, 191, 0.16)); border-color: rgba(110, 160, 255, 0.45); border-radius: 16px; border-top-right-radius: 5px; }
+.dan-did { display: grid; gap: 3px; margin-top: 6px; font-size: 12px; color: var(--d-green); }
+.dan-did span { animation: dan-rise 0.4s var(--d-out) both; text-shadow: 0 0 12px rgba(63, 214, 155, 0.4); }
+.dan-think { display: flex; align-items: center; gap: 10px; color: var(--d-text3); position: relative; overflow: hidden; }
+.dan-think::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(110, 160, 255, 0.14) 50%, transparent 70%); transform: translateX(-100%); animation: dan-sheen 1.8s ease-in-out infinite; }
+.dan-think em { font-style: normal; font-size: 13px; }
+.dots { display: inline-flex; gap: 4px; } .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--d-blue); animation: dan-dot 1.2s ease-in-out infinite; } .dots i:nth-child(2) { animation-delay: 0.15s; } .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dan-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+.dan-input { display: flex; align-items: flex-end; gap: 8px; margin: 0 14px 14px; padding: 6px 6px 6px 14px; border-radius: 16px; background: var(--d-bg2); border: 1px solid var(--d-line2); transition: border-color 0.25s, box-shadow 0.25s; }
+.dan-input:focus-within { border-color: rgba(110, 160, 255, 0.7); box-shadow: 0 0 0 3px rgba(79, 141, 255, 0.16), 0 0 30px rgba(79, 141, 255, 0.14); }
+.dan-input textarea { flex: 1; resize: none; max-height: 120px; background: none; border: 0; outline: 0; color: var(--d-text); font: inherit; font-size: 14px; line-height: 1.5; padding: 8px 0; field-sizing: content; }
+.dan-input textarea::placeholder { color: var(--d-text3); }
+.dan-input button { width: 38px; height: 38px; flex: none; border: 0; border-radius: 12px; display: grid; place-items: center; cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--d-blue), #6f7bff); box-shadow: 0 6px 18px rgba(79, 141, 255, 0.4); transition: transform 0.3s var(--d-spring), opacity 0.2s; }
+.dan-input button:hover:not(:disabled) { transform: scale(1.08) translateX(2px); } .dan-input button:disabled { opacity: 0.3; box-shadow: none; cursor: default; }
+
+/* ---- suggestions ---- */
+.dan-card { --mx: 50%; --my: -80%; --sev: var(--d-blue); position: relative; padding: 13px 14px 12px 16px; border-radius: 14px; border: 1px solid transparent; background: linear-gradient(var(--d-bg2), var(--d-bg2)) padding-box, radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--sev) 70%, white 10%), rgba(255, 255, 255, 0.08) 70%) border-box; animation: dan-rise 0.5s calc(var(--i) * 0.06s) var(--d-out) both; }
+.dan-card::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--sev); box-shadow: 0 0 14px var(--sev); }
+.dan-card.urgent { --sev: var(--d-red); } .dan-card.warn { --sev: var(--d-amber); } .dan-card.info { --sev: var(--d-blue); } .dan-card.good { --sev: var(--d-green); }
+.dan-card.urgent::before { animation: dan-throb 1.6s ease-in-out infinite; } @keyframes dan-throb { 50% { opacity: 0.35; } }
+.dan-card h4 { margin: 3px 0 5px; font-size: 14.5px; font-weight: 650; letter-spacing: -0.01em; }
+.dan-card p { margin: 0 0 5px; color: var(--d-text2); font-size: 13px; line-height: 1.45; } .dan-card p.why { color: var(--d-text3); font-style: italic; }
+.dan-tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--sev); }
+.dan-actions { display: flex; gap: 8px; margin-top: 10px; }
+.dan-actions button { border: 1px solid var(--d-line2); background: rgba(255, 255, 255, 0.04); color: var(--d-text); border-radius: 999px; padding: 5px 13px; cursor: pointer; font-size: 12.5px; transition: transform 0.25s var(--d-spring), background 0.2s; }
+.dan-actions button:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.1); }
+.dan-actions button:first-child { border-color: rgba(110, 160, 255, 0.55); background: rgba(79, 141, 255, 0.18); }
+
+@media (max-width: 640px) { .dan-fab { bottom: 70px; right: 12px; } .dan-panel { right: 8px; bottom: 140px; height: min(640px, calc(100vh - 170px)); } }
+@media (prefers-reduced-motion: reduce) { .dan-fab *, .dan-fab::after, .dan-panel, .dan-panel *, .dan-panel::before { animation: none !important; transition: none !important; } }

@@ -30,7 +30,7 @@ export function CataloguePanel() {
     if (r.problems.length && r.links.size === 0) { setLinks(new Map()); setLinkName(''); return; }
     setLinks(r.links); setLinkName(`${f.name}: ${r.links.size} code${r.links.size === 1 ? '' : 's'}${r.blank ? `, ${r.blank} left blank` : ''}`); setPf(null);
   }
-  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : l === 'portwest' ? 'portwest' : l === 'prestige' ? 'prestige' : 'ralawise'))?.name ?? '';
+  const guess = (l: PriceLayout) => activeSuppliers.find((s) => s.name.toLowerCase().includes(l === 'orn' ? 'orn' : l === 'pencarrie' ? 'pencarrie' : l === 'portwest' ? 'portwest' : l === 'prestige' ? 'prestige' : l === 'uneek' ? 'uneek' : 'ralawise'))?.name ?? '';
   const chosenSupplier = supplierName || guess(layout);
   async function pickPriceFile(f: File | undefined) {
     if (!f) return; setPf(null); setProblems([]);
@@ -76,7 +76,7 @@ export function CataloguePanel() {
           <div className="row wrap">
             <label className="stack" style={{ gap: 4 }}><span className="dim">Layout</span><select className="input" aria-label="Price file layout" value={layout} onChange={(e) => { setLayout(e.target.value as PriceLayout); setSupplierName(''); setPf(null); setProblems([]); }}>{LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
             <label className="stack" style={{ gap: 4 }}><span className="dim">Supplier</span><select className="input" aria-label="Supplier for the price file" value={chosenSupplier} onChange={(e) => { setSupplierName(e.target.value); setPf(null); }}><option value="">Choose…</option>{activeSuppliers.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}</select></label>
-            <input ref={pfFile} type="file" accept={layout === 'prestige' ? '.csv,text/csv' : '.xlsx'} aria-label="Supplier price file" disabled={pfBusy || known.loading || itemLines.loading} onChange={(e) => void pickPriceFile(e.target.files?.[0])} />
+            <input ref={pfFile} type="file" accept={layout === 'prestige' || layout === 'uneek' ? '.csv,text/csv' : '.xlsx'} aria-label="Supplier price file" disabled={pfBusy || known.loading || itemLines.loading} onChange={(e) => void pickPriceFile(e.target.files?.[0])} />
           </div>
           <p className="dim">{LAYOUTS.find((l) => l.id === layout)?.hint}</p>
           {layout === 'ralawise' && <div className="callout soft" data-testid="link-codes">
