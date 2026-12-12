@@ -4,12 +4,13 @@ import { Button, Field } from '../ui/primitives';
 import { refreshAll, useView } from '../data/store';
 import { exceptionActionTo } from '../lib/api';
 import { navigate } from '../router';
-import { planPos, type PlanOrderInfo } from '../lib/poPlan';
+import { planPos, type PlanOrderInfo, type PlanOverride } from '../lib/poPlan';
+import { buildSuggestions, suggestFor } from '../lib/poSuggest';
 import { money } from '../lib/domain';
 import { whyNothingToBuy } from '../lib/poWhy';
 import type { ShippingOptionRow } from '../lib/supplierCards';
 import { chooseOption, deliveryWords } from '../lib/poDelivery';
-import type { BuyLineRow, OrderDecoratorRow, OrderLineRow, OrderRow, PoLineRow, PoRow, ProducerRow } from '../data/types';
+import type { BuyLineRow, CatalogueRow, OrderDecoratorRow, OrderLineRow, OrderRow, PoLineRow, PoRow, ProducerRow } from '../data/types';
 
 interface SupplierRow { id: string; name: string; email: string | null; lead_time_days: number; delivery_cost: number; can_deliver_to_producer?: boolean }
 
@@ -32,6 +33,10 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
   const [fallback, setFallback] = useState(''); const [reqBy, setReqBy] = useState(''); const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<string[]>([]);
   const [skip, setSkip] = useState<Set<string>>(new Set()); const [dest, setDest] = useState<Record<string, string>>({});
   const toast = useToast();
+  const cat = useView<CatalogueRow>('ui_catalogue'); const [pick, setPick] = useState<Record<string, string>>({});
+  const bySku = useMemo(() => buildSuggestions(cat.rows.map((r) => ({ supplier_id: r.supplier_id, supplier: r.supplier, sku: r.item_code, cost: r.cost, is_preferred: r.is_preferred }))), [cat.rows]);
+  // Items the person has switched to another supplier, at that supplier's catalogue cost.
+  const overrides = useMemo(() => { const m = new Map<string, PlanOverride>(); for (const [sku, sid] of Object.entries(pick)) { const o = bySku.get(sku)?.find((x) => x.supplier_id === sid); if (o) m.set(sku, { id: o.supplier_id, name: o.supplier, cost: o.cost }); } return m; }, [pick, bySku]);
 
   const needing = useMemo(() => { const ids = new Set(buy.rows.map((l) => l.order_id)); return orders.rows.filter((o) => ids.has(o.id)).sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9')); }, [orders.rows, buy.rows]);
   const chosen = picked ?? needing.map((o) => o.id);
@@ -41,7 +46,10 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
   const nothingIds = useMemo(() => (presetOrders ?? []).filter((id) => !needingIds.has(id)), [presetOrders, needingIds]);
   const nothingToBuy = useMemo(() => nothingIds.map((id) => orders.rows.find((o) => o.id === id)?.order_ref ?? 'An order'), [nothingIds, orders.rows]);
   const fb = suppliers.rows.find((s) => s.id === fallback);
-  const plan = useMemo(() => planPos(buy.rows.filter((l) => chosen.includes(l.order_id)), info, fb ? { id: fb.id, name: fb.name } : null), [buy.rows, chosen, info, fb]);
+  const plan = useMemo(() => planPos(buy.rows.filter((l) => chosen.includes(l.order_id)), info, fb ? { id: fb.id, name: fb.name } : null, overrides), [buy.rows, chosen, info, fb, overrides]);
+  // Items the plan would buy from a supplier that is not the cheapest one we hold a price from.
+  const cheaperItems = useMemo(() => { const seen = new Map<string, NonNullable<ReturnType<typeof suggestFor>> & { qty: number }>(); for (const g of plan.groups) for (const l of g.lines) { const sg = suggestFor(l.sku, g.supplierId, bySku); if (!sg || !sg.better || !sg.current) continue; const prev = seen.get(l.sku); if (prev) prev.qty += l.qty; else seen.set(l.sku, { ...sg, qty: l.qty }); } return [...seen.values()]; }, [plan.groups, bySku]);
+  const saveTotal = cheaperItems.reduce((t, c) => t + c.saving * c.qty, 0);
   const live = plan.groups.filter((g) => !skip.has(g.key));
   const where = (g: (typeof plan.groups)[number]) => dest[g.key] ?? (g.deliverTo === 'producer' ? g.producerId ?? 'warehouse' : 'warehouse');
 
@@ -77,6 +85,8 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
         {plan.unassigned.length > 0 && <div className="callout" role="status"><b>{unassignedSkus.length} item(s) are not in the product catalogue</b>, so Flow does not know who to buy them from ({unassignedSkus.slice(0, 6).join(', ')}{unassignedSkus.length > 6 ? '…' : ''}). Choose a supplier for them, or add them to the catalogue.
           <div style={{ marginTop: 8 }}><select className="select" aria-label="Supplier for items not in the catalogue" value={fallback} onChange={(e) => setFallback(e.target.value)}><option value="">Leave them out for now</option>{suppliers.rows.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div></div>}
         {plan.groups.length === 0 && plan.unassigned.length === 0 && chosen.length > 0 && !buy.loading && <p className="dim">{nothingToBuy.length > 0 ? 'Nothing is chosen yet, so there is nothing to raise.' : 'Nothing left to buy for these orders.'}</p>}
+        {cheaperItems.length > 0 && <div className="callout" role="status" data-testid="po-suggestions"><b>{cheaperItems.length} item{cheaperItems.length === 1 ? ' is' : 's are'} cheaper from another supplier{saveTotal >= 0.01 ? `: about ${money(saveTotal, 2)} saved on this order` : ''}.</b> This compares item prices only, not delivery or minimum orders (the Cheapest supplier tab in Purchasing weighs those up). You decide: use the Buy from list on any line, or
+          <div style={{ marginTop: 8 }}><Button variant="ghost" onClick={() => setPick((p) => ({ ...p, ...Object.fromEntries(cheaperItems.map((c) => [c.sku, c.cheapest.supplier_id])) }))}>Switch these {cheaperItems.length} to the cheapest</Button></div></div>}
         {plan.groups.map((g) => { const sup = suppliers.rows.find((s) => s.id === g.supplierId); const w = where(g); const on = !skip.has(g.key);
           return (
             <section key={g.key} className="panel" style={{ padding: 12, opacity: on ? 1 : 0.55 }} aria-label={`Purchase order to ${g.supplier}`}>
@@ -84,8 +94,8 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
                 <label className="check"><input type="checkbox" checked={on} onChange={() => setSkip((s) => { const n = new Set(s); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n; })} /><b>{g.supplier}</b></label>
                 <span className="num">{g.units} units · {g.missingCost ? 'cost missing' : money(g.cost, 2)}</span></div>
               <div style={{ overflow: 'auto', margin: '8px 0' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
-                <thead><tr className="dim" style={{ textAlign: 'left' }}>{['Item', 'Product', 'Colour', 'Size', 'Qty', 'Cost', 'For orders'].map((h) => <th key={h} style={{ padding: '4px 6px' }}>{h}</th>)}</tr></thead>
-                <tbody>{g.lines.map((l) => <tr key={l.sku + l.colour + l.size} style={{ borderTop: '1px solid var(--border)' }}><td className="mono" style={{ padding: '4px 6px' }}>{l.sku}</td><td style={{ padding: '4px 6px' }}>{l.product}</td><td style={{ padding: '4px 6px' }}>{l.colour}</td><td style={{ padding: '4px 6px' }}>{l.size}</td><td className="num" style={{ padding: '4px 6px' }}>{l.qty}</td><td className={`num ${l.unitCost === null ? 'bad' : ''}`} style={{ padding: '4px 6px' }}>{l.unitCost === null ? 'no cost' : money(l.unitCost, 2)}</td><td className="dim" style={{ padding: '4px 6px' }}>{l.orders.join(', ')}</td></tr>)}</tbody></table></div>
+                <thead><tr className="dim" style={{ textAlign: 'left' }}>{['Item', 'Product', 'Colour', 'Size', 'Qty', 'Cost', 'Buy from', 'For orders'].map((h) => <th key={h} style={{ padding: '4px 6px' }}>{h}</th>)}</tr></thead>
+                <tbody>{g.lines.map((l) => <tr key={l.sku + l.colour + l.size} style={{ borderTop: '1px solid var(--border)' }}><td className="mono" style={{ padding: '4px 6px' }}>{l.sku}</td><td style={{ padding: '4px 6px' }}>{l.product}</td><td style={{ padding: '4px 6px' }}>{l.colour}</td><td style={{ padding: '4px 6px' }}>{l.size}</td><td className="num" style={{ padding: '4px 6px' }}>{l.qty}</td><td className={`num ${l.unitCost === null ? 'bad' : ''}`} style={{ padding: '4px 6px' }}>{l.unitCost === null ? 'no cost' : money(l.unitCost, 2)}</td><td style={{ padding: '4px 6px' }}>{(() => { const sg = suggestFor(l.sku, g.supplierId, bySku); if (!sg || sg.options.length < 2) return <span className="dim">{g.supplier}</span>; return <><select className="select" aria-label={`Buy ${l.sku} from`} value={g.supplierId ?? ''} onChange={(e) => setPick((p) => ({ ...p, [l.sku]: e.target.value }))}>{sg.options.map((o) => <option key={o.supplier_id} value={o.supplier_id}>{o.supplier} {money(o.cost, 2)}{o.supplier_id === sg.cheapest.supplier_id ? ' (cheapest)' : ''}{o.is_preferred ? ' (usual)' : ''}</option>)}</select>{sg.better && sg.current && <div className="dim" style={{ fontSize: 11.5 }}>Cheaper at {sg.cheapest.supplier}: save {money(sg.saving, 2)} each</div>}</>; })()}</td><td className="dim" style={{ padding: '4px 6px' }}>{l.orders.join(', ')}</td></tr>)}</tbody></table></div>
               <Field label="Deliver to">
                 <select className="select" value={w} onChange={(e) => setDest((d) => ({ ...d, [g.key]: e.target.value }))}>
                   <option value="warehouse">Our warehouse</option>
