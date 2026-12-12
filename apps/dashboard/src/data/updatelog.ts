@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v99', date: '2026-12-12', status: 'built', areas: ['Purchasing', 'Suppliers'], title: 'Raise purchase orders: Flow now suggests the cheapest supplier for each item',
+  { v: 'v99', date: '2026-12-12', status: 'live', areas: ['Purchasing', 'Suppliers'], title: 'Raise purchase orders: Flow now suggests the cheapest supplier for each item',
     summary: 'When you raise purchase orders, each line now shows who else sells that item and at what price, with a note when another supplier is cheaper. You choose; nothing switches by itself.',
     changes: ['Every line has a Buy from list showing each supplier we hold a price from, cheapest first, with the usual supplier marked.', 'A note under a line says how much you would save per item at the cheaper supplier.', 'A banner at the top says how many items are cheaper elsewhere and roughly how much that saves on the order, with a button to switch them all to the cheapest.', 'Switching an item moves it onto that supplier\'s purchase order at that supplier\'s catalogue price. Choosing a different supplier does not change the usual supplier in the catalogue.'],
     watch: 'The suggestion compares item prices only. It does not count delivery charges or minimum orders, so a cheaper item can still cost more overall: the Cheapest supplier tab in Purchasing weighs those up. Items held by only one supplier show no list.' },
