@@ -30,4 +30,14 @@ describe('planPos', () => {
     const { groups } = planPos([L('o2', '#2', 'A', 10, 'r', 2.5), L('o2', '#2', 'A', 4, 'r', 2.5, 'L')], orders);
     expect(groups[0].units).toBe(14); expect(groups[0].cost).toBe(35);
   });
+  it('buys an item from a different supplier when the person overrides it, at that supplier\'s cost', () => {
+    const { groups } = planPos([L('o2', '#2', 'A', 10, 'r', 4), L('o2', '#2', 'B', 5, 'r', 2)], orders, null, new Map([['A', { id: 'p', name: 'P', cost: 3.5 }]]));
+    expect(groups.map((g) => g.supplier)).toEqual(['P', 'R']);
+    expect(groups.find((g) => g.supplier === 'P')?.cost).toBe(35);
+    expect(groups.find((g) => g.supplier === 'P')?.skus).toEqual(['A']);
+  });
+  it('an override also covers an item the catalogue has no supplier for', () => {
+    const p = planPos([L('o2', '#2', 'Z', 3, null, null)], orders, null, new Map([['Z', { id: 'p', name: 'P', cost: 2 }]]));
+    expect(p.unassigned).toHaveLength(0); expect(p.groups[0].cost).toBe(6);
+  });
 });
