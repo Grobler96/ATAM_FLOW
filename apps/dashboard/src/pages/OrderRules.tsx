@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Panel, Skeleton, Status, EmptyState } from '../ui/primitives';
 import { useCtx } from '../data/context';
 import { RoutingRuleDialog, TagRuleDialog } from '../components/RuleDialogs';
+import { PoRulesPanel } from '../components/PoRulesPanel';
 import { DataTable, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
 import { useView } from '../data/store';
 import { navigate, tableStateFromQuery, type Route } from '../router';
@@ -48,6 +49,8 @@ export function OrderRulesPage({ route }: { route: Route }) {
           empty={<EmptyState icon="check" title="Nothing here">No order matches this view.</EmptyState>} />
       </Panel>
       <div className="dim" style={{ fontSize: 12 }}>{Object.keys(OUTCOME_HELP).map((k) => <div key={k}><b>{outcomeLabel(k)}:</b> {OUTCOME_HELP[k]}</div>)}</div>
+
+      <PoRulesPanel />
 
       <Panel title="Routing rules" icon="settings" flush actions={<Button variant="primary" disabled={!senior} title={senior ? '' : 'Managers and admins only'} onClick={() => setDlg({ kind: 'routing', rule: null })}>Add a routing rule</Button>}>
         {rules.loading ? <div style={{ padding: 16 }}><Skeleton h={60} /></div> : rules.rows.length === 0 ? <p className="dim" style={{ padding: 16, margin: 0 }}>There are no routing rules.</p>
