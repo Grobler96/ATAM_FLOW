@@ -45,6 +45,7 @@ import { ControlPage } from '../pages/Control';
 import { WastePage } from '../pages/Waste';
 import { CrewPage } from '../pages/Crew';
 import { FloorPage } from '../pages/Floor';
+import { XmasBanner, Santa } from '../components/Xmas';
 import '../shell/shell.css';
 
 export function AppShell({ session }: { session: Session }) {
@@ -83,6 +84,7 @@ function Frame() {
     <div className={`app ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`}>
       <Sidebar route={route} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className="main">
+        <XmasBanner />
         <TopBar onMenu={() => setMobileOpen((o) => !o)} onCollapse={() => setCollapsed((c) => !c)} onSearch={() => setPalette(true)} onCreatePo={() => { setPoPreset([]); setPoOpen(true); }} onGenerateLabels={() => setLabelDlg({})} onNewMovement={() => setMoveDlg({})} onRun={(d) => void runner.run(d)} running={runner.running} canRun={runner.can} email={email} />
         <main className="content page-in" id="main" key={page}>
           <RoleBanner />
@@ -96,6 +98,7 @@ function Frame() {
       </div>
       {palette && <CommandPalette onClose={closePalette} onRun={(d) => void runner.run(d)} canRun={runner.can} onCreatePo={() => setPoOpen(true)} />}
       <ScanHost />
+      <Santa />
       <DanbotPanel />
       {poOpen && <CreatePoDialog open onClose={() => { setPoOpen(false); setPoPreset([]); }} presetOrders={poPreset} />}
       {qcDlg && <RecordCheckDialog orderId={qcDlg.orderId} onClose={() => setQcDlg(null)} />}

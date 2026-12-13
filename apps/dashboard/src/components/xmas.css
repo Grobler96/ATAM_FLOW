@@ -1,0 +1,18 @@
+/* Christmas theme. Only shown while the theme is on. */
+.xmas-banner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 7px 16px; color: #fff; text-align: center;
+  background: linear-gradient(90deg, #8f0f1c, #c1121f 35%, #c1121f 65%, #8f0f1c); border-bottom: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #15803d 0 18px, #fff 18px 24px, #c1121f 24px 42px, #fff 42px 48px) 1; }
+.xmas-title { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 22px; letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
+.xmas-count { font-variant-numeric: tabular-nums; font-size: 13px; background: rgba(0, 0, 0, .28); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.xmas-tree { font-size: 16px; }
+.xmas-toggle { padding: 0 10px; }
+.xmas-toggle.on { border-color: #15803d; box-shadow: 0 0 0 1px rgba(21, 128, 61, .5) inset; }
+
+.xmas-santa { position: fixed; left: 0; top: 20vh; z-index: 9999; pointer-events: none; width: 220px; animation: xmas-fly 16s linear forwards; will-change: transform; }
+.xmas-santa.rtl { animation-name: xmas-fly-rtl; }
+.xmas-santa:not(.rtl) .xmas-bob svg { transform: scaleX(-1); }
+.xmas-bob { animation: xmas-bob 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+@keyframes xmas-fly { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes xmas-fly-rtl { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-260px); } }
+@keyframes xmas-bob { 0%, 100% { translate: 0 0; rotate: -2deg; } 50% { translate: 0 -14px; rotate: 2deg; } }
+@media (prefers-reduced-motion: reduce) { .xmas-santa { display: none; } }
+@media (max-width: 720px) { .xmas-title { font-size: 18px; } .xmas-count { font-size: 12px; } .xmas-tree { display: none; } }
