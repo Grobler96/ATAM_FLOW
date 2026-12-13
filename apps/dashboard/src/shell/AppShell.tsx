@@ -45,7 +45,7 @@ import { ControlPage } from '../pages/Control';
 import { WastePage } from '../pages/Waste';
 import { CrewPage } from '../pages/Crew';
 import { FloorPage } from '../pages/Floor';
-import { XmasBanner, Santa } from '../components/Xmas';
+import { XmasBanner, Santa, Snowfall } from '../components/Xmas';
 import '../shell/shell.css';
 
 export function AppShell({ session }: { session: Session }) {
@@ -98,6 +98,7 @@ function Frame() {
       </div>
       {palette && <CommandPalette onClose={closePalette} onRun={(d) => void runner.run(d)} canRun={runner.can} onCreatePo={() => setPoOpen(true)} />}
       <ScanHost />
+      <Snowfall />
       <Santa />
       <DanbotPanel />
       {poOpen && <CreatePoDialog open onClose={() => { setPoOpen(false); setPoPreset([]); }} presetOrders={poPreset} />}
