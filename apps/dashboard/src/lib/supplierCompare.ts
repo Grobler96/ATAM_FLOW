@@ -1,7 +1,7 @@
 // Which supplier should we buy from? Compares suppliers on what the order really costs: the goods at each supplier's price, plus that supplier's delivery
 // (their default delivery option, free once the goods reach its "free over" amount), and flags a supplier's minimum order and how long they take.
 // Prices are per unit and before VAT. This only advises: a person decides, and "preferred supplier" on the catalogue is still what raises a PO.
-export interface Offer { supplier_id: string; supplier: string; sku: string; cost: number | null; is_preferred: boolean }
+export interface Offer { supplier_id: string; supplier: string; sku: string; cost: number | null; is_preferred: boolean; min_qty?: number | null; stock?: number | null }
 export interface SupplierInfo { id: string; name: string; lead_time_days: number | null; min_order_value: number | null }
 export interface ShipOption { supplier_id: string; cost: number; free_over: number | null; lead_time_days: number | null; is_default: boolean; is_active: boolean }
 export interface Need { sku: string; qty: number }

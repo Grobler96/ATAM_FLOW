@@ -12,11 +12,12 @@ import { LAYOUTS, parsePriceFile, readSpreadsheet, type InternalLine, type Price
 import type { SupplierCardRow } from '../lib/supplierCards';
 import { money } from '../lib/domain';
 import type { CatalogueRow as Item } from '../data/types';
+import { MatchEditor, blankMatch, draftFrom, type MatchDraft } from './CatalogueMatch';
 
 // The product catalogue: which suppliers sell which item code, at what cost, and who is preferred. Raising a PO uses it to pick the supplier for each item.
 export function CataloguePanel() {
   const cat = useView<Item>('ui_catalogue'); const { senior } = useCtx(); const toast = useToast(); const file = useRef<HTMLInputElement>(null);
-  const [q, setQ] = useState(''); const [rows, setRows] = useState<CatalogueRow[] | null>(null); const [problems, setProblems] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [fileName, setFileName] = useState('');
+  const [draft, setDraft] = useState<MatchDraft>(blankMatch); const [q, setQ] = useState(''); const [rows, setRows] = useState<CatalogueRow[] | null>(null); const [problems, setProblems] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [fileName, setFileName] = useState('');
   const shown = useMemo(() => { const t = q.trim().toLowerCase(); return cat.rows.filter((r) => !t || `${r.item_code} ${r.supplier} ${r.product_name ?? ''} ${r.title ?? ''}`.toLowerCase().includes(t)).sort((a, b) => a.item_code.localeCompare(b.item_code) || a.supplier.localeCompare(b.supplier)).slice(0, 500); }, [cat.rows, q]);
   const items = useMemo(() => new Set(cat.rows.map((r) => r.item_code)).size, [cat.rows]);
   const ages = useView<SupplierPriceAgeRow>('ui_supplier_price_age'); const stale = useMemo(() => ages.rows.filter((a) => a.priced_items > 0 && priceIsStale(a.days_old)), [ages.rows]); const known = useView<{ sku: string }>('ui_known_skus'), internalLines = useView<InternalLine>('ui_known_sku_lines'), itemLines = useView<InternalLine>('ui_known_item_lines'), suppliers = useView<SupplierCardRow>('ui_supplier_cards');
@@ -70,6 +71,7 @@ export function CataloguePanel() {
   return (
     <div className="stack" style={{ gap: 16 }}>
       {stale.length > 0 && <div className="callout" role="status" data-testid="stale-prices">{stale.map((a) => <div key={a.supplier_id}><b>{a.supplier}</b>: {priceAgeWords(a.days_old).toLowerCase()}. Prices change about every 3 months, so load their latest price file.</div>)}</div>}
+      {senior && <MatchEditor draft={draft} suppliers={activeSuppliers} knownSkus={[...new Set([...known.rows.map((k) => k.sku), ...cat.rows.map((r) => r.item_code)])].sort()} onClear={() => setDraft(blankMatch)} />}
       {senior && <Panel title="Load a supplier's price file">
         <div className="stack">
           <p className="dim">Pick the supplier and the file they sent us (Excel). Flow keeps only the items it already knows from stock and orders, with the supplier's title and price, and updates any price already there. Nothing is deleted. Load the file again when the supplier sends a new one.</p>
@@ -96,8 +98,8 @@ export function CataloguePanel() {
         </div></Panel>}
       <Panel title={`Product catalogue · ${items} items, ${cat.rows.length} supplier prices`} flush actions={<input className="input" placeholder="Search item code, product or supplier…" aria-label="Search the catalogue" value={q} onChange={(e) => setQ(e.target.value)} />}>
         {cat.loading ? <Skeleton h={160} /> : cat.rows.length === 0 ? <EmptyState icon="stock" title="No products in the catalogue yet">{senior ? 'Load a spreadsheet above to add suppliers, item codes and costs.' : 'A manager or admin can load the catalogue from a spreadsheet.'}</EmptyState> :
-          <div style={{ overflow: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr className="dim" style={{ textAlign: 'left' }}>{['Item code', 'Product', 'Supplier title', 'Supplier', 'Cost', 'Preferred', ''].map((h) => <th key={h} style={{ padding: '10px 12px' }}>{h}</th>)}</tr></thead>
-            <tbody>{shown.map((r) => <tr key={r.id} style={{ borderTop: '1px solid var(--border)' }}><td className="mono" style={{ padding: '8px 12px' }}>{r.item_code}</td><td style={{ padding: '8px 12px' }}>{r.product_name ?? <span className="dim">—</span>}</td><td style={{ padding: '8px 12px' }}>{r.title ?? <span className="dim">—</span>}</td><td style={{ padding: '8px 12px' }}>{r.supplier}</td><td className="num" style={{ padding: '8px 12px' }}>{r.cost === null ? '—' : money(r.cost, 2)}</td><td style={{ padding: '8px 12px' }}>{r.is_preferred ? <Status tone="good">Preferred</Status> : ''}</td><td style={{ padding: '8px 12px' }}>{senior && !r.is_preferred && <Button size="sm" onClick={() => void prefer(r)}>Make preferred</Button>}</td></tr>)}</tbody></table>
+          <div style={{ overflow: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}><thead><tr className="dim" style={{ textAlign: 'left' }}>{['Item code', 'Product', 'Supplier title', 'Supplier', 'Cost', 'Min qty', 'Stock', 'Preferred', ''].map((h) => <th key={h} style={{ padding: '10px 12px' }}>{h}</th>)}</tr></thead>
+            <tbody>{shown.map((r) => <tr key={r.id} style={{ borderTop: '1px solid var(--border)' }}><td className="mono" style={{ padding: '8px 12px' }}>{r.item_code}</td><td style={{ padding: '8px 12px' }}>{r.product_name ?? <span className="dim">—</span>}</td><td style={{ padding: '8px 12px' }}>{r.title ?? <span className="dim">—</span>}</td><td style={{ padding: '8px 12px' }}>{r.supplier}</td><td className="num" style={{ padding: '8px 12px' }}>{r.cost === null ? '—' : money(r.cost, 2)}</td><td className="num" style={{ padding: '8px 12px' }}>{r.min_qty && r.min_qty > 1 ? r.min_qty : <span className="dim">—</span>}</td><td className="num" style={{ padding: '8px 12px' }}>{r.stock_available ?? <span className="dim">—</span>}</td><td style={{ padding: '8px 12px' }}>{r.is_preferred ? <Status tone="good">Preferred</Status> : ''}</td><td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{senior && <Button size="sm" onClick={() => { setDraft(draftFrom(r)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</Button>} {senior && !r.is_preferred && <Button size="sm" onClick={() => void prefer(r)}>Make preferred</Button>}</td></tr>)}</tbody></table>
             {cat.rows.length > shown.length && !q && <p className="dim" style={{ padding: 12 }}>Showing the first 500. Search to find a specific item.</p>}</div>}
       </Panel>
     </div>
