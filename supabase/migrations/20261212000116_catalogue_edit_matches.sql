@@ -41,4 +41,4 @@ do $g$ begin
   grant execute on function public.catalogue_save_offer(uuid, text, numeric, int, int, text, boolean) to authenticated;
   revoke all on public.ui_catalogue from public, anon;
   grant select on public.ui_catalogue to authenticated;
-end $$;
+end $g$;
