@@ -41,8 +41,8 @@ export function DanbotPanel() {
     setInsights((a.data ?? []) as Insight[]); setStatus((b.data ?? null) as Status | null);
   }, []);
   useEffect(() => { void load(); const t = setInterval(() => void load(), 120_000); return () => clearInterval(t); }, [load]);
-  const down = useCallback(() => end.current?.scrollIntoView({ block: 'end' }), []);
-  useEffect(down, [msgs, busy, open, tab, down]);
+  const down = useCallback((): void => { end.current?.scrollIntoView({ block: 'end' }); }, []);
+  useEffect(() => { down(); }, [msgs, busy, open, tab, down]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
