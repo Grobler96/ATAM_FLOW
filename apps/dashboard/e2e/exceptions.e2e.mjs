@@ -1034,5 +1034,9 @@ try {
     await rd.getByRole('button', { name: 'Supplier is out of stock' }).click(); await rd.getByRole('button', { name: 'Remove line' }).click(); await pr.waitForTimeout(500);
     { const c = sr.n8n.filter((x) => x.path === 'purchasing' && x.body?.action === 'remove_po_line').pop(); ok(!!c && c.body.params.reason === 'Supplier is out of stock' && /^pl-0-/.test(c.body.params.line_id), 'removing a line sends the line and the reason to the purchasing action'); }
     await cr.close(); }
+  console.log('danbot panel'); { const { page: pd, ctx: cd } = await newPage(browser, {}); const pe = []; pd.on('pageerror', (e) => pe.push(e.message));
+    await pd.route('https://danbotv2.grobleroliver.workers.dev/**', (r) => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } }) : r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ reply: 'Hello **there**\n- one\n- two', actions: [] }) }));
+    await signIn(pd); await pd.getByRole('button', { name: 'Ask Danbot' }).click(); await pd.getByRole('button', { name: /Suggests/ }).click(); await pd.getByRole('button', { name: /^Chat$/ }).click(); await pd.getByRole('button', { name: /Give me a briefing/ }).click();
+    await pd.getByText('Hello').first().waitFor(); ok(pe.length === 0 && (await pd.locator('.dan-panel').count()) === 1, 'Danbot tabs and briefing work without blanking the page'); await cd.close(); }
 } finally { await browser.close(); server.kill(); }
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nALL E2E CHECKS PASSED'); process.exit(failures ? 1 : 0);

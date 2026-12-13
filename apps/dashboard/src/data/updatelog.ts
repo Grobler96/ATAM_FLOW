@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v103', date: '2026-12-13', status: 'built', areas: ['Danbot'], title: 'Fixed: the Danbot panel no longer goes blank when you press a button',
+    summary: 'Opening the Danbot panel and pressing any button (a tab, a suggestion, Give me a briefing) could blank the whole screen. That is fixed: the panel now stays open and the buttons work.',
+    changes: ['The panel no longer crashes the page when it changes tab or shows a new answer.', 'Added an automatic check that opens the panel, switches tabs and asks for a briefing, so this cannot quietly come back.'],
+    watch: 'If a button in the panel ever blanks the screen again, tell Oliver straight away and say which button it was.' },
   { v: 'v102', date: '2026-12-13', status: 'live', areas: ['Buying', 'Suppliers'], title: 'Prestige ordering is switched on, and the supplier ordering automations are checked',
     summary: 'Approved Prestige orders are now emailed to Prestige as their CSV file. Ralawise and ORN were already live, and the Uneek automation is built and waiting for its login.',
     changes: ['Prestige: the automation is published with test mode off. An approved Prestige order is written as Prestige\'s CSV (account C31132, one row per item, then the delivery address row, plain cover yes) and emailed to sales@prestigeleisure.com every 5 minutes.', 'Ralawise has been live since 27 Nov and ORN since 12 Dec, both checking every 5 minutes without errors.', 'Uneek: the automation exists as an unpublished draft in test mode. It needs Uneek\'s API login and account number before it can be switched on.'],
