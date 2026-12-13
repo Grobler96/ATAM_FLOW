@@ -14,7 +14,7 @@ export function XmasBanner() {
     <div className="xmas-banner" role="status" data-testid="xmas-banner">
       <span className="xmas-tree" aria-hidden="true">🎄</span>
       <b className="xmas-title">Merry Christmas</b>
-      <span className="xmas-count" aria-label={countdownWords(c)}>{countdownWords(c)}</span>
+      <span className="xmas-count">{countdownWords(c)}</span>
       <span className="xmas-tree" aria-hidden="true">🎁</span>
     </div>
   );
