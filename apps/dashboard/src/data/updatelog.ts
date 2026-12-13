@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v103', date: '2026-12-13', status: 'built', areas: ['Danbot'], title: 'Fixed: the Danbot panel no longer goes blank when you press a button',
+  { v: 'v103', date: '2026-12-13', status: 'live', areas: ['Danbot'], title: 'Fixed: the Danbot panel no longer goes blank when you press a button',
     summary: 'Opening the Danbot panel and pressing any button (a tab, a suggestion, Give me a briefing) could blank the whole screen. That is fixed: the panel now stays open and the buttons work.',
     changes: ['The panel no longer crashes the page when it changes tab or shows a new answer.', 'Added an automatic check that opens the panel, switches tabs and asks for a briefing, so this cannot quietly come back.'],
     watch: 'If a button in the panel ever blanks the screen again, tell Oliver straight away and say which button it was.' },
