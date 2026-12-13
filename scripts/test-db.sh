@@ -93,6 +93,7 @@ run "$PSQL -d flowtest -f $ROOT/supabase/tests/catalogue_supplier_codes_test.sql
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/buy_lines_grant_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/drive_recheck_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/drive_source_files_test.sql"
+run "$PSQL -d flowtest -f $ROOT/supabase/tests/drive_rename_plan_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/electronic_orders_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/order_profit_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/danbot_test.sql"
