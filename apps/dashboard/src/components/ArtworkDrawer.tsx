@@ -41,7 +41,8 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
   const packSrc: PackSource[] = useMemo(() => current.filter((f) => f.storage_path).map((f) => { const w = matchWorksheetDesign(f, mySheet); return { path: f.storage_path as string, fileName: fileNameOf(f.storage_path), area: f.area, process: f.process, hash: f.content_hash ?? null, lineId: f.deco_line_id,
     widthMm: f.width_mm ?? w?.width_mm ?? null, heightMm: f.height_mm ?? w?.height_mm ?? null, stitches: f.stitch_count ?? w?.stitch_count ?? null, designName: w?.file_name ?? null, product: w?.product_name ?? null, colours: sheetColours(w) }; }), [current, mySheet]);
   const designs = useMemo(() => groupForPack(packSrc), [packSrc]);
-  const nameFor = (path: string | null | undefined): string => designs.find((g) => path && g.paths.includes(path))?.name ?? fileNameOf(path);
+  // a single download is renamed only when the worksheet really names the design; otherwise it keeps its own file name
+  const nameFor = (path: string | null | undefined): string => { const g = designs.find((x) => path && x.paths.includes(path)); return g?.fromSheet ? g.name : fileNameOf(path); };
   async function tidyZip() {
     setDlErr(null);
     const r = await downloadPackZip(ref, packSrc, (path) => signedUrl(path)); if (!r.ok) setDlErr(r.error ?? 'The zip could not be made.');

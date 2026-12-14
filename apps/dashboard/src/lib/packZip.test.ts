@@ -12,6 +12,9 @@ describe('pack zip', () => {
     const g = groupForPack([f({}), f({ path: 'p2', hash: 'h2', fileName: 'b.dst', area: 'Back', widthMm: 89, heightMm: 27 })]);
     expect(g).toHaveLength(2); expect(new Set(g.map((x) => x.name)).size).toBe(2); expect(g.map((x) => x.name).join()).toContain('89x27mm');
   });
+  it('says whether the name came from the worksheet', () => {
+    expect(groupForPack([f({})])[0].fromSheet).toBe(true); expect(groupForPack([f({ designName: null })])[0].fromSheet).toBe(false);
+  });
   it('falls back to the position and process when the worksheet gives no name', () => {
     expect(groupForPack([f({ designName: null, area: 'Right Sleeve (Long)', process: 'dtf', fileName: 'z.png' })])[0].name).toBe('Right_Sleeve_Long_dtf.png');
   });
