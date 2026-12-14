@@ -95,3 +95,7 @@ Daniel (1 Dec): the thread colours live in the production sheet that DecoNetwork
 
 ## The decorator's job pack carries the sheet's details (2 Dec 2026)
 Migration `20261202000097_flow_portal_sheet.sql` (applied 2 Dec 2026). `flow.worksheet_match_json(order_ref, item, area, process)` finds the sheet's design for one artwork area with the same rules as the dashboard (`lib/worksheetDesigns.ts`): same order and item, embroidery with embroidery and print with print, then the location that equals the area, then the one location that fits inside the area name (or the other way round), then the only design there is; otherwise null. `public.portal_job_pack` adds it as `sheet` on each artwork entry (location, size, position, stitch count, thread colours, print colours), looked up when the pack is shown, so it is the latest reading of the sheet and does not change the pack's version or make it stale. Nothing else from the sheet is passed on (no file names or storage paths, no other order). The portal shows it under each design (`SheetFacts`).
+
+## Files for a decorator (14 Dec 2026)
+
+The Artwork screen lists the order's different designs once each ("Files for a decorator"): files with the same content hash are one design, named from the worksheet's design file name (see `src/lib/packZip.ts`), with where it goes and how many garments use it. Single-file Download uses the same name. Nothing is renamed in Drive. The same grouping drives the tidy zip (see producer-portal.md).
