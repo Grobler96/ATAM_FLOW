@@ -5,7 +5,7 @@ import { embWords, sizeText, type EmbAreaRow } from './embroidery';
 // customer's sign-off. Thread colours are not in the data we pull from DecoNetwork, so they are filled in by hand. Made in the browser; nothing is sent.
 export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // Only a normal web address is used for the picture.
-export const safeUrl = (u: string | null | undefined): string => (u && /^https?:\/\//i.test(u) ? u : '');
+export const safeUrl = (u: string | null | undefined): string => (u && (/^https?:\/\//i.test(u) || /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u)) ? u : '');
 const where = (scope: string): string => (scope === 'third_party' ? 'Third party' : scope === 'in_house' ? 'In house' : 'Not decided');
 const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 export const proofTitle = (rows: EmbAreaRow[]): string => (rows.length === 1 ? `Proof sheet ${rows[0].order_ref} ${rows[0].area}` : `Proof sheets (${rows.length})`);
