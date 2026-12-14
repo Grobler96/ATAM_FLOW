@@ -10,6 +10,7 @@ import { href } from '../router';
 import type { ActionResult } from '../types';
 import type { JobPackRow, ProducerRow } from '../data/types';
 import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
+import { downloadPackZip, sheetColours, type PackSource } from '../lib/packZip';
 import { SheetFacts } from './SheetFacts';
 
 const PROCESSES: [string, string][] = [['embroidery', 'Embroidery'], ['dtf', 'DTF'], ['dtg', 'DTG'], ['uv', 'UV'], ['screen', 'Screen print'], ['transfer', 'Heat transfer'], ['other', 'Other']];
@@ -35,6 +36,12 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
   const refresh = async () => { await Promise.all([files.refresh(), proofs.refresh(), packs.refresh()]); };
   const done = async (msg: string) => { toast.push({ tone: 'good', title: msg }); setDlg(null); await refresh(); };
   const hist = (f: ArtworkFileRow) => all.filter((x) => x.area === f.area && (x.deco_line_id ?? '') === (f.deco_line_id ?? '') && !x.is_current).sort((a, b) => b.version - a.version);
+  async function tidyZip() {
+    setDlErr(null);
+    const src: PackSource[] = current.filter((f) => f.storage_path).map((f) => { const w = matchWorksheetDesign(f, mySheet); return { path: f.storage_path as string, fileName: fileNameOf(f.storage_path), area: f.area, process: f.process, hash: f.content_hash ?? null, lineId: f.deco_line_id,
+      widthMm: f.width_mm ?? w?.width_mm ?? null, heightMm: f.height_mm ?? w?.height_mm ?? null, stitches: f.stitch_count ?? w?.stitch_count ?? null, designName: w?.file_name ?? null, product: w?.product_name ?? null, colours: sheetColours(w) }; });
+    const r = await downloadPackZip(ref, src, (path) => signedUrl(path)); if (!r.ok) setDlErr(r.error ?? 'The zip could not be made.');
+  }
   async function dl(path: string, name: string) { setDlErr(null); if (!(await downloadFile(path, name))) setDlErr(`Could not get ${name}. Try again, or ask for the file to be re-uploaded.`); }
 
   return (
@@ -103,7 +110,7 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
         </section>
 
         <section className="stack" style={{ gap: 10 }} aria-label="Job packs">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h3>Job packs</h3>{canWrite && orderId && <Button icon="plus" onClick={() => setDlg({ kind: 'pack' })}>Build job pack</Button>}</div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><h3>Job packs</h3><span className="row" style={{ gap: 8 }}>{current.some((f) => f.storage_path) && <Button onClick={() => void tidyZip()}>Download tidy zip</Button>}{canWrite && orderId && <Button icon="plus" onClick={() => setDlg({ kind: 'pack' })}>Build job pack</Button>}</span></div>
           <p className="dim">A job pack is what a decorator receives for this order: the lines, sizes and quantities, and the approved artwork. It is blocked until every area has an approved, stored file. Nothing is sent from this screen; marking a pack as sent records that it is ready for the decorator.</p>
           {myPacks.length === 0 ? <p className="dim">No job pack built for this order yet.</p> : myPacks.map((k) => (
             <div key={k.id} className="panel stack" style={{ padding: 14, gap: 6 }}>

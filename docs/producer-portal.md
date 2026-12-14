@@ -58,3 +58,12 @@ A decorator login can store only a limited number of files, and a limited total 
 - If the check itself fails it refuses the upload rather than letting an unchecked one through.
 - A decorator whose photo is refused sees plain words ("this job may already hold as many files as ATAM allows. Tell ATAM in a message and they will sort it out"), not the database's message (`portal/messages.ts`).
 - Tests: `supabase/tests/portal_upload_cap_test.sql` runs the real migration file against a stand-in `storage.objects` table (the local database has no storage schema) and tries real inserts as a decorator, the team and the service role. It has **not** been run against real Supabase storage: after applying the migration, upload files as the test decorator until the limit and check the next one is refused.
+
+## Download all as a zip (tidy pack)
+
+A job pack lists one artwork row per garment and position, so the same logo can appear many times. The pack's **Download all as a zip** button (portal) and the Artwork screen's **Download tidy zip** (staff) build a zip in the browser instead:
+
+- Files with the same content hash are one design and are included once.
+- Each file is named from the worksheet's design file name (`flow.worksheet_designs.file_name`), with the real extension of the stored file. If two different files share a name, a short position and size is added. With no worksheet match the name is the position and process.
+- `WHERE-IT-GOES.txt` lists, for each file, the positions, number of garments, size, stitch count and colours.
+- Nothing is renamed in Drive and nothing is sent; `portal_job_pack` returns `content_hash` and `deco_line_id` per artwork row (migration 118). Code: `src/lib/packZip.ts`.
