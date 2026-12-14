@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v104', date: '2026-12-14', status: 'built', areas: ['Security'], title: 'Security tidy-up after the safety check',
+    summary: 'After checking how safe the setup is, two things were tightened. The Mark Dispatched button on ATAM GO now checks that the person is allowed to dispatch orders (a Flow role or a GO superuser), not only that they are signed in. Four customer-spend and purchase-order reports now follow each person\'s own access instead of showing everything to any signed-in user.',
+    changes: ['Mark Dispatched is refused for decorator-portal logins and accounts with no role. Everyone who dispatches today can still do so.', 'The four reports show superusers exactly the same figures as before.', 'Nineteen small helper functions in the database now have a fixed search path, which closes a minor risk.', 'Left alone on purpose: the sign-in check that lets the decorator portal work, and the shared sign-in settings.'],
+    watch: 'Still open: protection against floods of traffic needs Cloudflare in front of the web addresses, and the compromised-password check is a switch in the shared sign-in settings. If a manager cannot see a customer-spend report, tell Oliver and say who it was.' },
   { v: 'v103', date: '2026-12-13', status: 'built', areas: ['Danbot'], title: 'Fixed: the Danbot panel no longer goes blank when you press a button',
     summary: 'Opening the Danbot panel and pressing any button (a tab, a suggestion, Give me a briefing) could blank the whole screen. That is fixed: the panel now stays open and the buttons work.',
     changes: ['The panel no longer crashes the page when it changes tab or shows a new answer.', 'Added an automatic check that opens the panel, switches tabs and asks for a briefing, so this cannot quietly come back.'],
