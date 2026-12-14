@@ -41,7 +41,13 @@ begin
   end loop;
 end $t$;
 
-alter view public.customer_spend_facts set (security_invoker = true);
-alter view public.customer_spend_lines set (security_invoker = true);
-alter view public.po_line_cost_fallback set (security_invoker = true);
-alter view public.sales_lines_outstanding set (security_invoker = true);
+do $v$
+declare v text;
+begin
+  foreach v in array array['customer_spend_facts','customer_spend_lines','po_line_cost_fallback','sales_lines_outstanding'] loop
+    -- these views belong to ATAM GO; a database without them (such as the test build) is simply skipped
+    if to_regclass('public.' || v) is not null then
+      execute format('alter view public.%I set (security_invoker = true)', v);
+    end if;
+  end loop;
+end $v$;
