@@ -11,7 +11,7 @@ import type { ActionResult } from '../types';
 import type { JobPackRow, ProducerRow } from '../data/types';
 import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
 import { ArtThumb } from './ArtThumb';
-import { downloadPackZip, sheetColours, type PackSource } from '../lib/packZip';
+import { downloadPackZip, groupForPack, sheetColours, type PackSource } from '../lib/packZip';
 import { SheetFacts } from './SheetFacts';
 
 const PROCESSES: [string, string][] = [['embroidery', 'Embroidery'], ['dtf', 'DTF'], ['dtg', 'DTG'], ['uv', 'UV'], ['screen', 'Screen print'], ['transfer', 'Heat transfer'], ['other', 'Other']];
@@ -37,11 +37,15 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
   const refresh = async () => { await Promise.all([files.refresh(), proofs.refresh(), packs.refresh()]); };
   const done = async (msg: string) => { toast.push({ tone: 'good', title: msg }); setDlg(null); await refresh(); };
   const hist = (f: ArtworkFileRow) => all.filter((x) => x.area === f.area && (x.deco_line_id ?? '') === (f.deco_line_id ?? '') && !x.is_current).sort((a, b) => b.version - a.version);
+  // one entry per stored file, with what the DecoNetwork worksheet says about it; grouped so a design used on many garments is one file
+  const packSrc: PackSource[] = useMemo(() => current.filter((f) => f.storage_path).map((f) => { const w = matchWorksheetDesign(f, mySheet); return { path: f.storage_path as string, fileName: fileNameOf(f.storage_path), area: f.area, process: f.process, hash: f.content_hash ?? null, lineId: f.deco_line_id,
+    widthMm: f.width_mm ?? w?.width_mm ?? null, heightMm: f.height_mm ?? w?.height_mm ?? null, stitches: f.stitch_count ?? w?.stitch_count ?? null, designName: w?.file_name ?? null, product: w?.product_name ?? null, colours: sheetColours(w) }; }), [current, mySheet]);
+  const designs = useMemo(() => groupForPack(packSrc), [packSrc]);
+  // a single download is renamed only when the worksheet really names the design; otherwise it keeps its own file name
+  const nameFor = (path: string | null | undefined): string => { const g = designs.find((x) => path && x.paths.includes(path)); return g?.fromSheet ? g.name : fileNameOf(path); };
   async function tidyZip() {
     setDlErr(null);
-    const src: PackSource[] = current.filter((f) => f.storage_path).map((f) => { const w = matchWorksheetDesign(f, mySheet); return { path: f.storage_path as string, fileName: fileNameOf(f.storage_path), area: f.area, process: f.process, hash: f.content_hash ?? null, lineId: f.deco_line_id,
-      widthMm: f.width_mm ?? w?.width_mm ?? null, heightMm: f.height_mm ?? w?.height_mm ?? null, stitches: f.stitch_count ?? w?.stitch_count ?? null, designName: w?.file_name ?? null, product: w?.product_name ?? null, colours: sheetColours(w) }; });
-    const r = await downloadPackZip(ref, src, (path) => signedUrl(path)); if (!r.ok) setDlErr(r.error ?? 'The zip could not be made.');
+    const r = await downloadPackZip(ref, packSrc, (path) => signedUrl(path)); if (!r.ok) setDlErr(r.error ?? 'The zip could not be made.');
   }
   async function dl(path: string, name: string) { setDlErr(null); if (!(await downloadFile(path, name))) setDlErr(`Could not get ${name}. Try again, or ask for the file to be re-uploaded.`); }
 
@@ -68,7 +72,7 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
                 {f.note && <div className="muted" style={{ whiteSpace: 'pre-line', fontSize: 12 }}>{f.note.split('\n').slice(-2).join('\n')}</div>}
                 {f.has_deconetwork_proof && f.proof_url && <div className="dim">DecoNetwork has its own proof for this area: <a href={f.proof_url} target="_blank" rel="noreferrer">open it</a></div>}
                 <div className="row wrap" style={{ gap: 8 }}>
-                  {f.storage_path && <><Button size="sm" onClick={() => setDlg({ kind: 'view', path: f.storage_path!, name: fileNameOf(f.storage_path), title: `${f.area} · version ${f.version}` })}>Preview</Button><Button size="sm" onClick={() => void dl(f.storage_path!, fileNameOf(f.storage_path))}>Download</Button></>}
+                  {f.storage_path && <><Button size="sm" onClick={() => setDlg({ kind: 'view', path: f.storage_path!, name: fileNameOf(f.storage_path), title: `${f.area} · version ${f.version}` })}>Preview</Button><Button size="sm" onClick={() => void dl(f.storage_path!, nameFor(f.storage_path))}>Download</Button></>}
                   {canWrite && <Button size="sm" variant="primary" onClick={() => setDlg({ kind: 'upload', file: f })}>Upload a new version</Button>}
                   {canWrite && <Button size="sm" onClick={() => setDlg({ kind: 'approval', file: f })}>Change approval…</Button>}
                   {hist(f).length > 0 && <Button size="sm" variant="ghost" onClick={() => setOpen((o) => ({ ...o, [f.id]: !o[f.id] }))}>{open[f.id] ? 'Hide' : 'Show'} {hist(f).length} earlier version{hist(f).length === 1 ? '' : 's'}</Button>}
@@ -111,8 +115,14 @@ export function ArtworkDrawer({ orderRef, onClose }: { orderRef: string; onClose
             </div>))}
         </section>
 
+        {designs.length > 0 && <section className="stack" style={{ gap: 8 }} aria-label="Files for a decorator" data-testid="design-files">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h3>Files for a decorator</h3><Button onClick={() => void tidyZip()}>Download tidy zip</Button></div>
+          <p className="dim">{packSrc.length} stored file{packSrc.length === 1 ? '' : 's'} on this order come down to {designs.length} different design{designs.length === 1 ? '' : 's'}. A decorator gets one file for each, named from the order sheet, with a list of where it goes.</p>
+          <div style={{ overflowX: 'auto' }}><table className="table" style={{ minWidth: 460 }}><thead><tr><th>File</th><th>Goes on</th><th className="r">Garments</th><th>Details</th></tr></thead>
+            <tbody>{designs.map((g) => <tr key={g.name}><td className="mono">{g.name}{g.count > 1 && <div className="dim">replaces {g.count} separate files</div>}</td><td>{g.places.join(', ') || '—'}</td><td className="r">{g.garments}</td><td className="dim">{[g.process, g.widthMm && g.heightMm ? `${(g.widthMm / 10).toFixed(1)} × ${(g.heightMm / 10).toFixed(1)} cm` : null, g.stitches ? `${g.stitches.toLocaleString('en-GB')} stitches` : null].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></div>
+        </section>}
         <section className="stack" style={{ gap: 10 }} aria-label="Job packs">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h3>Job packs</h3><span className="row" style={{ gap: 8 }}>{current.some((f) => f.storage_path) && <Button onClick={() => void tidyZip()}>Download tidy zip</Button>}{canWrite && orderId && <Button icon="plus" onClick={() => setDlg({ kind: 'pack' })}>Build job pack</Button>}</span></div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><h3>Job packs</h3><span className="row" style={{ gap: 8 }}>{canWrite && orderId && <Button icon="plus" onClick={() => setDlg({ kind: 'pack' })}>Build job pack</Button>}</span></div>
           <p className="dim">A job pack is what a decorator receives for this order: the lines, sizes and quantities, and the approved artwork. It is blocked until every area has an approved, stored file. Nothing is sent from this screen; marking a pack as sent records that it is ready for the decorator.</p>
           {myPacks.length === 0 ? <p className="dim">No job pack built for this order yet.</p> : myPacks.map((k) => (
             <div key={k.id} className="panel stack" style={{ padding: 14, gap: 6 }}>

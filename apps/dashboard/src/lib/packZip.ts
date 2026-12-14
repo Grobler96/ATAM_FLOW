@@ -18,6 +18,8 @@ export interface PackSource {
 export interface PackGroup {
   name: string;                 // the name it gets inside the zip
   path: string;                 // one stored copy to fetch
+  fromSheet: boolean;           // the name comes from the worksheet (otherwise it is only a position-based fallback)
+  paths: string[];              // every stored copy of this same design (one per garment and position)
   process: string | null;
   places: string[];             // every position it goes on, without repeats
   garments: number;             // how many garment lines use it
@@ -53,7 +55,7 @@ export function groupForPack(files: PackSource[]): PackGroup[] {
     while (used.has(name.toLowerCase())) name = `${stem}_${n++}.${r.ext}`.replace(/\.$/, '');
     used.add(name.toLowerCase());
     const pick = <K extends keyof PackSource>(k: K) => r.g.find((x) => x[k] != null)?.[k] ?? null;
-    out.push({ name, path: r.first.path, process: r.first.process, places, garments: uniq(r.g.map((x) => x.lineId ?? x.area)).length,
+    out.push({ name, path: r.first.path, paths: uniq(r.g.map((x) => x.path)), fromSheet: r.g.some((x) => !!x.designName), process: r.first.process, places, garments: uniq(r.g.map((x) => x.lineId ?? x.area)).length,
       products: uniq(r.g.map((x) => x.product ?? '').filter(Boolean)), widthMm: pick('widthMm') as number | null, heightMm: pick('heightMm') as number | null,
       stitches: pick('stitches') as number | null, colours: (r.g.find((x) => x.colours.length > 0)?.colours) ?? [], count: r.g.length });
   }
