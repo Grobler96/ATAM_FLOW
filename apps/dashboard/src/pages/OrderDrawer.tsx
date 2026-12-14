@@ -1,4 +1,6 @@
 import { WorksheetButton } from '../components/WorksheetButton';
+import { ArtThumb } from '../components/ArtThumb';
+import type { ArtworkFileRow } from '../lib/proofs';
 import { MakeThirdPartyDialog } from '../components/MakeThirdPartyDialog';
 import type { OrderScopeRow } from '../lib/scope';
 import { useMemo, useState } from 'react';
@@ -43,7 +45,7 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
   const orders = useView<OrderRow>('ui_orders'); const o = orders.rows.find((x) => x.order_ref === orderRef || x.order_ref === '#' + orderRef) ?? null;
   const [tab, setTab] = useState<Tab>('overview');
   const lines = useView<OrderLineRow>('ui_order_lines'), decisions = useView<AllocationDecision>('ui_allocation_decisions'), queue = useView<QueueRow>('ui_production_queue'), custody = useView<CustodyRow>('ui_custody');
-  const artStat = useView<ArtworkStatusRow>('ui_artwork_status'), artVer = useView<ArtworkVersionRow>('ui_artwork_versions'), packs = useView<JobPackRow>('ui_job_packs');
+  const artFiles = useView<ArtworkFileRow>('ui_artwork_files'), artStat = useView<ArtworkStatusRow>('ui_artwork_status'), artVer = useView<ArtworkVersionRow>('ui_artwork_versions'), packs = useView<JobPackRow>('ui_job_packs');
   const tpo = useView<TpOrderRow>('ui_tp_orders'), moves = useView<MovementRow>('ui_tp_movements'), pos = useView<PoRow>('ui_purchase_orders'), sel = useView<SelectionRow>('ui_selection');
   const bins = useView<BinRow>('ui_bins'), ex = useView<ExceptionRow>('ui_exceptions'), acc = useView<Acc>('ui_order_accountability');
   const hist = useRpcList<Hist>('ui_order_history', { p_order: o?.id ?? '00000000-0000-0000-0000-000000000000' }, [o?.id], 0);
@@ -126,7 +128,7 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
       {tab === 'artwork' && d && <div className="stack">
         {orderActions}
         {d.art && <div className="row wrap"><Status tone={d.art.blocking_issues === 0 ? 'good' : 'high'}>{d.art.blocking_issues === 0 ? 'Ready' : `${d.art.blocking_issues} issue(s)`}</Status>{d.art.issue_types && <span className="muted">{d.art.issue_types.replace(/_/g, ' ')}</span>}<span className="dim">{d.art.approved}/{d.art.areas} areas approved</span></div>}
-        {d.versions.length === 0 ? <EmptyState icon="artwork" title="No artwork recorded">Artwork is pulled from DecoNetwork once the artwork fetch is connected, or can be uploaded by hand.</EmptyState> : d.versions.map((v) => <div key={v.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}><span><b>{v.area}</b> <span className="dim">v{v.version}{v.is_current ? '' : ' (old)'} · {v.process ?? '—'} · {v.file_format ?? '—'}{v.stitch_count ? ` · ${v.stitch_count.toLocaleString('en-GB')} stitches` : ''}</span></span><span className="row"><Status tone={v.approval_status === 'approved' ? 'good' : 'medium'}>{v.approval_status}</Status><Status plain>{v.storage_status.replace('_', ' ')}</Status></span></div>)}
+        {d.versions.length === 0 ? <EmptyState icon="artwork" title="No artwork recorded">Artwork is pulled from DecoNetwork once the artwork fetch is connected, or can be uploaded by hand.</EmptyState> : d.versions.map((v) => <div key={v.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}><span className="row" style={{ gap: 10 }}><ArtThumb path={artFiles.rows.find((f) => f.id === v.id)?.storage_path} label={`${v.area} preview`} /><span><b>{v.area}</b> <span className="dim">v{v.version}{v.is_current ? '' : ' (old)'} · {v.process ?? '—'} · {v.file_format ?? '—'}{v.stitch_count ? ` · ${v.stitch_count.toLocaleString('en-GB')} stitches` : ''}</span></span></span><span className="row"><Status tone={v.approval_status === 'approved' ? 'good' : 'medium'}>{v.approval_status}</Status><Status plain>{v.storage_status.replace('_', ' ')}</Status></span></div>)}
         <h3>Job packs</h3>{d.packs.length === 0 ? <p className="dim">No job pack built yet.</p> : d.packs.map((p) => <div key={p.id} className="row" style={{ justifyContent: 'space-between' }}><span className="mono">{p.pack_ref} v{p.version} · {p.producer_name}</span><span className="row"><Status tone={p.status === 'ready' || p.status === 'sent' ? 'good' : 'high'}>{p.status}</Status>{p.is_stale && <Status tone="critical" plain>stale</Status>}</span></div>)}
         <p className="dim">Previewing, replacing and downloading files arrives with the artwork file workflow.</p>
       </div>}

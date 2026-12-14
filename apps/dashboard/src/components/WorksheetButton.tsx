@@ -7,7 +7,8 @@ import type { QueueRow } from '../lib/dispatch';
 import type { ArtworkFileRow } from '../lib/proofs';
 import type { WorksheetDesignRow } from '../lib/worksheetDesigns';
 import { buildWorksheet, printWorksheetLater } from '../lib/worksheet';
-import { extOf, signedUrl } from '../lib/artworkFiles';
+import { extOf } from '../lib/artworkFiles';
+import { previewOf } from './ArtThumb';
 
 // Prints the production worksheet for an order, laid out like the DecoNetwork production order. Read-only: it builds the sheet in the browser from what
 // Flow already holds, so anyone who can see the order can print it. Nothing is sent or changed.
@@ -17,10 +18,10 @@ export function WorksheetButton({ order }: { order: OrderRow }) {
   const sheet = useMemo(() => buildWorksheet(order, dispatch.rows.find((d) => d.order_id === order.id) ?? null, lines.rows.filter((l) => l.order_id === order.id), files.rows.filter((f) => f.order_id === order.id), sheetDesigns.rows.filter((w) => w.order_id === order.id)), [order, lines.rows, files.rows, dispatch.rows, sheetDesigns.rows]);
   const loading = lines.loading || files.loading || dispatch.loading;
   const build = async () => {
-    // a stored picture file with no preview from DecoNetwork is shown from the stored file itself (a short-lived link, used straight away)
-    const need = files.rows.filter((f) => f.order_id === order.id && f.is_current && !f.thumbnail_url && f.storage_path && ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(extOf(f.storage_path)));
+    // a stored picture or .dst file with no preview from DecoNetwork is shown from the stored file itself (a short-lived link, or the stitches drawn here)
+    const need = files.rows.filter((f) => f.order_id === order.id && f.is_current && !f.thumbnail_url && f.storage_path && ['png', 'jpg', 'jpeg', 'webp', 'gif', 'dst'].includes(extOf(f.storage_path)));
     const pics: Record<string, string> = {};
-    await Promise.all(need.slice(0, 30).map(async (f) => { const u = await signedUrl(f.storage_path!); if (u) pics[f.id] = u; }));
+    await Promise.all(need.slice(0, 30).map(async (f) => { const u = await previewOf(f.storage_path!); if (u) pics[f.id] = u; }));
     return buildWorksheet(order, dispatch.rows.find((d) => d.order_id === order.id) ?? null, lines.rows.filter((l) => l.order_id === order.id), files.rows.filter((f) => f.order_id === order.id), sheetDesigns.rows.filter((w) => w.order_id === order.id), pics);
   };
   const go = (byLogo: boolean) => { if (!printWorksheetLater(build, byLogo)) toast.push({ tone: 'bad', title: 'The print window was blocked', body: 'Allow pop-ups for this site and try again.' }); };
