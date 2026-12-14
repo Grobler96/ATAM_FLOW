@@ -6,6 +6,7 @@ import { parseScan } from '../scan/parse';
 import { BUCKET, setNotice, takeNotice, fmtDate, fmtTime, ISSUES, rpc, sb, STATE_LABEL, type Me, type PortalItem, type PortalJob, type PortalJobRow } from './client';
 import { uploadProblem } from './messages';
 import { SheetFacts, type SheetFactsData } from '../components/SheetFacts';
+import { downloadPackZip, groupForPack, sheetColours, type PackSource } from '../lib/packZip';
 
 const Err = ({ m }: { m: string }) => <div className="callout" style={{ borderColor: 'rgba(255,107,107,.5)', background: 'var(--critical-soft)' }} role="alert">{m}</div>;
 const Pill = ({ s }: { s: string }) => <span className="chip on" style={{ cursor: 'default' }}>{STATE_LABEL[s] ?? s}</span>;
@@ -146,7 +147,7 @@ function JobCard({ code, me }: { code: string; me: Me }) {
   );
 }
 
-interface PackArt { area: string; process: string | null; version: number | null; file_format: string | null; file: string | null; file_name: string | null; stitch_count: number | null; width_mm: number | null; height_mm: number | null; placement: string | null; approval: string | null; sheet?: SheetFactsData | null }
+interface PackArt { area: string; process: string | null; version: number | null; file_format: string | null; file: string | null; file_name: string | null; stitch_count: number | null; width_mm: number | null; height_mm: number | null; placement: string | null; approval: string | null; content_hash?: string | null; deco_line_id?: string | null; sheet?: (SheetFactsData & { file_name?: string | null; product_name?: string | null }) | null }
 interface PackLine { product: string | null; sku_base: string | null; colour: string | null; methods: string[] | null; placement: string | null; sizes: { size: string; qty: number }[]; total_qty: number }
 interface Pack { pack_ref: string; version: number; order_ref: string; due_date: string | null; instructions: string | null; lines: PackLine[]; artwork: PackArt[] }
 
@@ -161,6 +162,14 @@ function JobPack({ code }: { code: string }) {
     if (error || !data?.signedUrl) { setErr(`Could not get ${a.file_name ?? 'the file'}. Message us and we will send it.`); return; }
     const link = document.createElement('a'); link.href = data.signedUrl; link.download = a.file_name ?? ''; link.rel = 'noreferrer'; document.body.appendChild(link); link.click(); link.remove();
   }
+  // One tidy zip per pack: one file for each distinct design, named from the worksheet, with a sheet saying where each goes.
+  async function zip(p: Pack) {
+    setBusy(`zip:${p.pack_ref}`); setErr(null);
+    const src: PackSource[] = p.artwork.filter((a) => a.file).map((a) => ({ path: a.file as string, fileName: a.file_name ?? '', area: a.area, process: a.process, hash: a.content_hash ?? null, lineId: a.deco_line_id ?? null,
+      widthMm: a.width_mm ?? a.sheet?.width_mm ?? null, heightMm: a.height_mm ?? a.sheet?.height_mm ?? null, stitches: a.stitch_count ?? null, designName: a.sheet?.file_name ?? null, product: a.sheet?.product_name ?? null, colours: sheetColours(a.sheet) }));
+    const r = await downloadPackZip(p.order_ref, src, async (path) => { const { data } = await sb.storage.from('artwork').createSignedUrl(path, 300); return data?.signedUrl ?? null; });
+    setBusy(null); if (!r.ok) setErr(`${r.error ?? 'The zip could not be made.'} Message us and we will send the files.`);
+  }
   if (!packs || packs.length === 0) return null;
   return (
     <section className="stack" style={{ gap: 10 }} aria-label="Job pack">
@@ -172,6 +181,9 @@ function JobPack({ code }: { code: string }) {
           {p.instructions && <div className="callout" role="note"><b>Instructions</b><div>{p.instructions}</div></div>}
           {p.lines.length > 0 && <div style={{ overflowX: 'auto' }}><table className="table" style={{ minWidth: 460 }}><thead><tr><th>Item</th><th>Decoration</th><th>Sizes</th><th className="r">Total</th></tr></thead>
             <tbody>{p.lines.map((l, i) => <tr key={i}><td>{l.product ?? l.sku_base}<div className="dim">{l.colour}</div></td><td>{(l.methods ?? []).join(', ')}<div className="dim">{l.placement}</div></td><td>{l.sizes.map((z) => `${z.size} × ${z.qty}`).join(', ')}</td><td className="r">{l.total_qty}</td></tr>)}</tbody></table></div>}
+          {p.artwork.some((a) => a.file) && (() => { const n = groupForPack(p.artwork.filter((a) => a.file).map((a) => ({ path: a.file as string, fileName: a.file_name ?? '', area: a.area, process: a.process, hash: a.content_hash ?? null, lineId: null, widthMm: null, heightMm: null, stitches: null, designName: null, product: null, colours: [] }))).length;
+            return <div className="callout" role="note" style={{ display: 'grid', gap: 6 }}><b>Everything in one download</b><span>{n} file{n === 1 ? '' : 's'}, one for each design, named from the order sheet, with a list of where each one goes.</span>
+              <div><button className="btn primary" disabled={busy === `zip:${p.pack_ref}`} onClick={() => void zip(p)} data-testid="pack-zip">{busy === `zip:${p.pack_ref}` ? 'Preparing…' : 'Download all as a zip'}</button></div></div>; })()}
           {p.artwork.length > 0 ? <div className="stack" style={{ gap: 8 }}>{p.artwork.map((a, i) => (
             <div key={i} className="stack" style={{ gap: 6 }}>
             <div className="row wrap" style={{ gap: 10, justifyContent: 'space-between' }}>
