@@ -16,7 +16,11 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v108', date: '2026-12-14', status: 'built', areas: ['Artwork'], title: 'Artwork screen: one line for each design, named from the order sheet',
+  { v: 'v109', date: '2026-12-15', status: 'built', areas: ['Orders', 'Artwork'], title: 'The Artwork tab on an order: one line per file, with downloads',
+    summary: 'Daniel asked where to download the embroidery and print files for an order, and why two identical files were listed when the worksheet shows one. The Artwork tab inside an order now shows each different file once and lets you download it.',
+    changes: ['The same file used on several garments is one line, with "same file on 2 garments".', 'Each line has a Download button. The file takes the name from the order sheet when the sheet names it, otherwise its own name.', 'A Download all as a tidy zip button gives one file for each design, with a list of where each goes.', 'The old note saying previewing and downloading was still to come is replaced with a link to the full Artwork screen.'],
+    watch: 'Open an order that has the same logo on several garments (for example 637100) and check the Artwork tab lists it once.' },
+  { v: 'v108', date: '2026-12-14', status: 'live', areas: ['Artwork'], title: 'Artwork screen: one line for each design, named from the order sheet',
     summary: 'Following Daniel\'s note about having as few files and as little paperwork as possible, the Artwork screen now lists the different designs on an order once each, with what they are called, where they go and how many garments use them.',
     changes: ['A new Files for a decorator list on the Artwork screen shows each different design once: its name from the order sheet, where it goes, the number of garments, and its size and stitch count.', 'It says how many separate files each one replaces.', 'Downloading a single file from the Artwork screen now gives it the same name as in the zip, so the embroidery file is named after the design on the order sheet.', 'The Download tidy zip button sits with this list.', 'Nothing is renamed in Google Drive and nothing is sent.'],
     watch: 'Check an order with several garments: the list should show far fewer designs than there are files. If a design has no name on the order sheet it is named after its position, and if two different files share a name a size is added.' },
