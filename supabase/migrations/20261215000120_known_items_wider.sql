@@ -5,6 +5,9 @@
 create table if not exists flow.item_styles (sku text primary key, product_code text not null, updated_at timestamptz not null default now());
 alter table flow.item_styles enable row level security;
 revoke all on flow.item_styles from public, anon, authenticated;
+grant select on flow.item_styles to authenticated;
+drop policy if exists item_styles_staff_read on flow.item_styles;
+create policy item_styles_staff_read on flow.item_styles for select to authenticated using (flow.is_member());
 
 insert into flow.item_styles (sku, product_code)
 select btrim(sku), max(btrim(product_code)) from flow.order_lines
@@ -21,7 +24,7 @@ do $b$ begin
   end if;
 end $b$;
 
-create or replace view public.ui_known_item_lines with (security_invoker = false) as
+create or replace view public.ui_known_item_lines with (security_invoker = true) as
 select distinct l.sku, btrim(l.product_code) as product_code, btrim(l.colour) as colour, btrim(l.size) as size, btrim(l.supplier) as supplier
 from flow.order_lines l
 where flow.is_member() and l.is_active and nullif(btrim(coalesce(l.sku, '')), '') is not null and nullif(btrim(coalesce(l.product_code, '')), '') is not null
