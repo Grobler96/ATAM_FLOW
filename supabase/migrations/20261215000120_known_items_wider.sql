@@ -1,0 +1,21 @@
+-- The price-file loaders (Prestige in particular) match a supplier's rows to items Flow "knows". That list was only the items on active order lines,
+-- so after the 15 Dec clean slate it held a handful of items and the loader could link almost nothing across suppliers.
+-- Widen it: every stock item Flow holds, with its brand style code taken from any order line (live or archived) that carried the same item.
+-- Same columns as before; read-only; staff only. Nothing is changed in any table.
+create or replace view public.ui_known_item_lines with (security_invoker = false) as
+with styles as (
+  select sku, max(product_code) as product_code from (
+    select btrim(sku) as sku, btrim(product_code) as product_code from flow.order_lines where nullif(btrim(coalesce(product_code, '')), '') is not null
+    union all
+    select btrim(sku), btrim(product_code) from flow_archive.order_lines where nullif(btrim(coalesce(product_code, '')), '') is not null
+  ) x where nullif(sku, '') is not null group by sku
+)
+select distinct l.sku, btrim(l.product_code) as product_code, btrim(l.colour) as colour, btrim(l.size) as size, btrim(l.supplier) as supplier
+from flow.order_lines l
+where flow.is_member() and l.is_active and nullif(btrim(coalesce(l.sku, '')), '') is not null and nullif(btrim(coalesce(l.product_code, '')), '') is not null
+union
+select btrim(si.sku), st.product_code, btrim(si.colour), btrim(si.size), btrim(si.supplier)
+from flow.stock_items si join styles st on st.sku = btrim(si.sku)
+where flow.is_member() and nullif(btrim(coalesce(si.sku, '')), '') is not null and nullif(btrim(coalesce(si.colour, '')), '') is not null and nullif(btrim(coalesce(si.size, '')), '') is not null;
+revoke all on public.ui_known_item_lines from public, anon;
+grant select on public.ui_known_item_lines to authenticated;

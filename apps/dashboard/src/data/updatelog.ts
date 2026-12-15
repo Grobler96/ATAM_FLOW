@@ -16,7 +16,11 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v109', date: '2026-12-15', status: 'built', areas: ['Orders', 'Artwork'], title: 'The Artwork tab on an order: one line per file, with downloads',
+  { v: 'v110', date: '2026-12-15', status: 'live', areas: ['Purchasing', 'Catalogue'], title: 'Price-file loader can now link the same product across suppliers again',
+    summary: 'Daniel could only buy RX101 items from Ralawise on a purchase order, because Prestige\'s prices had only been linked for the few items that happened to be on orders at the time. After the fresh start there were almost none. The loader now knows about every stock item Flow holds (about 1,000 with a known brand style), so loading a supplier\'s price file can link far more of its items to the same products.',
+    changes: ['Nothing was loaded or changed in the catalogue itself. This only widens what the loader can match against.', 'Load the Prestige customer price file again on the Catalogue page: the screen shows how many items matched before anything is saved.', 'Prestige prices are added next to the supplier already set; they never replace it.'],
+    watch: 'After loading the Prestige file, open a purchase order for an order with RX101 items and check Prestige appears in the Buy from list.' },
+  { v: 'v109', date: '2026-12-15', status: 'live', areas: ['Orders', 'Artwork'], title: 'The Artwork tab on an order: one line per file, with downloads',
     summary: 'Daniel asked where to download the embroidery and print files for an order, and why two identical files were listed when the worksheet shows one. The Artwork tab inside an order now shows each different file once and lets you download it.',
     changes: ['The same file used on several garments is one line, with "same file on 2 garments".', 'Each line has a Download button. The file takes the name from the order sheet when the sheet names it, otherwise its own name.', 'A Download all as a tidy zip button gives one file for each design, with a list of where each goes.', 'The old note saying previewing and downloading was still to come is replaced with a link to the full Artwork screen.'],
     watch: 'Open an order that has the same logo on several garments (for example 637100) and check the Artwork tab lists it once.' },
