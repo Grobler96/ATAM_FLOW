@@ -1,5 +1,8 @@
 import { WorksheetButton } from '../components/WorksheetButton';
 import { ArtThumb } from '../components/ArtThumb';
+import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
+import { downloadPackZip, groupForPack, sheetColours, type PackSource } from '../lib/packZip';
+import { downloadFile, fileNameOf, signedUrl } from '../lib/artworkFiles';
 import type { ArtworkFileRow } from '../lib/proofs';
 import { MakeThirdPartyDialog } from '../components/MakeThirdPartyDialog';
 import type { OrderScopeRow } from '../lib/scope';
@@ -52,6 +55,13 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
   const chg = useView<ChangeRow>('ui_order_changes'); const pen = useView<PenRow>('ui_pen'); const orderTagRows = useView<TagRow>('ui_order_tags'), ruleRows = useView<DecisionRow>('ui_routing_decisions'); const profitRows = useView<OrderProfitRow>('ui_order_profit'); const prepRows = useView<PreprodRow>('ui_preproduction'), dtfRows = useView<DtfItemRow>('ui_dtf_items'); const [assign, setAssign] = useState<QueueRow | null>(null);
   const { canAct, role, senior } = useCtx(); const toast = useToast(); const scopeRows = useView<OrderScopeRow>('ui_order_scope'); const [tpOpen, setTpOpen] = useState(false);
   const [sendDlg, setSendDlg] = useState(false); const [compare, setCompare] = useState(false); const [pin, setPin] = useState<QueueRow | null>(null); const [pinRank, setPinRank] = useState('1'); const [pinWhy, setPinWhy] = useState(''); const [pinBusy, setPinBusy] = useState(false); const [pinErr, setPinErr] = useState<string | null>(null);
+
+  const sheetDesigns = useView<WorksheetDesignRow>('ui_worksheet_designs'); const [dlErr, setDlErr] = useState<string | null>(null);
+  // the stored files of this order, grouped so a design used on several garments is one file (the same grouping the worksheet and the decorator zip use)
+  const packSrc: PackSource[] = useMemo(() => { if (!o) return []; const mine = sheetDesigns.rows.filter((w) => w.order_ref === o.order_ref); return artFiles.rows.filter((f) => f.order_ref === o.order_ref && f.is_current && f.storage_path).map((f) => { const w = matchWorksheetDesign(f, mine); return { path: f.storage_path as string, fileName: fileNameOf(f.storage_path), area: f.area, process: f.process, hash: f.content_hash ?? null, lineId: f.deco_line_id, widthMm: f.width_mm ?? w?.width_mm ?? null, heightMm: f.height_mm ?? w?.height_mm ?? null, stitches: f.stitch_count ?? w?.stitch_count ?? null, designName: w?.file_name ?? null, product: w?.product_name ?? null, colours: sheetColours(w) }; }); }, [o, artFiles.rows, sheetDesigns.rows]);
+  const designs = useMemo(() => groupForPack(packSrc), [packSrc]);
+  async function dlDesign(path: string, name: string) { setDlErr(null); if (!(await downloadFile(path, name))) setDlErr(`Could not get ${name}. Try again, or ask for the file to be re-uploaded.`); }
+  async function dlZip() { if (!o) return; setDlErr(null); const r = await downloadPackZip(o.order_ref, packSrc, (path) => signedUrl(path)); if (!r.ok) setDlErr(r.error ?? 'The zip could not be made.'); }
 
   const d = useMemo(() => {
     if (!o) return null;
@@ -128,9 +138,16 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
       {tab === 'artwork' && d && <div className="stack">
         {orderActions}
         {d.art && <div className="row wrap"><Status tone={d.art.blocking_issues === 0 ? 'good' : 'high'}>{d.art.blocking_issues === 0 ? 'Ready' : `${d.art.blocking_issues} issue(s)`}</Status>{d.art.issue_types && <span className="muted">{d.art.issue_types.replace(/_/g, ' ')}</span>}<span className="dim">{d.art.approved}/{d.art.areas} areas approved</span></div>}
-        {d.versions.length === 0 ? <EmptyState icon="artwork" title="No artwork recorded">Artwork is pulled from DecoNetwork once the artwork fetch is connected, or can be uploaded by hand.</EmptyState> : d.versions.map((v) => <div key={v.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}><span className="row" style={{ gap: 10 }}><ArtThumb path={artFiles.rows.find((f) => f.id === v.id)?.storage_path} label={`${v.area} preview`} /><span><b>{v.area}</b> <span className="dim">v{v.version}{v.is_current ? '' : ' (old)'} · {v.process ?? '—'} · {v.file_format ?? '—'}{v.stitch_count ? ` · ${v.stitch_count.toLocaleString('en-GB')} stitches` : ''}</span></span></span><span className="row"><Status tone={v.approval_status === 'approved' ? 'good' : 'medium'}>{v.approval_status}</Status><Status plain>{v.storage_status.replace('_', ' ')}</Status></span></div>)}
+        {d.versions.length === 0 ? <EmptyState icon="artwork" title="No artwork recorded">Artwork is pulled from DecoNetwork once the artwork fetch is connected, or can be uploaded by hand.</EmptyState> : (() => {
+          // one row per distinct file: the same stored file on several garments is shown once, with how many garments it covers
+          const rows: { v: (typeof d.versions)[number]; n: number }[] = []; const seen = new Map<string, number>();
+          for (const v of d.versions) { const f = artFiles.rows.find((x) => x.id === v.id); const key = f?.content_hash ? [v.area, v.version, v.is_current, v.process, f.content_hash].join('|') : v.id; const at = seen.get(key); if (at != null) rows[at].n += 1; else { seen.set(key, rows.length); rows.push({ v, n: 1 }); } }
+          return rows.map(({ v, n }) => { const f = artFiles.rows.find((x) => x.id === v.id); const g = designs.find((x) => f?.storage_path && x.paths.includes(f.storage_path)); return <div key={v.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}><span className="row" style={{ gap: 10 }}><ArtThumb path={f?.storage_path} label={`${v.area} preview`} /><span><b>{v.area}</b> <span className="dim">v{v.version}{v.is_current ? '' : ' (old)'} · {v.process ?? '—'} · {v.file_format ?? '—'}{v.stitch_count ? ` · ${v.stitch_count.toLocaleString('en-GB')} stitches` : ''}{n > 1 ? ` · same file on ${n} garments` : ''}</span></span></span><span className="row">{f?.storage_path && <Button size="sm" onClick={() => void dlDesign(f.storage_path as string, g?.fromSheet ? g.name : fileNameOf(f.storage_path))}>Download</Button>}<Status tone={v.approval_status === 'approved' ? 'good' : 'medium'}>{v.approval_status}</Status><Status plain>{v.storage_status.replace('_', ' ')}</Status></span></div>; });
+        })()}
+        {dlErr && <div className="callout" role="alert">{dlErr}</div>}
+        {designs.length > 0 && <div className="row wrap" style={{ justifyContent: 'space-between' }}><span className="dim">{packSrc.length} stored file{packSrc.length === 1 ? '' : 's'}, {designs.length} different design{designs.length === 1 ? '' : 's'}. A decorator gets one file for each.</span><Button onClick={() => void dlZip()}>Download all as a tidy zip</Button></div>}
         <h3>Job packs</h3>{d.packs.length === 0 ? <p className="dim">No job pack built yet.</p> : d.packs.map((p) => <div key={p.id} className="row" style={{ justifyContent: 'space-between' }}><span className="mono">{p.pack_ref} v{p.version} · {p.producer_name}</span><span className="row"><Status tone={p.status === 'ready' || p.status === 'sent' ? 'good' : 'high'}>{p.status}</Status>{p.is_stale && <Status tone="critical" plain>stale</Status>}</span></div>)}
-        <p className="dim">Previewing, replacing and downloading files arrives with the artwork file workflow.</p>
+        <p className="dim">To upload, replace, approve or send proofs, use <a href={href('artwork/' + o.order_ref.replace('#', ''))}>Artwork &amp; Job Packs</a>.</p>
       </div>}
 
       {tab === 'production' && d && <div className="stack">
