@@ -12,6 +12,7 @@ import { LAYOUTS, parsePriceFile, readSpreadsheet, type InternalLine, type Price
 import type { SupplierCardRow } from '../lib/supplierCards';
 import { money } from '../lib/domain';
 import type { CatalogueRow as Item } from '../data/types';
+import { ItemsToSetUp } from './ItemsToSetUp';
 import { MatchEditor, blankMatch, draftFrom, type MatchDraft } from './CatalogueMatch';
 
 // The product catalogue: which suppliers sell which item code, at what cost, and who is preferred. Raising a PO uses it to pick the supplier for each item.
@@ -71,6 +72,7 @@ export function CataloguePanel() {
   return (
     <div className="stack" style={{ gap: 16 }}>
       {stale.length > 0 && <div className="callout" role="status" data-testid="stale-prices">{stale.map((a) => <div key={a.supplier_id}><b>{a.supplier}</b>: {priceAgeWords(a.days_old).toLowerCase()}. Prices change about every 3 months, so load their latest price file.</div>)}</div>}
+      <ItemsToSetUp catalogue={cat.rows} suppliers={activeSuppliers} />
       {senior && <MatchEditor draft={draft} suppliers={activeSuppliers} knownSkus={[...new Set([...known.rows.map((k) => k.sku), ...cat.rows.map((r) => r.item_code)])].sort()} onClear={() => setDraft(blankMatch)} />}
       {senior && <Panel title="Load a supplier's price file">
         <div className="stack">
