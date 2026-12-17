@@ -515,6 +515,24 @@
     "Then they open the Floor screen on the tablet, pick their name, and tap Start on their job.",
     "When it is done they tap Finished and count the units. The order is now in progress on the board."
    ]
+  },
+  {
+   "id": "po-switch-supplier",
+   "title": "Switching supplier when raising a PO",
+   "section": "Stock and buying",
+   "level": "Managers and admins",
+   "summary": "Buying an item from a different supplier when you raise a purchase order: the cheaper-supplier hint, the Buy from list, and what it does to the order.",
+   "page": "purchasing",
+   "pageLabel": "Purchasing",
+   "seconds": 48,
+   "steps": [
+    "When you raise a PO, Flow checks every item for a cheaper supplier. It tells you what switching would save, once delivery is counted.",
+    "Every line has a Buy from list. It shows each supplier with a price for that item, marked cheapest, or usual.",
+    "Underneath, Flow tells you exactly how much you would save on each one.",
+    "Pick another supplier and the line moves. Flow regroups the order, so each supplier gets its own PO.",
+    "Or press Switch these to the cheapest, to move them all in one go.",
+    "Watch for warnings, like low stock or a minimum quantity. The cheapest is not always the best. When you are happy, raise it."
+   ]
   }
  ]
 }

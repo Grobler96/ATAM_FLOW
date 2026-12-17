@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v114', date: '2026-12-17', status: 'live', areas: ['How-to videos'], title: 'How-to video: switching supplier when raising a PO',
+    summary: 'Daniel asked how to buy from a different supplier when raising a purchase order. A new video shows the cheaper-supplier hint, the Buy from list on each line, switching one item or all of them, and how the order splits into a PO per supplier.',
+    changes: ['New video "Switching supplier when raising a PO" on the How-to videos page (29 videos now).'],
+    watch: 'The example uses made-up prices.' },
   { v: 'v113', date: '2026-12-17', status: 'live', areas: ['How-to videos'], title: 'How-to video: getting a job into production',
     summary: 'Daniel asked how jobs are given to people to get them into production. One new video walks through it: release an order stuck in Awaiting stock, re-plan so it shows as Queued, give it to a person on the Crew page, and how they start and finish it on the Floor screen.',
     changes: ['New video "Getting a job into production" on the How-to videos page (28 videos now).', 'It also explains the board stages, including what Queued means: a job is planned on a machine.'],

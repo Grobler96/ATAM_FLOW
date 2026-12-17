@@ -4257,5 +4257,159 @@
         ]
       }
     ]
+  },
+  {
+    "id": "po-switch-supplier",
+    "title": "Switching supplier when raising a PO",
+    "section": "Stock and buying",
+    "level": "Managers and admins",
+    "summary": "Buying an item from a different supplier when you raise a purchase order: the cheaper-supplier hint, the Buy from list, and what it does to the order.",
+    "page": "purchasing",
+    "pageLabel": "Purchasing",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "sw-dialog",
+        "voice": "When you raise a [[P]] [[O]], Flow checks every item for a cheaper supplier. It tells you what switching would save, once delivery is counted.",
+        "zoom": "callout",
+        "pops": [
+          {
+            "on": "cheaper",
+            "kind": "ring",
+            "rect": "callout"
+          },
+          {
+            "on": "save",
+            "kind": "sticker",
+            "icon": "💷",
+            "text": "Saves money",
+            "tone": "teal",
+            "at": [
+              0.75,
+              0.28
+            ]
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "sw-line",
+        "voice": "Every line has a Buy from list. It shows each supplier with a price for that item, marked cheapest, or usual.",
+        "zoom": "row",
+        "pops": [
+          {
+            "on": "Buy",
+            "kind": "arrow",
+            "rect": "select",
+            "text": "Buy from",
+            "from": "bottom-left"
+          },
+          {
+            "on": "cheapest",
+            "kind": "sticker",
+            "icon": "🏷️",
+            "text": "Cheapest is flagged",
+            "tone": "yellow",
+            "at": [
+              0.7,
+              0.6
+            ]
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "sw-line",
+        "voice": "Underneath, Flow tells you exactly how much you would save on each one.",
+        "zoom": "note",
+        "pops": [
+          {
+            "on": "exactly",
+            "kind": "ring",
+            "rect": "note"
+          },
+          {
+            "on": "save",
+            "kind": "sticker",
+            "icon": "🧮",
+            "text": "Per item",
+            "tone": "pink",
+            "at": [
+              0.75,
+              0.75
+            ]
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "sw-split",
+        "voice": "Pick another supplier and the line moves. Flow regroups the order, so each supplier gets its own [[P]] [[O]].",
+        "zoom": "groups",
+        "pops": [
+          {
+            "on": "regroups",
+            "kind": "ring",
+            "rect": "groups"
+          },
+          {
+            "on": "own",
+            "kind": "sticker",
+            "icon": "📦",
+            "text": "One PO per supplier",
+            "tone": "teal",
+            "at": [
+              0.78,
+              0.3
+            ]
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "sw-dialog",
+        "voice": "Or press Switch these to the cheapest, to move them all in one go.",
+        "zoom": "button",
+        "pops": [
+          {
+            "on": "press",
+            "kind": "arrow",
+            "rect": "button",
+            "text": "Switch them all",
+            "from": "bottom-left"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "sw-raise",
+        "voice": "Watch for warnings, like low stock or a minimum quantity. The cheapest is not always the best. When you are happy, raise it.",
+        "zoom": "raise",
+        "pops": [
+          {
+            "on": "warnings",
+            "kind": "sticker",
+            "icon": "⚠️",
+            "text": "Check stock",
+            "tone": "yellow",
+            "at": [
+              0.2,
+              0.3
+            ]
+          },
+          {
+            "on": "raise",
+            "kind": "arrow",
+            "rect": "raise",
+            "text": "Raise it",
+            "from": "bottom-left"
+          },
+          {
+            "on": "happy",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
   }
 ]
