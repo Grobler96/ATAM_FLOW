@@ -454,6 +454,29 @@ const SCENES = {
     await snap(g.page, 'pj-floor-run', { running: g.page.getByLabel('Running job'), finished: g.page.getByRole('button', { name: 'Finished' }) });
     await g.ctx.close();
   },
+  // ---- Switching supplier when raising a purchase order ----
+  async poswitch(browser) {
+    const CAT = [
+      { id: 'c1', supplier_id: 'sp1', supplier: 'Ralawise', item_code: 'JH-NAVY-M', cost: 4.25, is_preferred: true, updated_at: '2026-12-10T00:00:00Z', product_name: 'Polo', title: null, min_qty: null, stock_available: 500, supplier_sku: null },
+      { id: 'c2', supplier_id: 'sp2', supplier: 'Portwest Clothing Ltd', item_code: 'JH-NAVY-M', cost: 3.8, is_preferred: false, updated_at: '2026-12-10T00:00:00Z', product_name: 'Polo', title: null, min_qty: null, stock_available: 400, supplier_sku: null },
+      { id: 'c3', supplier_id: 'sp2', supplier: 'Portwest Clothing Ltd', item_code: 'PW-JKT-L', cost: 22, is_preferred: true, updated_at: '2026-12-10T00:00:00Z', product_name: 'Jacket', title: null, min_qty: null, stock_available: 120, supplier_sku: null },
+      { id: 'c4', supplier_id: 'sp1', supplier: 'Ralawise', item_code: 'PW-JKT-L', cost: 20.5, is_preferred: false, updated_at: '2026-12-10T00:00:00Z', product_name: 'Jacket', title: null, min_qty: null, stock_available: 3, supplier_sku: null }];
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, views: { ui_catalogue: CAT } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } });
+    await signIn(page); await goto(page, '#/purchasing'); await page.waitForSelector('.dt-row'); await page.waitForTimeout(500);
+    await page.getByRole('button', { name: 'Create PO' }).click(); const dlg = page.getByRole('dialog'); await dlg.waitFor(); await page.waitForTimeout(900);
+    const groups = () => page.locator('section[aria-label^="Purchase order to"]');
+    await snap(page, 'sw-dialog', { dialog: dlg, callout: page.getByTestId('po-suggestions'), groups: { all: groups() }, button: page.getByRole('button', { name: /Switch these/ }) });
+    const sel = page.getByLabel('Buy JH-NAVY-M from').first();
+    await sel.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+    await snap(page, 'sw-line', { select: sel, row: sel.locator('xpath=ancestor::tr'), note: page.getByText(/Cheaper at/).first(), warn: page.getByText(/low stock|has only/).first() });
+    await sel.selectOption({ label: 'Portwest Clothing Ltd £3.80 (cheapest)' }).catch(async () => { const o = await sel.locator('option').allTextContents(); const t = o.find((x) => /Portwest/.test(x)); await sel.selectOption({ label: t }); });
+    await page.waitForTimeout(900);
+    await snap(page, 'sw-split', { dialog: dlg, groups: { all: groups() }, first: groups().first() });
+    await page.getByRole('button', { name: 'Raise purchase orders' }).scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(500);
+    await snap(page, 'sw-raise', { raise: page.getByRole('button', { name: /Raise (\d+ )?purchase order/ }), groups: { all: groups() } });
+    await ctx.close();
+  },
   async portal(browser) {
     const o = await newPortal(browser, { signedOut: true, viewport: { width: 1440, height: 900 } });
     await o.page.goto(PORTAL_APP); await o.page.getByRole('heading', { name: 'Sign in' }).waitFor(); await o.page.waitForTimeout(700);
