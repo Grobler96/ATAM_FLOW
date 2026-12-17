@@ -416,6 +416,44 @@ const SCENES = {
     await ctx.close();
   },
   // ---- The decorator portal ----
+  // ---- Getting a job into production: release, plan, assign, floor ----
+  async jobs(browser) {
+    const OPS = [{ id: 'op1', name: 'Gill Pick', is_active: true, notes: null, history_name: 'Gill Pick' }, { id: 'op2', name: 'Sam Trew', is_active: true, notes: null, history_name: 'Sam Trew' }, { id: 'op3', name: 'Beth Harman', is_active: true, notes: null, history_name: null }];
+    const waiting = F.orders.find((o) => o.order_status === 'awaiting_stock');
+    const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false, views: { ui_operators: OPS, ui_scope_switches: [] } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } });
+    await signIn(page); await goto(page, '#/production'); await page.waitForSelector('.panel, .kpi'); await page.waitForTimeout(1200);
+    const col = (t) => page.locator('[role="group"], section, .panel', { hasText: t }).first();
+    await snap(page, 'pj-board', { board: page.locator('main').first(), replan: page.getByRole('button', { name: 'Re-plan production' }), stock: page.getByText('Awaiting stock').first(), ready: page.getByText('Ready to produce').first(), queued: page.getByText('Queued', { exact: true }).first(), progress: page.getByText('In progress').first() });
+    await goto(page, '#/orders/' + waiting.order_ref.replace('#', '')); const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await page.waitForTimeout(900);
+    await snap(page, 'pj-release', { drawer: dlg, release: page.getByRole('button', { name: /Release to production/ }) });
+    await page.getByRole('button', { name: /Release to production/ }).click(); const rd = page.getByRole('dialog', { name: /Release to production/ }); await rd.waitFor(); await page.waitForTimeout(700);
+    await snap(page, 'pj-release-dlg', { dialog: rd, reason: rd.locator('textarea'), go: rd.getByRole('button', { name: 'Release' }) });
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await goto(page, '#/crew'); await page.waitForTimeout(1200);
+    await snap(page, 'pj-crew', { heading: page.locator('.page-head').first(), suggest: page.getByRole('button', { name: /Suggest for all/ }), workers: page.locator('.panel', { hasText: 'Workers today' }).first(), open: page.locator('.panel', { hasText: 'Jobs nobody has yet' }).first() });
+    await page.getByRole('button', { name: /Suggest for all/ }).click(); await page.waitForSelector('text=Suggested for the day'); await page.waitForTimeout(900);
+    await snap(page, 'pj-suggest', { panel: page.locator('.panel', { hasText: 'Suggested for the day' }).first(), apply: page.getByRole('button', { name: 'Assign the ticked suggestions' }), why: page.locator('.panel', { hasText: 'Suggested for the day' }).getByText(/Expert at/).first() });
+    await page.getByRole('button', { name: 'Close', exact: true }).click(); await page.waitForTimeout(400);
+    await page.locator('.panel', { hasText: 'Jobs nobody has yet' }).first().getByRole('button').first().click(); const ad = page.getByRole('dialog').first(); await ad.waitFor(); await page.waitForTimeout(1000);
+    await snap(page, 'pj-assign', { dialog: ad, first: ad.locator('.panel').first(), people: ad.locator('.stack').nth(1), machine: ad.getByText('Run it on').locator('xpath=..') });
+    await ctx.close();
+    // the floor screen
+    const q = F.queue.map((r, i) => (i === 1 ? { ...r, status: 'ready', operator_id: 'op1', operator_name: 'Gill Pick', blocked_reason: null } : i === 2 ? { ...r, status: 'ready', operator_id: 'op1', operator_name: 'Gill Pick', blocked_reason: null } : i === 0 ? { ...r, status: 'ready', operator_id: null } : r));
+    const f = await newPage(browser, { role: 'production', dsf: 2, focusDefault: false, viewport: { width: 1180, height: 820 }, views: { ui_scope_switches: [], ui_operators: OPS, ui_production_queue: q, ui_job_time: [] } });
+    await f.ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } });
+    await signIn(f.page); await goto(f.page, '#/floor'); await f.page.getByText('Who are you?').waitFor(); await f.page.waitForTimeout(700);
+    await snap(f.page, 'pj-floor-pick', { title: f.page.getByText('Who are you?'), names: f.page.getByRole('button', { name: 'Gill Pick' }) });
+    await f.page.getByRole('button', { name: 'Gill Pick' }).click(); await f.page.getByRole('heading', { name: 'Your jobs' }).waitFor(); await f.page.waitForTimeout(800);
+    await snap(f.page, 'pj-floor-jobs', { jobs: f.page.getByRole('heading', { name: 'Your jobs' }).locator('xpath=..'), start: f.page.getByRole('button', { name: 'Start' }).first() });
+    await f.ctx.close();
+    const r = F.queue.map((x, i) => (i === 1 ? { ...x, status: 'in_progress', operator_id: 'op1', operator_name: 'Gill Pick', blocked_reason: null } : x));
+    const g = await newPage(browser, { role: 'production', dsf: 2, focusDefault: false, viewport: { width: 1180, height: 820 }, views: { ui_scope_switches: [], ui_operators: OPS, ui_production_queue: r, ui_job_time: [{ step_id: r[1].step_id, order_ref: r[1].order_ref, method_code: r[1].method_code, operator: 'Gill Pick', started_at: new Date(Date.now() - 50 * 60000).toISOString(), finished_at: null, actual_minutes: null, units_done: null, est_minutes: 120, status: 'in_progress' }] } });
+    await g.ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } });
+    await signIn(g.page); await goto(g.page, '#/floor'); await g.page.getByText('Who are you?').waitFor(); await g.page.getByRole('button', { name: 'Gill Pick' }).click(); await g.page.getByLabel('Running job').waitFor(); await g.page.waitForTimeout(800);
+    await snap(g.page, 'pj-floor-run', { running: g.page.getByLabel('Running job'), finished: g.page.getByRole('button', { name: 'Finished' }) });
+    await g.ctx.close();
+  },
   async portal(browser) {
     const o = await newPortal(browser, { signedOut: true, viewport: { width: 1440, height: 900 } });
     await o.page.goto(PORTAL_APP); await o.page.getByRole('heading', { name: 'Sign in' }).waitFor(); await o.page.waitForTimeout(700);

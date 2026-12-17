@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v113', date: '2026-12-17', status: 'live', areas: ['How-to videos'], title: 'How-to video: getting a job into production',
+    summary: 'Daniel asked how jobs are given to people to get them into production. One new video walks through it: release an order stuck in Awaiting stock, re-plan so it shows as Queued, give it to a person on the Crew page, and how they start and finish it on the Floor screen.',
+    changes: ['New video "Getting a job into production" on the How-to videos page (28 videos now).', 'It also explains the board stages, including what Queued means: a job is planned on a machine.'],
+    watch: 'The video shows the in-house screens, which only have jobs to assign while in-house production is switched on.' },
   { v: 'v112', date: '2026-12-17', status: 'live', pr: 153, areas: ['Orders', 'Production'], title: 'Release to production: take an order out of Awaiting stock by hand',
     summary: 'Daniel had an order that was ready to make but still sat in Awaiting stock, because DecoNetwork still said it was waiting for stock or a purchase order. Managers and admins now have a Release to production button on the order. It moves the order to Ready to produce so it can be planned onto a machine and picked up on the Floor screen.',
     changes: ['The button shows on any order in Awaiting stock. A reason is optional, and your name and the time are recorded.', 'Nothing is changed in DecoNetwork. Flow keeps the order released while DecoNetwork still says waiting, even when the hourly read runs, and the stock stops showing as needing to be bought.', 'Once DecoNetwork moves the order on, DecoNetwork is in charge again and the release is cleared.', 'A Put back button returns it to Awaiting stock (a reason is needed). It is not possible once a job on the order has been started.', 'The planner no longer holds a released order back for awaiting stock. It still holds for on hold and awaiting artwork.'],
