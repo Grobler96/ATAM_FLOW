@@ -4014,5 +4014,248 @@
         ]
       }
     ]
+  },
+  {
+    "id": "job-to-production",
+    "title": "Getting a job into production",
+    "section": "Production",
+    "level": "Managers and admins",
+    "summary": "Taking an order from awaiting stock to in progress: release it, plan it, give it to a person, and how they start it on the floor.",
+    "page": "production",
+    "pageLabel": "Production",
+    "steps": [
+      {
+        "key": "a",
+        "shot": "pj-board",
+        "voice": "Here is how a job gets into production. The board shows every order's stage: awaiting stock, ready to produce, queued, and in progress.",
+        "zoom": "board",
+        "pops": [
+          {
+            "on": "awaiting",
+            "kind": "ring",
+            "rect": "stock"
+          },
+          {
+            "on": "ready",
+            "kind": "ring",
+            "rect": "ready"
+          },
+          {
+            "on": "queued",
+            "kind": "sticker",
+            "icon": "🗓️",
+            "text": "Queued means planned",
+            "tone": "teal",
+            "at": [
+              0.62,
+              0.3
+            ]
+          },
+          {
+            "on": "progress",
+            "kind": "ring",
+            "rect": "progress"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "shot": "pj-release",
+        "voice": "Ready to make, but still stuck in awaiting stock? Open the order and press Release to production. Managers and admins can do this.",
+        "zoom": "drawer",
+        "pops": [
+          {
+            "on": "Release",
+            "kind": "arrow",
+            "rect": "release",
+            "text": "Release it",
+            "from": "bottom-left"
+          },
+          {
+            "on": "Managers",
+            "kind": "sticker",
+            "icon": "🔑",
+            "text": "Managers and admins",
+            "tone": "yellow",
+            "at": [
+              0.78,
+              0.45
+            ]
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "shot": "pj-release-dlg",
+        "voice": "Add a reason if you like, then confirm. The order moves to ready to produce, and nothing changes in DecoNetwork.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "reason",
+            "kind": "ring",
+            "rect": "reason"
+          },
+          {
+            "on": "nothing",
+            "kind": "sticker",
+            "icon": "🛡️",
+            "text": "DecoNetwork untouched",
+            "tone": "pink",
+            "rect": "dialog",
+            "corner": "tr"
+          }
+        ]
+      },
+      {
+        "key": "d",
+        "shot": "pj-board",
+        "voice": "Next, re-plan production. The planner puts the ready jobs onto machines, and they show as queued.",
+        "zoom": "replan",
+        "pops": [
+          {
+            "on": "re-plan",
+            "kind": "arrow",
+            "rect": "replan",
+            "text": "Re-plan",
+            "from": "bottom-left"
+          },
+          {
+            "on": "machines",
+            "kind": "sticker",
+            "icon": "⚙️",
+            "text": "On a machine",
+            "tone": "teal",
+            "at": [
+              0.6,
+              0.4
+            ]
+          }
+        ]
+      },
+      {
+        "key": "e",
+        "shot": "pj-crew",
+        "voice": "Now give each job a person. On the Crew page, the jobs nobody has yet are listed here.",
+        "zoom": "open",
+        "pops": [
+          {
+            "on": "Crew",
+            "kind": "ring",
+            "rect": "heading"
+          },
+          {
+            "on": "nobody",
+            "kind": "ring",
+            "rect": "open"
+          }
+        ]
+      },
+      {
+        "key": "f",
+        "shot": "pj-suggest",
+        "voice": "Press suggest for all, and Flow recommends who should do each job, with the reasons: skill, past work, and who is free.",
+        "zoom": "panel",
+        "pops": [
+          {
+            "on": "reasons",
+            "kind": "ring",
+            "rect": "why"
+          },
+          {
+            "on": "free",
+            "kind": "sticker",
+            "icon": "🙋",
+            "text": "Who is free",
+            "tone": "yellow",
+            "at": [
+              0.8,
+              0.55
+            ]
+          }
+        ]
+      },
+      {
+        "key": "g",
+        "shot": "pj-suggest",
+        "voice": "Tick the ones you like and press assign. You can always change them afterwards.",
+        "zoom": "apply",
+        "pops": [
+          {
+            "on": "assign",
+            "kind": "arrow",
+            "rect": "apply",
+            "text": "Assign them",
+            "from": "bottom-left"
+          },
+          {
+            "on": "afterwards",
+            "kind": "confetti"
+          }
+        ]
+      },
+      {
+        "key": "h",
+        "shot": "pj-assign",
+        "voice": "Or open a single job to pick someone yourself. Choosing a different person needs a short reason, and you can choose the machine too.",
+        "zoom": "dialog",
+        "pops": [
+          {
+            "on": "reason",
+            "kind": "ring",
+            "rect": "first"
+          },
+          {
+            "on": "machine",
+            "kind": "ring",
+            "rect": "machine"
+          }
+        ]
+      },
+      {
+        "key": "i",
+        "shot": "pj-floor-jobs",
+        "voice": "Then they open the Floor screen on the tablet, pick their name, and tap Start on their job.",
+        "zoom": "jobs",
+        "pops": [
+          {
+            "on": "Start",
+            "kind": "arrow",
+            "rect": "start",
+            "text": "Tap Start",
+            "from": "bottom-left"
+          },
+          {
+            "on": "tablet",
+            "kind": "sticker",
+            "icon": "📱",
+            "text": "Built for a tablet",
+            "tone": "teal",
+            "at": [
+              0.12,
+              0.3
+            ]
+          }
+        ]
+      },
+      {
+        "key": "j",
+        "shot": "pj-floor-run",
+        "voice": "When it is done they tap Finished and count the units. The order is now in progress on the board.",
+        "zoom": "running",
+        "pops": [
+          {
+            "on": "Finished",
+            "kind": "arrow",
+            "rect": "finished",
+            "text": "Finished",
+            "from": "bottom-left"
+          },
+          {
+            "on": "done",
+            "kind": "confetti"
+          }
+        ]
+      }
+    ]
   }
 ]

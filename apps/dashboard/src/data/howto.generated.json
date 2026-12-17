@@ -493,6 +493,28 @@
     "For a direct job, the portal shows where to send it, and says not to send it back to ATAM.",
     "A finished goods photo is needed before the job can be marked as complete."
    ]
+  },
+  {
+   "id": "job-to-production",
+   "title": "Getting a job into production",
+   "section": "Production",
+   "level": "Managers and admins",
+   "summary": "Taking an order from awaiting stock to in progress: release it, plan it, give it to a person, and how they start it on the floor.",
+   "page": "production",
+   "pageLabel": "Production",
+   "seconds": 79,
+   "steps": [
+    "Here is how a job gets into production. The board shows every order's stage: awaiting stock, ready to produce, queued, and in progress.",
+    "Ready to make, but still stuck in awaiting stock? Open the order and press Release to production. Managers and admins can do this.",
+    "Add a reason if you like, then confirm. The order moves to ready to produce, and nothing changes in DecoNetwork.",
+    "Next, re-plan production. The planner puts the ready jobs onto machines, and they show as queued.",
+    "Now give each job a person. On the Crew page, the jobs nobody has yet are listed here.",
+    "Press suggest for all, and Flow recommends who should do each job, with the reasons: skill, past work, and who is free.",
+    "Tick the ones you like and press assign. You can always change them afterwards.",
+    "Or open a single job to pick someone yourself. Choosing a different person needs a short reason, and you can choose the machine too.",
+    "Then they open the Floor screen on the tablet, pick their name, and tap Start on their job.",
+    "When it is done they tap Finished and count the units. The order is now in progress on the board."
+   ]
   }
  ]
 }

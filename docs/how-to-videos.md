@@ -30,6 +30,7 @@ Short, friendly tutorial videos for the team, with a **How-to videos** page in t
 | Artwork, proofs and job packs | Artwork and quality | Managers and production |
 | Quality checks and rework | Artwork and quality | Warehouse and managers |
 | Exceptions: raise, assign, resolve | Admin | Everyone |
+| Getting a job into production | Production | Managers and admins |
 | Order rules | Orders | Managers and admins |
 | Suppliers and the catalogue | Stock and buying | Managers and admins |
 | Stock-takes | Stock and buying | Warehouse and managers |
