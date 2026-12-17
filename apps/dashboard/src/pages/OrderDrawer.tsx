@@ -1,3 +1,4 @@
+import { ReleaseToProduction } from '../components/ReleaseToProduction';
 import { WorksheetButton } from '../components/WorksheetButton';
 import { ArtThumb } from '../components/ArtThumb';
 import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
@@ -88,6 +89,7 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
   const orderActions = (
     <div className="row wrap" style={{ gap: 8 }}>
       <WorksheetButton order={o} />
+      <ReleaseToProduction orderId={o.id} orderRef={o.order_ref} status={o.order_status} />
       <Button icon="artwork" onClick={() => navigate('artwork/' + o.order_ref.replace('#', ''))} title="Opens this order in Artwork & Job Packs, where files are uploaded, approved and made into a job pack">Add artwork</Button>
       <Button icon="producers" disabled={!canAct} title={canAct ? 'Opens a new consignment with this order\'s lines ready to pick' : 'Your role cannot create consignments'} onClick={() => setSendDlg(true)}>Send to a decorator</Button>
     </div>);

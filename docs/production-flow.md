@@ -30,3 +30,12 @@ Built 3 Dec 2026 from Daniel's "Flow Production Question". The database change i
 - Not tested against the live project or the real n8n workflow (neither is changed until you say so). After applying the migration and publishing the Operations workflow: find an order with the tag that is ready for dispatch, press Mark packed, and check it moves and that Dispatch unblocks. Check one no-decoration order (Daniel's trousers example) after the next hourly facts read.
 - The board only reads the tag; if Daniel wants a different test for "needs person packing" (for example by customer), that is a tag rule change, not a code change.
 - Moving cards by hand on the board is still not built.
+
+## Release to production (17 Dec 2026)
+Built from Daniel's "Production" email: an order that was ready to make still sat in Awaiting stock because DecoNetwork status 8 or 9 (awaiting purchase order or stock) maps to Awaiting stock, and the hourly read writes that status back every time.
+- **Button:** on an order in Awaiting stock (managers and admins). `public.order_release_to_production(order, reason)` sets `released_at/by/reason`, marks the stock secured and moves the order to Ready to produce. Audited as `order_released_to_production`.
+- **It sticks:** trigger `flow.orders_release_keep` re-applies it on every update while DecoNetwork still maps to awaiting (so the hourly read cannot undo it, and the order drops off the "needs buying" lists). When DecoNetwork gives any other status the release is cleared and DecoNetwork is in charge again.
+- **Planner:** `flow.scheduler_input` no longer holds a released order for awaiting stock. On hold and awaiting artwork still hold.
+- **Put back:** `public.order_unrelease(order, reason)` (reason required), refused once any job step on the order has started.
+- **Not done:** nothing is written to DecoNetwork, so DecoNetwork still shows the order as waiting until someone changes it there. The screen reads `public.ui_order_release`. Test: `supabase/tests/release_to_production_test.sql`.
+- **How the next steps work:** Ready to produce means it can be made; planning it onto a machine makes it Queued; the operator then sees it on the Floor screen (pick your name, Start, Finished).
