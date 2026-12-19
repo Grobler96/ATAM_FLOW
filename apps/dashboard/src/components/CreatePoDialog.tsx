@@ -26,7 +26,7 @@ function Covered({ orderIds }: { orderIds: string[] }) {
 // Raises purchase orders from the stock that customer orders still need. The product catalogue decides the supplier for each item, so an
 // order that needs items from two suppliers becomes two POs. Third-party orders are pre-set to be delivered straight to their decorator.
 // A PO goes live as soon as it is raised (no draft, no approval); the email to the supplier still waits for a click on the Purchasing page.
-export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean; onClose: () => void; presetOrders?: string[] }) {
+export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { open: boolean; onClose: () => void; presetOrders?: string[]; presetPicks?: Record<string, string> }) {
   const suppliers = useView<SupplierRow>('ui_suppliers'), orders = useView<OrderRow>('ui_orders'), producers = useView<ProducerRow>('ui_producers');
   const shipping = useView<ShippingOptionRow>('ui_supplier_shipping'); const [opt, setOpt] = useState<Record<string, string>>({});
   const buy = useView<BuyLineRow>('ui_order_buy_lines'), dec = useView<OrderDecoratorRow>('ui_order_decorator_named');
@@ -34,7 +34,7 @@ export function CreatePoDialog({ open, onClose, presetOrders }: { open: boolean;
   const [fallback, setFallback] = useState(''); const [reqBy, setReqBy] = useState(''); const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<string[]>([]);
   const [skip, setSkip] = useState<Set<string>>(new Set()); const [dest, setDest] = useState<Record<string, string>>({});
   const toast = useToast();
-  const cat = useView<CatalogueRow>('ui_catalogue'); const [pick, setPick] = useState<Record<string, string>>({});
+  const cat = useView<CatalogueRow>('ui_catalogue'); const [pick, setPick] = useState<Record<string, string>>(() => ({ ...(presetPicks ?? {}) }));
   const bySku = useMemo(() => buildSuggestions(cat.rows.map((r) => ({ supplier_id: r.supplier_id, supplier: r.supplier, sku: r.item_code, cost: r.cost, is_preferred: r.is_preferred, min_qty: r.min_qty, stock: r.stock_available }))), [cat.rows]);
   // Items the person has switched to another supplier, at that supplier's catalogue cost.
   const overrides = useMemo(() => { const m = new Map<string, PlanOverride>(); for (const [sku, sid] of Object.entries(pick)) { const o = bySku.get(sku)?.find((x) => x.supplier_id === sid); if (o) m.set(sku, { id: o.supplier_id, name: o.supplier, cost: o.cost }); } return m; }, [pick, bySku]);
