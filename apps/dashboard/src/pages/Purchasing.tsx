@@ -13,6 +13,7 @@ import { PO_STATUS_LABEL, money, shortDate, within } from '../lib/domain';
 import { dateTime } from '../lib/format';
 import { Num, OrderTags } from '../components/common';
 import { CataloguePanel } from '../components/Catalogue';
+import { ChaseList } from '../components/ChaseList';
 import { CheapestSupplier } from '../components/CheapestSupplier';
 import { ReasonDialog } from '../components/WarehouseDialogs';
 import { ElectronicOrders } from '../components/ElectronicOrders';
@@ -69,6 +70,7 @@ export function PurchasingPage({ route, onCreatePo }: { route: Route; onCreatePo
         <div className="row"><Segmented label="Purchasing section" value={mode} options={[{ id: 'pos', label: 'Purchase orders' }, { id: 'discrepancies', label: `Discrepancies (${disc.rows.length})` }, { id: 'emails', label: `Emails (${comms.rows.filter((c) => ['pending_review', 'draft', 'failed'].includes(c.status)).length})` }, { id: 'electronic', label: `Supplier orders (${etx.rows.filter((t) => t.status === 'pending_review' || t.status === 'failed').length})` }, { id: 'suppliers', label: 'Suppliers' }, { id: 'cheapest', label: 'Cheapest supplier' }, { id: 'catalogue', label: 'Product catalogue' }]} onChange={setMode} />
           {canAct && <Button onClick={() => void chaseAll()} title="Draft a chase email for every late or unacknowledged PO. Nothing is sent until you approve it.">Draft chases for late POs</Button>}{canAct && <Button variant="primary" icon="plus" onClick={onCreatePo}>Create PO</Button>}</div></div>
       {mode === 'pos' && <DecoLinkCard />}
+      {mode === 'pos' && <ChaseList pos={pos.rows} />}
       {mode === 'pos' && <Panel flush><DataTable<PoRow> rows={pos.rows} columns={cols} rowKey={(p) => p.po_id} loading={pos.loading} error={pos.error} onRetry={() => void pos.refresh()} views={views} filters={filters} storageKey="purchasing" exportName="purchase-orders" defaultTab="open"
         searchText={(p) => [p.po_ref, p.supplier, (p.source_orders ?? []).join(' '), p.po_status, p.delivery_status].join(' ')} searchPlaceholder="Search PO, supplier, order…" onRowClick={(p) => navigate('purchasing/' + p.po_id)} activeKey={open} rowTone={(p) => (p.is_late ? 'critical' : p.open_discrepancies ? 'high' : '')}
         defaultSort={{ col: 'exp', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>}
