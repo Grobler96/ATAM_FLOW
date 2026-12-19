@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v122', date: '2026-12-19', status: 'built', areas: ['Production', 'Floor'], title: 'Wall screen: the whole day on one big monitor',
+    summary: 'A new Wall screen page shows the day at a glance in large print, so anyone walking past can see where ATAM stands without logging in to anything or asking.',
+    changes: ['Big numbers for overdue, due today, waiting for stock, ready to make, being made and ready to send.', 'A list of who is on which job and machine right now, and a note when jobs are running late or held up.', 'It refreshes itself every couple of minutes. It only reads, so nobody can change anything from it.'],
+    watch: 'Open Wall screen on the workshop monitor and leave it up for a morning. Tell Oliver if a number looks wrong or the print is too small to read from across the room.' },
   { v: 'v116', date: '2026-12-19', status: 'built', areas: ['Production', 'Floor'], title: 'Floor screen: it now tells you what to do next, and why',
     summary: 'Daniel asked how Gill knows which job to do next. When you have no job running, the Floor screen now shows one big Up next card with the job, why it is next (late, due soon, or when it is planned and on which machine) and a Start button. A line at the top shows how big your queue is.',
     changes: ['The Up next card is the first job in your plan. The rest of your jobs sit under it, as before.', 'The queue line shows how many jobs and pieces you have, about how long they take, and when the last one is planned to finish. If some jobs have no time estimate it says so.', 'Nothing about starting or finishing has changed. The same Start, Finished and Stop for now buttons are used, and nothing is written to DecoNetwork.'],
