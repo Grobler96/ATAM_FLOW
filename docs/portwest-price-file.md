@@ -11,7 +11,7 @@ The Catalogue page's "Load a supplier's price file" box has a fourth layout, "Po
 
 ## Which price is used
 
-The last price column, the one headed with the 3% rate: the 2027 price after the 3% reduction. If a file has no such column it uses the "2027 ... GBP" column. The notes shown after reading say which one was used. Check with Daniel that the 3% is a discount we really get; if it is not, the list price is the "2027 A3 GBP Draft" column.
+The last price column, the one headed with the 3% rate: the 2027 price after the 3% reduction. If a file has no such column it uses the "2027 ... GBP" column. The notes shown after reading say which one was used. The 3% is a discount we really get (confirmed with Daniel), so this is the price used. If that ever changes, the list price is the "2027 A3 GBP Draft" column.
 
 ## How items are matched
 
