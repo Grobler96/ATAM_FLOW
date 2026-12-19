@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v123', date: '2026-12-19', status: 'built', areas: ['Purchasing'], title: 'Late deliveries: a chase list with a ready-written note for each supplier',
+  { v: 'v123', date: '2026-12-19', status: 'live', pr: 168, areas: ['Purchasing'], title: 'Late deliveries: a chase list with a ready-written note for each supplier',
     summary: 'Chasing a late delivery meant spotting it, then writing the email. Purchasing now shows a Worth chasing box listing purchase orders that are late, or due in the next two days, with a drafted note to the supplier for each.',
     changes: ['Late ones come first, the most late at the top, then those due today or in the next two days. Received, cancelled and unsent orders are left out.', 'Press Draft a chase note to see a short polite message naming the purchase order and how many units are still to come. Copy it into your own email.', 'It never sends anything from Flow.'],
     watch: 'Open Purchasing and check the listed orders really are late or due soon. Check the note reads right before you send it.' },
@@ -28,7 +28,7 @@ export const UPDATES: UpdateEntry[] = [
     summary: 'When an order is late, on hold or stuck waiting for stock, its screen now offers a "Draft a delay message" button. It writes a polite, honest note for you to copy into your own email.',
     changes: ['It uses the customer\'s first name, the order number and the original due date, and gives a simple reason (waiting on stock, on hold, or running late).', 'You can type a new date to promise. If you do not, it says you will confirm a date once you have a firm one, so it never invents one.', 'You can edit the text before copying it. It never sends anything, and it keeps supplier and internal details out of the message.'],
     watch: 'Read the draft before you send it and change anything that is not right for that customer.' },
-  { v: 'v120', date: '2026-12-19', status: 'built', areas: ['Purchasing', 'Analytics'], title: 'Price-change guard: Flow now remembers supplier price changes and flags the orders they hit',
+  { v: 'v120', date: '2026-12-19', status: 'live', pr: 167, areas: ['Purchasing', 'Analytics'], title: 'Price-change guard: Flow now remembers supplier price changes and flags the orders they hit',
     summary: 'Flow only kept the current supplier price, so it could not tell when a price file had raised a cost. It now keeps the old and new price every time a cost changes, and the Analytics page shows the changes and which open orders now cost more to make.',
     changes: ['Every change to a supplier cost is recorded with the old price, the new price and when. Nothing before today can be recovered, so the list starts empty and fills as price files are loaded.', 'Analytics has a Supplier price changes panel: open orders whose stock cost moved (extra cost in pounds), and the latest changes.', 'It only records and reports. It changes no prices, orders or purchase orders, and sends nothing.'],
     watch: 'Nothing will show until the next supplier price file is loaded. After that, open Analytics and check the panel lists the items that changed and the orders using them.' },
