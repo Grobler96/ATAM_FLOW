@@ -48,6 +48,13 @@ export function switchPicks(supplierId: string, needs: readonly SwitchNeed[], by
   return picks;
 }
 
+// The Buy from picks that follow a supplier plan (item code -> supplier id), so a recommended plan can be put straight into the Raise purchase orders box.
+export function planPicks(plan: { baskets: readonly { supplier_id: string; lines: readonly { sku: string }[] }[] }): Record<string, string> {
+  const picks: Record<string, string> = {};
+  for (const b of plan.baskets) for (const l of b.lines) picks[l.sku] = b.supplier_id;
+  return picks;
+}
+
 export function samePicks(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every((k) => a[k] === b[k]);

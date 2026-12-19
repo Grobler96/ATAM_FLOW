@@ -1,4 +1,6 @@
 import { ReleaseToProduction } from '../components/ReleaseToProduction';
+import { whyStuck } from '../lib/whyStuck';
+import { DelayMessage } from '../components/DelayMessage';
 import { WorksheetButton } from '../components/WorksheetButton';
 import { ArtThumb } from '../components/ArtThumb';
 import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
@@ -32,7 +34,7 @@ import { dtfStatusWords, fileWords, hasFile, itemsFor, lightDetail, preprodFor, 
 import { decisionFor, outcomeLabel, outcomeTone, scopeLabel, tagText, tagsFor, type DecisionRow, type TagRow } from '../lib/orderRules';
 import { SelectionCompare } from '../components/SelectionCompare';
 import type { ExceptionRow } from '../types';
-import type { AllocationDecision, ArtworkStatusRow, ArtworkVersionRow, BinRow, CustodyRow, JobPackRow, MovementRow, OrderLineRow, OrderRow, PoRow, QueueRow, SelectionRow, TpOrderRow } from '../data/types';
+import type { AllocationDecision, PoLineRow, ArtworkStatusRow, ArtworkVersionRow, BinRow, CustodyRow, JobPackRow, MovementRow, OrderLineRow, OrderRow, PoRow, QueueRow, SelectionRow, TpOrderRow } from '../data/types';
 
 type Tab = 'overview' | 'lines' | 'artwork' | 'production' | 'producer' | 'purchasing' | 'warehouse' | 'exceptions' | 'changes' | 'history';
 interface Hist { at: string; kind: string; title: string; detail: string; actor: string | null }
@@ -51,7 +53,7 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
   const lines = useView<OrderLineRow>('ui_order_lines'), decisions = useView<AllocationDecision>('ui_allocation_decisions'), queue = useView<QueueRow>('ui_production_queue'), custody = useView<CustodyRow>('ui_custody');
   const artFiles = useView<ArtworkFileRow>('ui_artwork_files'), artStat = useView<ArtworkStatusRow>('ui_artwork_status'), artVer = useView<ArtworkVersionRow>('ui_artwork_versions'), packs = useView<JobPackRow>('ui_job_packs');
   const tpo = useView<TpOrderRow>('ui_tp_orders'), moves = useView<MovementRow>('ui_tp_movements'), pos = useView<PoRow>('ui_purchase_orders'), sel = useView<SelectionRow>('ui_selection');
-  const bins = useView<BinRow>('ui_bins'), ex = useView<ExceptionRow>('ui_exceptions'), acc = useView<Acc>('ui_order_accountability');
+  const bins = useView<BinRow>('ui_bins'), ex = useView<ExceptionRow>('ui_exceptions'), acc = useView<Acc>('ui_order_accountability'), poLineRows = useView<PoLineRow>('ui_po_lines');
   const hist = useRpcList<Hist>('ui_order_history', { p_order: o?.id ?? '00000000-0000-0000-0000-000000000000' }, [o?.id], 0);
   const chg = useView<ChangeRow>('ui_order_changes'); const pen = useView<PenRow>('ui_pen'); const orderTagRows = useView<TagRow>('ui_order_tags'), ruleRows = useView<DecisionRow>('ui_routing_decisions'); const profitRows = useView<OrderProfitRow>('ui_order_profit'); const prepRows = useView<PreprodRow>('ui_preproduction'), dtfRows = useView<DtfItemRow>('ui_dtf_items'); const [assign, setAssign] = useState<QueueRow | null>(null);
   const { canAct, role, senior } = useCtx(); const toast = useToast(); const scopeRows = useView<OrderScopeRow>('ui_order_scope'); const [tpOpen, setTpOpen] = useState(false);
@@ -100,6 +102,8 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
       {tab === 'overview' && d && <div className="stack" style={{ gap: 16 }}>
         {o && scopeRows.rows.find((x) => x.order_id === o.id)?.scope === 'unclassified' && <div className="callout soft" role="status" data-testid="unclassified-note"><b>Nothing says whether this order is third party, so Flow treats it as an in-house order.</b> A third-party order is marked by DecoNetwork's Priority Order flag, which Flow reads every hour, or by a person here. This order has neither. To make it third party, set the Priority Order flag in DecoNetwork and wait up to an hour, or {senior ? <Button size="sm" onClick={() => setTpOpen(true)}>Make it third-party here</Button> : 'ask a manager or admin to make it third-party here'}.</div>}
         {orderActions}
+        {(() => { const st = whyStuck(o, d.lines, poLineRows.rows, pos.rows); return st ? <div className="callout" role="status" data-testid="why-stuck"><b>{st.title}</b><ul style={{ margin: '6px 0', paddingLeft: 18 }}>{st.points.map((x) => <li key={x}>{x}</li>)}</ul>{st.next && <span className="muted">Next: {st.next}</span>}</div> : null; })()}
+        <DelayMessage o={o} />
         <Facts items={[['Due / dispatch', <DueCell key="d" days={o.days_to_due} date={o.due_date} />], ['Priority', `${PRIORITY[o.priority]?.label}${o.is_vip ? ' · VIP' : ''}`], ['Units', <Num key="u" v={o.total_units} />], ['Value', money(o.order_value)], ['Margin over stock cost', (() => { const pr = profitRows.rows.find((x) => x.order_id === o.id); const d = marginDetail(pr); return <span key="m" title={d ?? undefined}><Status tone={marginTone(pr)} plain>{marginWords(pr)}</Status>{d && <span className="dim" style={{ display: 'block', fontSize: 12 }}>{d}</span>}</span>; })()], ['Methods', o.decoration_methods.map((m) => METHOD_LABEL[m] ?? m).join(', ') || 'None recorded'],
           ['Stock', <Status key="s" tone={ss.tone}>{ss.label}</Status>], ['Shipping', o.shipping_method], ['Ordered', shortDate(o.order_date)], ['Last updated', dateTime(o.updated_at)], ['Status reason', o.status_reason], ['Notes', o.production_notes]]} />
         <OrderDecorator orderId={o.id} />
