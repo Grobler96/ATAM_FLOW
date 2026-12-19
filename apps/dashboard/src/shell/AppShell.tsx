@@ -45,6 +45,7 @@ import { ControlPage } from '../pages/Control';
 import { WastePage } from '../pages/Waste';
 import { CrewPage } from '../pages/Crew';
 import { FloorPage } from '../pages/Floor';
+import { WallPage } from '../pages/Wall';
 import { XmasBanner, Santa, Snowfall } from '../components/Xmas';
 import '../shell/shell.css';
 
@@ -56,7 +57,7 @@ export function AppShell({ session }: { session: Session }) {
 function Frame() {
   const route = useRoute(); const { email } = useCtx(); const runner = useRunner();
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('atamflow.collapsed') === '1'; } catch { return false; } });
-  const [mobileOpen, setMobileOpen] = useState(false); const [palette, setPalette] = useState(false); const [poOpen, setPoOpen] = useState(false); const [help, setHelp] = useState(false); const [poPreset, setPoPreset] = useState<string[]>([]); const [qcDlg, setQcDlg] = useState<{ orderId?: string } | null>(null); const [moveDlg, setMoveDlg] = useState<{ orders?: string[] } | null>(null); const [labelDlg, setLabelDlg] = useState<{ type?: string; refs?: string[] } | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false); const [palette, setPalette] = useState(false); const [poOpen, setPoOpen] = useState(false); const [help, setHelp] = useState(false); const [poPreset, setPoPreset] = useState<string[]>([]); const [poPicks, setPoPicks] = useState<Record<string, string>>({}); const [qcDlg, setQcDlg] = useState<{ orderId?: string } | null>(null); const [moveDlg, setMoveDlg] = useState<{ orders?: string[] } | null>(null); const [labelDlg, setLabelDlg] = useState<{ type?: string; refs?: string[] } | null>(null);
   const chord = useRef(0);
   useEffect(() => { try { localStorage.setItem('atamflow.collapsed', collapsed ? '1' : '0'); } catch { /* storage unavailable */ } }, [collapsed]);
   useEffect(() => setMobileOpen(false), [route.raw]);
@@ -74,7 +75,7 @@ function Frame() {
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, []);
 
-  useEffect(() => { const h = (e: Event) => { setPoPreset((e as CustomEvent<string[]>).detail ?? []); setPoOpen(true); }; window.addEventListener('atamflow:create-po', h); return () => window.removeEventListener('atamflow:create-po', h); }, []);
+  useEffect(() => { const h = (e: Event) => { const d = (e as CustomEvent<string[] | { orders?: string[]; picks?: Record<string, string> }>).detail; setPoPreset(Array.isArray(d) ? d : d?.orders ?? []); setPoPicks(Array.isArray(d) ? {} : d?.picks ?? {}); setPoOpen(true); }; window.addEventListener('atamflow:create-po', h); return () => window.removeEventListener('atamflow:create-po', h); }, []);
   useEffect(() => { const h = (e: Event) => setLabelDlg((e as CustomEvent<{ type?: string; refs?: string[] }>).detail ?? {}); window.addEventListener('atamflow:generate-labels', h); return () => window.removeEventListener('atamflow:generate-labels', h); }, []);
   useEffect(() => { const h = (e: Event) => setMoveDlg((e as CustomEvent<{ orders?: string[] }>).detail ?? {}); window.addEventListener('atamflow:send-to-producer', h); return () => window.removeEventListener('atamflow:send-to-producer', h); }, []);
   useEffect(() => { const h = (e: Event) => setQcDlg((e as CustomEvent<{ orderId?: string }>).detail ?? {}); window.addEventListener('atamflow:record-qc', h); return () => window.removeEventListener('atamflow:record-qc', h); }, []);
@@ -91,7 +92,7 @@ function Frame() {
           <CutOffBanner />
           {page === 'home' && <Home />}{page === 'orders' && <OrdersPage route={route} />}{page === 'ih-orders' && <OrdersPage route={route} mode="ih" />}{page === 'tp-orders' && <OrdersPage route={route} mode="tp" />}{page === 'pen' && <PenPage route={route} />}{page === 'rules' && <OrderRulesPage route={route} />}{page === 'preprod' && <PreproductionPage route={route} />}{page === 'embroidery' && <EmbroideryPage route={route} />}{page === 'dtf-prints' && <DtfPrintsPage route={route} />}{page === 'dtf-3pd' && <DtfThirdPartyPage route={route} />}{page === 'howto' && <HowToPage route={route} />}{page === 'update-log' && <UpdateLogPage route={route} />}{page === 'suppliers' && <SuppliersPage />}{page === 'production' && <ProductionPage route={route} />}{page === 'stock' && <StockPage route={route} />}
           {page === 'purchasing' && <PurchasingPage route={route} onCreatePo={() => setPoOpen(true)} />}{page === 'producers' && <ProducersPage route={route} />}{page === 'warehouse' && <WarehousePage route={route} />}{page === 'dispatch' && <DispatchPage route={route} />}{page === 'stocktake' && <StockTakesPage route={route} />}{(page === 'goods-in' || page === 'ih-goods-in') && <GoodsInPage />}{page === 'quality' && <QualityPage route={route} />}
-          {page === 'artwork' && <ArtworkPage route={route} />}{page === 'exceptions' && <ExceptionsPage route={route} />}{page === 'labels' && <LabelsPage route={route} />}{page === 'analytics' && <AnalyticsPage />}{page === 'control' && <ControlPage />}{page === 'waste' && <WastePage />}{page === 'crew' && <CrewPage />}{page === 'floor' && <FloorPage />}{page === 'settings' && <SettingsPage />}
+          {page === 'wall' && <WallPage />}{page === 'artwork' && <ArtworkPage route={route} />}{page === 'exceptions' && <ExceptionsPage route={route} />}{page === 'labels' && <LabelsPage route={route} />}{page === 'analytics' && <AnalyticsPage />}{page === 'control' && <ControlPage />}{page === 'waste' && <WastePage />}{page === 'crew' && <CrewPage />}{page === 'floor' && <FloorPage />}{page === 'settings' && <SettingsPage />}
           {!NAV.some((n) => n.id === page) && <div className="state"><h3>Page not found</h3><a href="#/">Back to the Command Centre</a></div>}
         </main>
         <StatusBar />
@@ -101,7 +102,7 @@ function Frame() {
       <Snowfall />
       <Santa />
       <DanbotPanel />
-      {poOpen && <CreatePoDialog open onClose={() => { setPoOpen(false); setPoPreset([]); }} presetOrders={poPreset} />}
+      {poOpen && <CreatePoDialog open onClose={() => { setPoOpen(false); setPoPreset([]); setPoPicks({}); }} presetOrders={poPreset} presetPicks={poPicks} />}
       {qcDlg && <RecordCheckDialog orderId={qcDlg.orderId} onClose={() => setQcDlg(null)} />}
       {moveDlg && <CreateMovementDialog onClose={() => setMoveDlg(null)} presetOrders={moveDlg.orders} />}
       {labelDlg && <GenerateLabelsDialog open onClose={() => setLabelDlg(null)} presetType={labelDlg.type} presetRefs={labelDlg.refs} />}

@@ -1,4 +1,4 @@
--- Price-change guard (NOT YET APPLIED to the live project: it waits for Oliver's go-ahead).
+-- Price-change guard (NOT YET APPLIED to the live project: it waits for the database tool to be confirmed).
 -- Every time a supplier's catalogue cost for an item changes (for example when a price file is loaded), the old and new cost are kept.
 -- A view then lists open orders that contain an item whose preferred-supplier cost changed in the last 30 days, and what that does to the order's cost.
 -- It only records and reports. It changes no prices, orders or purchase orders, and sends nothing.

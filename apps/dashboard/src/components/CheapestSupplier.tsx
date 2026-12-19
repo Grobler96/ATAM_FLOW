@@ -8,6 +8,7 @@ import { money } from '../lib/domain';
 import type { BuyLineRow, CatalogueRow } from '../data/types';
 import type { ShippingOptionRow } from '../lib/supplierCards';
 import { cheaperElsewhere, compareSuppliers, type Basket, type Offer, type Plan } from '../lib/supplierCompare';
+import { planPicks } from '../lib/poSwitch';
 
 interface SupplierLite { id: string; name: string; lead_time_days: number | null; min_order_value: number | null }
 const days = (n: number | null) => (n == null ? 'not known' : `${n} day${n === 1 ? '' : 's'}`);
@@ -17,7 +18,9 @@ const deliveryWords = (b: Basket) => (!b.delivery.known ? 'no delivery option se
 // Which supplier to buy from: prices at every supplier we hold a price from, plus their delivery, for what customer orders still need. It advises only.
 export function CheapestSupplier() {
   const cat = useView<CatalogueRow>('ui_catalogue'), buy = useView<BuyLineRow>('ui_order_buy_lines'), sup = useView<SupplierLite>('ui_suppliers'), ship = useView<ShippingOptionRow>('ui_supplier_shipping');
-  const { senior } = useCtx(); const toast = useToast();
+  const { senior, canAct } = useCtx(); const toast = useToast();
+  // Opens the Raise purchase orders box with this plan already chosen. Nothing is raised until the person checks it and presses Raise.
+  const raise = (p: Plan) => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: { orders: [], picks: p.name === 'current' ? {} : planPicks(p) } }));
   const offers = useMemo<Offer[]>(() => cat.rows.map((r) => ({ supplier_id: r.supplier_id, supplier: r.supplier, sku: r.item_code, cost: r.cost, is_preferred: r.is_preferred })), [cat.rows]);
   const needs = useMemo(() => buy.rows.map((l) => ({ sku: l.sku, qty: l.qty_needed })), [buy.rows]);
   const cmp = useMemo(() => compareSuppliers(needs, offers, sup.rows, ship.rows), [needs, offers, sup.rows, ship.rows]);
@@ -37,6 +40,7 @@ export function CheapestSupplier() {
             <p>{needs.length} item{needs.length === 1 ? '' : 's'} still to buy. Prices are before VAT; delivery is each supplier's default option.</p>
             {cmp.recommended_kind === 'current' && <div className="callout soft" role="status"><b>Your preferred suppliers are already the cheapest way:</b> {planWords(rec)} ({money(rec.total)} in all).</div>}
             {cmp.recommended_kind !== 'current' && <div className="callout" role="status" data-testid="cheapest-saving"><b>{cmp.recommended_kind === 'split' ? `Buying from ${rec.baskets.length} suppliers` : `Buying everything from ${rec.baskets[0]?.supplier}`} would cost {money(rec.total)}</b>{cmp.saving > 0 ? <> against {money(cmp.current.total)} with your preferred suppliers: <b>save {money(cmp.saving)}</b></> : ''}. {planWords(rec)}.</div>}
+            {canAct && rec.baskets.length > 0 && <div className="row wrap" style={{ gap: 12 }}><Button variant="primary" onClick={() => raise(rec)} data-testid="cheapest-raise">{cmp.recommended_kind === 'current' ? 'Raise these purchase orders' : 'Raise purchase orders using this plan'}</Button><span className="dim">Opens the Raise purchase orders box with this plan filled in. You check it and press Raise.</span></div>}
             {unpricedNote && <p className="dim">{rec.uncovered.length} item{rec.uncovered.length === 1 ? ' has' : 's have'} no price from any supplier, so {rec.uncovered.length === 1 ? 'it is' : 'they are'} not in these totals: {rec.uncovered.slice(0, 6).join(', ')}{rec.uncovered.length > 6 ? '…' : ''}.</p>}
             <table className="table" aria-label="Supplier baskets"><thead><tr><th>Supplier</th><th>Items priced</th><th>Goods</th><th>Delivery</th><th>Total</th><th>Arrives in</th><th></th></tr></thead>
               <tbody>{cmp.baskets.map((b) => (
