@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v122', date: '2026-12-19', status: 'built', areas: ['Production', 'Floor'], title: 'Wall screen: the whole day on one big monitor',
+    summary: 'A new Wall screen page shows the day at a glance in large print, so anyone walking past can see where ATAM stands without logging in to anything or asking.',
+    changes: ['Big numbers for overdue, due today, waiting for stock, ready to make, being made and ready to send.', 'A list of who is on which job and machine right now, and a note when jobs are running late or held up.', 'It refreshes itself every couple of minutes. It only reads, so nobody can change anything from it.'],
+    watch: 'Open Wall screen on the workshop monitor and leave it up for a morning. Tell Oliver if a number looks wrong or the print is too small to read from across the room.' },
   { v: 'v121', date: '2026-12-19', status: 'built', areas: ['Orders', 'Customers'], title: 'Late orders: a ready-written delay message for the customer',
     summary: 'When an order is late, on hold or stuck waiting for stock, its screen now offers a "Draft a delay message" button. It writes a polite, honest note for you to copy into your own email.',
     changes: ['It uses the customer\'s first name, the order number and the original due date, and gives a simple reason (waiting on stock, on hold, or running late).', 'You can type a new date to promise. If you do not, it says you will confirm a date once you have a firm one, so it never invents one.', 'You can edit the text before copying it. It never sends anything, and it keeps supplier and internal details out of the message.'],
