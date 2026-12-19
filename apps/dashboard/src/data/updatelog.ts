@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v118', date: '2026-12-19', status: 'built', areas: ['Orders'], title: 'Order screen: it now explains why an order is stuck',
+    summary: 'Daniel kept asking why an order was sitting in Awaiting stock. Opening an order that is in Awaiting stock or on hold now shows a box at the top saying why in plain English, and what to do next.',
+    changes: ['For Awaiting stock it says whether items still need buying, whether stock is on its way and on which purchase order and date, or whether everything is already reserved and only DecoNetwork still says waiting.', 'It adds DecoNetwork\'s own note and how close the due date is, and points to the next step: raise a purchase order, wait for the delivery, or use Release to production.', 'For an order on hold it shows the reason given.', 'It only explains. Nothing about an order is changed, and nothing is written to DecoNetwork.'],
+    watch: 'Open an order in Awaiting stock and check the box matches what you know about it. If the reason looks wrong, tell Oliver the order number.' },
   { v: 'v116', date: '2026-12-19', status: 'built', areas: ['Production', 'Floor'], title: 'Floor screen: it now tells you what to do next, and why',
     summary: 'Daniel asked how Gill knows which job to do next. When you have no job running, the Floor screen now shows one big Up next card with the job, why it is next (late, due soon, or when it is planned and on which machine) and a Start button. A line at the top shows how big your queue is.',
     changes: ['The Up next card is the first job in your plan. The rest of your jobs sit under it, as before.', 'The queue line shows how many jobs and pieces you have, about how long they take, and when the last one is planned to finish. If some jobs have no time estimate it says so.', 'Nothing about starting or finishing has changed. The same Start, Finished and Stop for now buttons are used, and nothing is written to DecoNetwork.'],
