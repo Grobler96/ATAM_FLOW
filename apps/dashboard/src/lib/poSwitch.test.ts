@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSuggestions } from './poSuggest';
-import { noChoiceNote, samePicks, switchChoices, switchPicks } from './poSwitch';
+import { noChoiceNote, planPicks, samePicks, switchChoices, switchPicks } from './poSwitch';
 import type { Offer, ShipOption } from './supplierCompare';
 
 const O = (supplier_id: string, sku: string, cost: number | null, extra: Partial<Offer> = {}): Offer => ({ supplier_id, supplier: supplier_id.toUpperCase(), sku, cost, is_preferred: false, ...extra });
@@ -50,6 +50,15 @@ describe('switchPicks', () => {
   });
   it('gives no picks for a supplier that prices none of the items', () => {
     expect(switchPicks('x', needs, by)).toEqual({});
+  });
+});
+
+describe('planPicks', () => {
+  it('sends every item in each supplier basket to that supplier', () => {
+    expect(planPicks({ baskets: [{ supplier_id: 'p', lines: [{ sku: 'A' }, { sku: 'B' }] }, { supplier_id: 'r', lines: [{ sku: 'C' }] }] })).toEqual({ A: 'p', B: 'p', C: 'r' });
+  });
+  it('gives nothing for an empty plan', () => {
+    expect(planPicks({ baskets: [] })).toEqual({});
   });
 });
 
