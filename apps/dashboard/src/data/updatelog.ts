@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v120', date: '2026-12-19', status: 'in_progress', areas: ['Purchasing', 'Orders'], title: 'Price-change guard: remember supplier price changes and flag the orders they hit',
+    summary: 'Flow only kept the current supplier price, so it could not tell when a price file had raised a cost. This keeps the old and new price every time a cost changes, and works out which open orders now cost more to make because of it.',
+    changes: ['Written and tested, but not switched on yet. It waits for Oliver to say go.', 'It only records and reports. It changes no prices, orders or purchase orders and sends nothing.', 'Once on, a screen will list the price changes and the open orders they affect, with the extra cost on each.'],
+    watch: 'Nothing to check yet.' },
   { v: 'v116', date: '2026-12-19', status: 'built', areas: ['Production', 'Floor'], title: 'Floor screen: it now tells you what to do next, and why',
     summary: 'Daniel asked how Gill knows which job to do next. When you have no job running, the Floor screen now shows one big Up next card with the job, why it is next (late, due soon, or when it is planned and on which machine) and a Start button. A line at the top shows how big your queue is.',
     changes: ['The Up next card is the first job in your plan. The rest of your jobs sit under it, as before.', 'The queue line shows how many jobs and pieces you have, about how long they take, and when the last one is planned to finish. If some jobs have no time estimate it says so.', 'Nothing about starting or finishing has changed. The same Start, Finished and Stop for now buttons are used, and nothing is written to DecoNetwork.'],
