@@ -1,5 +1,6 @@
 import { ReleaseToProduction } from '../components/ReleaseToProduction';
 import { whyStuck } from '../lib/whyStuck';
+import { DelayMessage } from '../components/DelayMessage';
 import { WorksheetButton } from '../components/WorksheetButton';
 import { ArtThumb } from '../components/ArtThumb';
 import { matchWorksheetDesign, type WorksheetDesignRow } from '../lib/worksheetDesigns';
@@ -102,6 +103,7 @@ export function OrderDrawer({ orderRef, onClose }: { orderRef: string; onClose: 
         {o && scopeRows.rows.find((x) => x.order_id === o.id)?.scope === 'unclassified' && <div className="callout soft" role="status" data-testid="unclassified-note"><b>Nothing says whether this order is third party, so Flow treats it as an in-house order.</b> A third-party order is marked by DecoNetwork's Priority Order flag, which Flow reads every hour, or by a person here. This order has neither. To make it third party, set the Priority Order flag in DecoNetwork and wait up to an hour, or {senior ? <Button size="sm" onClick={() => setTpOpen(true)}>Make it third-party here</Button> : 'ask a manager or admin to make it third-party here'}.</div>}
         {orderActions}
         {(() => { const st = whyStuck(o, d.lines, poLineRows.rows, pos.rows); return st ? <div className="callout" role="status" data-testid="why-stuck"><b>{st.title}</b><ul style={{ margin: '6px 0', paddingLeft: 18 }}>{st.points.map((x) => <li key={x}>{x}</li>)}</ul>{st.next && <span className="muted">Next: {st.next}</span>}</div> : null; })()}
+        <DelayMessage o={o} />
         <Facts items={[['Due / dispatch', <DueCell key="d" days={o.days_to_due} date={o.due_date} />], ['Priority', `${PRIORITY[o.priority]?.label}${o.is_vip ? ' · VIP' : ''}`], ['Units', <Num key="u" v={o.total_units} />], ['Value', money(o.order_value)], ['Margin over stock cost', (() => { const pr = profitRows.rows.find((x) => x.order_id === o.id); const d = marginDetail(pr); return <span key="m" title={d ?? undefined}><Status tone={marginTone(pr)} plain>{marginWords(pr)}</Status>{d && <span className="dim" style={{ display: 'block', fontSize: 12 }}>{d}</span>}</span>; })()], ['Methods', o.decoration_methods.map((m) => METHOD_LABEL[m] ?? m).join(', ') || 'None recorded'],
           ['Stock', <Status key="s" tone={ss.tone}>{ss.label}</Status>], ['Shipping', o.shipping_method], ['Ordered', shortDate(o.order_date)], ['Last updated', dateTime(o.updated_at)], ['Status reason', o.status_reason], ['Notes', o.production_notes]]} />
         <OrderDecorator orderId={o.id} />
