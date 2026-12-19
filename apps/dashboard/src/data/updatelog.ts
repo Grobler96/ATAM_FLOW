@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v119', date: '2026-12-19', status: 'built', areas: ['Analytics', 'Orders'], title: 'Margin watch: open orders that are losing money or running thin',
+    summary: 'When a supplier raises a price, orders already sold at the old price can quietly stop making money. The Analytics page now has a Margin watch list that shows open orders where the stock now costs more than the order sells for, or leaves less than 15% over stock cost.',
+    changes: ['Losing orders are listed first, then thin ones, with the amount and percentage left over stock cost.', 'Where only some lines have a price and a cost, it says so, so nobody over-trusts the figure.', 'Click an order to open it. It uses the same margin figure already shown on the Orders page, so it needs no new data.'],
+    watch: 'This works from today\'s catalogue prices. It does not yet say which price file caused a change. That needs price history, which is a separate step.' },
   { v: 'v116', date: '2026-12-19', status: 'built', areas: ['Production', 'Floor'], title: 'Floor screen: it now tells you what to do next, and why',
     summary: 'Daniel asked how Gill knows which job to do next. When you have no job running, the Floor screen now shows one big Up next card with the job, why it is next (late, due soon, or when it is planned and on which machine) and a Start button. A line at the top shows how big your queue is.',
     changes: ['The Up next card is the first job in your plan. The rest of your jobs sit under it, as before.', 'The queue line shows how many jobs and pieces you have, about how long they take, and when the last one is planned to finish. If some jobs have no time estimate it says so.', 'Nothing about starting or finishing has changed. The same Start, Finished and Stop for now buttons are used, and nothing is written to DecoNetwork.'],
