@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v121', date: '2026-12-19', status: 'built', areas: ['Orders', 'Customers'], title: 'Late orders: a ready-written delay message for the customer',
+    summary: 'When an order is late, on hold or stuck waiting for stock, its screen now offers a "Draft a delay message" button. It writes a polite, honest note for you to copy into your own email.',
+    changes: ['It uses the customer\'s first name, the order number and the original due date, and gives a simple reason (waiting on stock, on hold, or running late).', 'You can type a new date to promise. If you do not, it says you will confirm a date once you have a firm one, so it never invents one.', 'You can edit the text before copying it. It never sends anything, and it keeps supplier and internal details out of the message.'],
+    watch: 'Read the draft before you send it and change anything that is not right for that customer.' },
   { v: 'v118', date: '2026-12-19', status: 'built', areas: ['Orders'], title: 'Order screen: it now explains why an order is stuck',
     summary: 'Daniel kept asking why an order was sitting in Awaiting stock. Opening an order that is in Awaiting stock or on hold now shows a box at the top saying why in plain English, and what to do next.',
     changes: ['For Awaiting stock it says whether items still need buying, whether stock is on its way and on which purchase order and date, or whether everything is already reserved and only DecoNetwork still says waiting.', 'It adds DecoNetwork\'s own note and how close the due date is, and points to the next step: raise a purchase order, wait for the delivery, or use Release to production.', 'For an order on hold it shows the reason given.', 'It only explains. Nothing about an order is changed, and nothing is written to DecoNetwork.'],
