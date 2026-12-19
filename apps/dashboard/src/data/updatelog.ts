@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v123', date: '2026-12-19', status: 'built', areas: ['Purchasing'], title: 'Late deliveries: a chase list with a ready-written note for each supplier',
+    summary: 'Chasing a late delivery meant spotting it, then writing the email. Purchasing now shows a Worth chasing box listing purchase orders that are late, or due in the next two days, with a drafted note to the supplier for each.',
+    changes: ['Late ones come first, the most late at the top, then those due today or in the next two days. Received, cancelled and unsent orders are left out.', 'Press Draft a chase note to see a short polite message naming the purchase order and how many units are still to come. Copy it into your own email.', 'It never sends anything from Flow.'],
+    watch: 'Open Purchasing and check the listed orders really are late or due soon. Check the note reads right before you send it.' },
   { v: 'v122', date: '2026-12-19', status: 'live', pr: 165, areas: ['Production', 'Floor'], title: 'Wall screen: the whole day on one big monitor',
     summary: 'A new Wall screen page shows the day at a glance in large print, so anyone walking past can see where ATAM stands without logging in to anything or asking.',
     changes: ['Big numbers for overdue, due today, waiting for stock, ready to make, being made and ready to send.', 'A list of who is on which job and machine right now, and a note when jobs are running late or held up.', 'It refreshes itself every couple of minutes. It only reads, so nobody can change anything from it.'],
