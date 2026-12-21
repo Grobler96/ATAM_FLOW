@@ -8,6 +8,7 @@ import { ScopeBanner } from '../components/ScopeBanner';
 import { AssignDialog, RecCard } from '../components/CrewParts';
 import { METHOD_LABEL } from '../lib/domain';
 import { crewAction, clock, LEVEL_LABEL, localDay, WEEKDAYS, ymd, type Away, type CrewDay, type HistoryRow, type QualityRow, type RecPlanRow, type Shift, type Skill, type Worker } from '../lib/crew';
+import { autoSummary, chooseAuto } from '../lib/autoAssign';
 import type { MachineRow, QueueRow } from '../data/types';
 
 const Err = ({ m }: { m: string }) => <div className="callout" style={{ borderColor: 'rgba(255,107,107,.5)', background: 'var(--critical-soft)' }} role="alert">{m}</div>;
@@ -36,9 +37,23 @@ function DayBoard() {
       const res = await crewAction('assign_job', { order_id: q.order_id, method: q.method_code, operator_id: r.best.operator_id, recommended_id: r.best.operator_id, reason: '' }); if (res.ok === false) { setErr(`${r.order_ref}: ${String(res.error)}`); break; } n += 1; }
     setPlanBusy(false); if (n) toast.push({ tone: 'good', title: `${n} job(s) assigned`, body: 'You can change any of them.' }); setPlan(null); void refreshAll(); crew.reload();
   }
+  // Everything still without a worker on this day or earlier (so nothing overdue is forgotten)
+  const backlog = useMemo(() => queue.rows.filter((q) => !q.operator_id && ['pending', 'ready'].includes(q.status) && !q.blocked_reason && q.planned_start && localDay(q.planned_start) <= day), [queue.rows, day]);
+  const [autoBusy, setAutoBusy] = useState(false);
+  async function assignAll() {
+    setAutoBusy(true); setErr(null); const { supabase } = await import('../lib/api'); let assigned = 0; const left: { order_ref: string; why: string }[] = [];
+    const days = [...new Set(backlog.map((q) => localDay(q.planned_start)))].sort();
+    outer: for (const d of days) {
+      const { data, error } = await supabase.rpc('ui_rec_plan', { p_day: d }); if (error) { setErr(error.message); break; }
+      const r = chooseAuto((data ?? []) as RecPlanRow[], queue.rows); left.push(...r.left);
+      for (const p of r.picks) { const res = await crewAction('assign_job', { order_id: p.order_id, method: p.method_code, operator_id: p.operator_id, recommended_id: p.operator_id, reason: '' }); if (res.ok === false) { setErr(`${p.order_ref}: ${String(res.error)}`); break outer; } assigned += 1; }
+    }
+    setAutoBusy(false); const m = autoSummary(assigned, left); toast.push({ tone: assigned ? 'good' : 'info', title: m.title, body: m.body }); setPlan(null); void refreshAll(); crew.reload();
+  }
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="row wrap" style={{ gap: 12 }}><Field label="Day"><input className="input" type="date" value={day} onChange={(e) => { setDay(e.target.value); setPlan(null); }} /></Field>
+        <Button variant="primary" data-testid="assign-all" disabled={!canAct || autoBusy || planBusy || backlog.length === 0} title={backlog.length === 0 ? 'Every planned job up to this day has someone' : 'Gives each job to the best free worker, earliest due date first. Anything unclear is left for you.'} onClick={() => void assignAll()}>{autoBusy ? 'Giving out…' : `Give out all ${backlog.length} job(s) now`}</Button>
         <Button disabled={!canAct || planBusy || open.length === 0} title={open.length === 0 ? 'No open jobs that day' : ''} onClick={() => void suggestAll()}>{planBusy ? 'Working…' : `Suggest for all ${open.length} open job(s)`}</Button></div>
       {err && <Err m={err} />}
       {plan && <Panel title="Suggested for the day" icon="production">
