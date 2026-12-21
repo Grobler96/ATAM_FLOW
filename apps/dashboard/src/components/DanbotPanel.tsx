@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/api';
 import { useRoute } from '../router';
 import { askDanbot, badgeCount, configured, SEVERITY_LABEL, type ChatMsg, type Insight } from '../lib/danbot';
+import { heardText, hush, isMuted, micProblem, prime, recogniser, say, saveMuted, type Recognition } from '../lib/voice';
 import { Reveal, RichText } from './DanbotText';
 import './danbot.css';
 
@@ -32,6 +33,31 @@ export function DanbotPanel() {
   const [fresh, setFresh] = useState(-1);
   const end = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const [listening, setListening] = useState(false);
+  const [muted, setMuted] = useState(isMuted);
+  const [micNote, setMicNote] = useState<string | null>(null);
+  const rec = useRef<Recognition | null>(null);
+  const byVoice = useRef(false);
+  const mutedRef = useRef(muted);
+  const openRef = useRef(open);
+  mutedRef.current = muted; openRef.current = open;
+  const Speech = recogniser();
+  const stopMic = useCallback(() => { const r = rec.current; rec.current = null; if (r) { r.onresult = null; r.onerror = null; r.onend = null; r.abort(); } setListening(false); }, []);
+  // Closing the panel or leaving the chat stops both the mic and the voice
+  useEffect(() => { if (!open || tab !== 'chat') { stopMic(); hush(); } }, [open, tab, stopMic]);
+  useEffect(() => () => { stopMic(); hush(); }, [stopMic]);
+  const toggleMic = () => {
+    if (rec.current) { rec.current.stop(); return; }
+    if (!Speech) return;
+    hush(); setMicNote(null);
+    const r = new Speech(); const before = text;
+    r.lang = 'en-GB'; r.interimResults = true; r.continuous = false;
+    r.onresult = (e) => { byVoice.current = true; setText(heardText(before, e.results)); };
+    r.onerror = (e) => setMicNote(micProblem(e.error));
+    r.onend = () => { rec.current = null; setListening(false); };
+    try { r.start(); rec.current = r; setListening(true); } catch { setMicNote(micProblem('failed')); }
+  };
+  const toggleMute = () => { const m = !muted; setMuted(m); saveMuted(m); if (m) hush(); };
 
   const load = useCallback(async () => {
     const [a, b] = await Promise.all([
@@ -49,8 +75,9 @@ export function DanbotPanel() {
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [open]);
 
-  const send = useCallback(async (path: 'chat' | 'briefing', message: string) => {
+  const send = useCallback(async (path: 'chat' | 'briefing', message: string, aloud = false) => {
     if (busy) return;
+    stopMic(); hush(); setMicNote(null);
     const shown = path === 'briefing' ? 'Give me a briefing' : message;
     const history = msgs;
     setMsgs((m) => [...m, { role: 'user', content: shown }]); setBusy(true); setTab('chat');
@@ -59,9 +86,10 @@ export function DanbotPanel() {
     const a = token ? await askDanbot(token, path, message, history, route.raw) : { ok: false, reply: 'You are signed out. Sign in again.', actions: [] };
     setMsgs((m) => { setFresh(m.length); return [...m, { role: 'assistant', content: a.reply, actions: a.actions }]; });
     setBusy(false); void load();
-  }, [busy, msgs, route.raw, load]);
+    if (aloud && openRef.current && !mutedRef.current) say(a.reply);
+  }, [busy, msgs, route.raw, load, stopMic]);
 
-  const submit = () => { const t = text.trim(); if (!t) return; setText(''); void send('chat', t); };
+  const submit = () => { const t = text.trim(); if (!t) return; setText(''); const aloud = byVoice.current; byVoice.current = false; if (aloud && !muted && !busy) prime(); void send('chat', t, aloud); };
   const mark = async (id: string, st: 'seen' | 'done' | 'dismissed') => {
     setInsights((l) => (st === 'seen' ? l.map((i) => (i.id === id ? { ...i, status: st } : i)) : l.filter((i) => i.id !== id)));
     await supabase.rpc('danbot_set_insight', { p_id: id, p_status: st });
@@ -94,6 +122,9 @@ export function DanbotPanel() {
               <strong>Danbot</strong>
               <small className={healthy && !stale ? 'live' : 'quiet'}><i />{!status ? 'Watching Flow' : healthy && !stale ? `Watching Flow · checked ${ago(status.last_watch_at)}` : stale ? `Last check ${ago(status.last_watch_at)}` : 'Last check had a problem'}</small>
             </div>
+            {typeof window !== 'undefined' && !!window.speechSynthesis && (
+              <button type="button" className="dan-x dan-mute" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'Turn spoken replies on' : 'Turn spoken replies off'} title={muted ? 'Spoken replies are off' : 'Spoken replies are on'}>{muted ? '🔇' : '🔊'}</button>
+            )}
             <button type="button" className="dan-x" onClick={() => setOpen(false)} aria-label="Close">×</button>
             <nav className="dan-tabs">
               <button type="button" className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>Chat</button>
@@ -128,9 +159,15 @@ export function DanbotPanel() {
                 {busy && <div className="dan-msg assistant"><div className="dan-bubble dan-think"><span className="dots"><i /><i /><i /></span><em>Looking through Flow…</em></div></div>}
                 <div ref={end} />
               </div>
+              {(listening || micNote) && <p className="dan-micnote" role="status">{listening ? 'Listening… tap the mic when you have finished.' : micNote}</p>}
               <form className="dan-input" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} placeholder="Ask Danbot, or say what you are stuck on" aria-label="Message Danbot"
+                <textarea value={text} onChange={(e) => { if (!e.target.value) byVoice.current = false; setText(e.target.value); }} readOnly={listening} rows={1} placeholder="Ask Danbot, or say what you are stuck on" aria-label="Message Danbot"
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />
+                {Speech && (
+                  <button type="button" className={`dan-mic${listening ? ' on' : ''}`} onClick={toggleMic} disabled={busy} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Speak to Danbot'}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                  </button>
+                )}
                 <button type="submit" disabled={busy || !text.trim()} aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
               </form>
             </>
