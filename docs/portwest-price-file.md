@@ -1,6 +1,6 @@
 # Portwest price file (Catalogue loader)
 
-The Catalogue page's "Load a supplier's price file" box has a fourth layout, "Portwest price file", for Portwest's 2027 price list ("A3 Pricelist 01-01-2027 (Provisional)", sent 16 Nov 2026, effective 1 Jan 2027; Portwest said any changes would be confirmed by 30 Nov 2026, so re-load when the final list arrives).
+The Catalogue page's Price files tab, in "Load a supplier's price file" box has a fourth layout, "Portwest price file", for Portwest's 2027 price list ("A3 Pricelist 01-01-2027 (Provisional)", sent 16 Nov 2026, effective 1 Jan 2027; Portwest said any changes would be confirmed by 30 Nov 2026, so re-load when the final list arrives).
 
 ## What the file looks like
 
@@ -29,4 +29,4 @@ Not matched. Ralawise items can be matched on style, colour and size because its
 
 ## Files
 
-`apps/dashboard/src/lib/priceFiles.ts` (`parsePortwest`, the layout entry and dispatch), `apps/dashboard/src/components/Catalogue.tsx` (supplier guess), tests in `priceFiles.test.ts` (invented rows only). The real file is not in the repository.
+`apps/dashboard/src/lib/priceFiles.ts` (`parsePortwest`, the layout entry and dispatch), `apps/dashboard/src/components/catalogue/PriceFiles.tsx` (supplier guess), tests in `priceFiles.test.ts` (invented rows only). The real file is not in the repository.

@@ -2,7 +2,7 @@
 
 Some order items carry a DecoNetwork number (like `343822646_624194191`) instead of Ralawise's own code (`JH501NFNAM`), so Flow cannot order them. The Ralawise price file loader already links the ones it can match exactly (style + colour + size). This is the tool for the rest. It needs **no database change**.
 
-1. **Export:** Purchasing > Product catalogue > *Load a supplier's price file* (Ralawise layout) > *Download the list*. One row per item still unlinked: item code, style code, colour, size, supplier, and an empty **Ralawise code** column.
+1. **Export:** Catalogue > Price files > *Load a supplier's price file* (Ralawise layout) > *Download the list*. One row per item still unlinked: item code, style code, colour, size, supplier, and an empty **Ralawise code** column.
 2. **Fill in the codes:** on a computer with Ralawise's customer data file (`customerdatafull.zip`, 200 MB, kept out of Flow):
    ```bash
    python3 scripts/ralawise_link.py items-to-link.csv customerdatafull.zip -o linked.csv

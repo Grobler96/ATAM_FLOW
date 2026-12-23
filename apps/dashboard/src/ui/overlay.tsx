@@ -39,7 +39,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   return (<><div className="scrim" onClick={onClose} /><div className="modal" role="dialog" aria-modal="true" aria-label={title}><div className="row" style={{ marginBottom: 12 }}><h2 className="grow">{title}</h2><Button variant="ghost" icon="x" onClick={onClose} aria-label="Close" /></div>{children}</div></>);
 }
 
-export interface ToastItem { id: number; tone: 'good' | 'bad' | 'info'; title: string; body?: string; running?: boolean; href?: string; linkLabel?: string }
+export interface ToastItem { id: number; tone: 'good' | 'bad' | 'info'; title: string; body?: string; running?: boolean; href?: string; linkLabel?: string; action?: { label: string; run: () => void } }
 interface ToastApi { push: (t: Omit<ToastItem, 'id'>, ttl?: number) => number; update: (id: number, t: Partial<ToastItem>, ttl?: number) => void; dismiss: (id: number) => void }
 const Ctx = createContext<ToastApi>({ push: () => 0, update: () => undefined, dismiss: () => undefined });
 export const useToast = () => useContext(Ctx);
@@ -62,6 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           </div>
           {t.body && <div className="body">{t.body}</div>}
           {t.running && <div className="progress"><i style={{ width: '60%', animation: 'shimmer 1.2s linear infinite' }} /></div>}
+          {t.action && <div className="body"><button className="btn sm" onClick={() => { dismiss(t.id); t.action?.run(); }}>{t.action.label}</button></div>}
           {t.href && <a className="body" href={t.href} onClick={() => dismiss(t.id)}>{t.linkLabel ?? 'View'} →</a>}
         </div>))}
       </div>
