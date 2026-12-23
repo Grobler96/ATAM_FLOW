@@ -5,41 +5,41 @@
    "title": "Meet your Command Centre",
    "section": "Getting started",
    "level": "Everyone",
-   "summary": "A quick, friendly tour of the first screen you see: key numbers, what needs attention, search and quick actions.",
+   "summary": "A quick, friendly tour of the first screen you see: what to do first, every order as a garment, what is coming up, search and quick actions.",
    "page": "home",
    "pageLabel": "Command Centre",
-   "seconds": 61,
+   "seconds": 74,
    "steps": [
-    "Hey there! Welcome to ATAM Flow. This is your Command Centre, mission control for every order.",
-    "Up top are your key numbers. Every tile is a live count of what is happening right now.",
-    "Tap a tile, like overdue orders, and Flow jumps straight to that list.",
-    "Boom! Just the overdue orders, ready to sort, filter and search.",
-    "Down here is what needs attention now, with the reason and the next step for each one.",
+    "Hey there! Welcome to ATAM Flow. This is your Command Centre, and it tells you what to do first.",
+    "Start here is the most important job right now, with the reason, and a button that takes you straight to it.",
+    "The next two jobs sit beside it. Not for now? Press Not today, and it stays away until tomorrow, on your screen only.",
+    "Pick Buying, Making or Sending to see just the jobs for your part of the work.",
+    "This picture is every open order. One garment is one order, standing at the step it has got to.",
+    "Red is late, orange needs someone, blue is waiting, and green can go. Click a garment to see what it needs.",
+    "Coming up shows how many items are due each day. Click a day to find its orders.",
     "Hunting for something? Hit slash, or control K, and search orders, stock, purchase orders, bins, anything.",
     "Quick actions holds your one-click jobs, like syncing stock or raising a purchase order.",
-    "And the production pulse shows what is moving, what is stuck, and what might run late.",
-    "And that is the Command Centre! Pop back to the How-to videos page for more. See you next time!"
+    "And that is the Command Centre! Do the first job, and the next one moves up. See you next time!"
    ]
   },
   {
-   "id": "po-approve",
-   "title": "Raise and approve a purchase order",
+   "id": "po-raise",
+   "title": "Raise a purchase order",
    "section": "Stock and buying",
    "level": "Managers and admins",
-   "summary": "Turn orders that are waiting on stock into supplier purchase orders, then approve them.",
+   "summary": "See what still needs buying, let Flow write the purchase order, check it, raise it and send the supplier's email.",
    "page": "purchasing",
    "pageLabel": "Purchasing",
    "seconds": 56,
    "steps": [
-    "Time to buy some stock! Head to Purchasing. That is where all your supplier orders live.",
-    "Hit the blue Create PO button.",
-    "Flow lists the customer orders still waiting on stock, already grouped by supplier.",
-    "Tick what you want, check where each delivery goes, and raise it. Easy.",
-    "Your new PO opens as a draft. Nothing goes to the supplier until somebody approves it.",
-    "Approving commits you to buying these goods, so Flow shows you exactly who is allowed to.",
-    "As set up here, managers can approve up to five hundred pounds. Anything bigger needs an admin.",
-    "Press Approve PO and it is ready to email. Flow always lets you review the email first.",
-    "That is it! Raised, approved, and on its way. Nice work."
+    "Time to buy some stock! Head to Purchasing. The overview shows what is late, what is coming, and what still needs buying.",
+    "Scroll down to What still needs buying. There is a card for each supplier, with the items and the cost.",
+    "Anything already on a delivery is left out, so nothing gets bought twice.",
+    "Press Write PO, and Flow fills it in for you.",
+    "Check the customer orders, the items and quantities, and where each delivery is going.",
+    "Happy? Press Raise. Take care here, because the PO goes live straight away.",
+    "The supplier's email does not send itself. It waits under Emails for you to read it and press Approve and send.",
+    "Every order you have placed is under All purchase orders, with what is late and what has arrived."
    ]
   },
   {
@@ -67,35 +67,37 @@
    "title": "Find any order, fast",
    "section": "Orders",
    "level": "Everyone",
-   "summary": "Ready-made views, filters and search on All Orders, then open any order.",
+   "summary": "Every open order is a card with the one thing to do next. Filter, search by garment, or switch to the calendar or the table.",
    "page": "orders",
    "pageLabel": "All Orders",
-   "seconds": 42,
+   "seconds": 52,
    "steps": [
-    "Every open order lives on All Orders, with a reason for where it is and what happens next.",
-    "These chips are ready-made views: overdue, at risk, blocked by stock, ready for dispatch and more.",
-    "Tap Overdue and the list narrows to just those orders, with how many days late each one is.",
-    "Or search by order number, customer, purchase order, producer or bin.",
-    "Like a filter you built? Save it as a view, or export the list to a spreadsheet.",
-    "Click any row to open the order and see everything about it. That is the next video."
+    "All Orders shows every open order as a card, with the most urgent ones first.",
+    "Each card has five steps: stock, artwork, logo prep, make and send. Green is done, orange needs someone, blue is waiting.",
+    "At the bottom is the one thing to do next, with a button that opens the right screen.",
+    "Four numbers at the top filter the list. Tap Late, and you see only the late ones.",
+    "Search by customer, order number, or even the garment. Navy polo finds every order with a navy polo on it.",
+    "Calendar lays the orders out by due date, week by week, with late ones under today.",
+    "Prefer the old list? Table has all its filters, saved views, and the spreadsheet export."
    ]
   },
   {
    "id": "order-why",
-   "title": "Why the system says this",
+   "title": "The order page, and why Flow says so",
    "section": "Orders",
    "level": "Everyone",
-   "summary": "Open an order and see why Flow decided what it did, plus the tabs for everything else about it.",
+   "summary": "Open an order to see its five steps, the one thing to do next, and why, in plain English.",
    "page": "orders",
    "pageLabel": "All Orders",
-   "seconds": 48,
+   "seconds": 56,
    "steps": [
-    "Open an order and the top shows its due date, priority, units, value and how much stock is secured.",
-    "Here is the clever part. Flow explains why it made each decision, in plain words.",
-    "Stock allocation shows a score, with bars for what helped, like due date and VIP, and what pulled it down.",
-    "Across the top are tabs for lines and stock, artwork, purchasing, warehouse, exceptions and history.",
-    "Lines and stock lists every item, how many are needed, and exactly how many are short.",
-    "Ready to send the work out? Send to a decorator opens a consignment with this order's lines ready."
+    "Click an order and it opens on its own page. At the top: who it is for, when it is due, and what to do next.",
+    "These are its five steps. The page opens on the one holding it up. Click any step to look inside.",
+    "Stock shows every size. Green is here, blue is on its way, and orange still has to be ordered.",
+    "Why Flow says this explains it in plain English: why the order is stuck, and what gets it moving.",
+    "Want the detail? How Flow worked this out shows the scores, like due date and VIP, and what pulled it down.",
+    "If an order is late or stuck, Flow can draft a delay message for the customer. You copy it and send it yourself.",
+    "Everything else is under More: worksheets, labels, artwork, and sending the work to a decorator."
    ]
   },
   {
@@ -103,35 +105,35 @@
    "title": "Stock and shortage advice",
    "section": "Stock and buying",
    "level": "Everyone",
-   "summary": "Find what is short, then let Flow suggest what to do about it.",
+   "summary": "See stock as a grid by size, spot the short ones, and find out what to do about a shortage.",
    "page": "stock",
    "pageLabel": "Stock",
-   "seconds": 40,
+   "seconds": 47,
    "steps": [
-    "The Stock page lists every item: what is available, what is reserved, and what is on the way.",
-    "Use the chips to jump to low stock, out of stock, or items short for orders.",
-    "Short for orders shows only the items that customers are waiting on.",
-    "Open an item and Flow advises you: wait, substitute, reorder, split, or tell the customer.",
-    "It lists the orders that need the item, and the purchase orders already on the way.",
-    "And it recommends how many to buy, so raising a purchase order takes seconds."
+    "The Stock page is a grid. Each row is a product and colour, with a box for every size.",
+    "The short ones come first, and red means there is not enough for your orders.",
+    "Switch what the numbers mean: on the shelf, needed by orders, or what is left after every order is made.",
+    "Click a size to see what is on the shelf, what orders need, what is on the way, and how many you are short.",
+    "Count looks wrong? Press Correct the count, and it starts a stock-take for just that item.",
+    "In the Table view, open an item and Flow advises you: wait, substitute, reorder, or tell the customer. Sorted!"
    ]
   },
   {
    "id": "supplier-emails",
-   "title": "Review supplier emails",
+   "title": "Chase late deliveries and send supplier emails",
    "section": "Stock and buying",
    "level": "Managers and admins",
-   "summary": "Where supplier emails wait for approval, and why nothing is ever sent by surprise.",
+   "summary": "See which deliveries are late, book them in or chase them, and approve the emails Flow drafts.",
    "page": "purchasing",
    "pageLabel": "Purchasing",
-   "seconds": 38,
+   "seconds": 46,
    "steps": [
-    "Flow drafts supplier emails for you, but it never sends one until a person approves it.",
-    "Drafts wait here, under Emails. Each one shows what it is about and who it is for.",
-    "This one chases a stock shortage on a purchase order, and is waiting for review.",
-    "Approve and send stays greyed out until the supplier has an email address on file.",
-    "Not right? Cancel it, and nothing is sent.",
-    "Orders running late? Draft chases for late purchase orders writes the emails for you to check."
+    "Purchasing shows every delivery as a box on its day. Red is late, and blue is chased or on time.",
+    "Click a box, and Flow asks a simple question: is this delivery here?",
+    "If it is, say yes. Then book it all in, or count it first. Booking in cannot be undone from here.",
+    "If it is not, press No, chase it, and Flow writes the email for you.",
+    "The email waits under Emails. Nothing goes to a supplier until a person approves it.",
+    "Approve and send stays greyed out until the supplier has an email address. Not right? Press Cancel, and nothing is sent."
    ]
   },
   {
@@ -139,35 +141,37 @@
    "title": "Book a delivery in",
    "section": "Warehouse",
    "level": "Warehouse and managers",
-   "summary": "Receive a supplier delivery against its purchase order and let Flow flag shortages and damage.",
+   "summary": "Pick a delivery, tap each size as you count it, say what happened to anything missing, and book it in.",
    "page": "goods-in",
    "pageLabel": "Goods in",
-   "seconds": 41,
+   "seconds": 48,
    "steps": [
-    "When a delivery arrives, open Goods in and pick the purchase order it is for.",
-    "Each one shows the supplier, how many units are outstanding, and when they were due.",
-    "For each line, enter how many arrived good, damaged, or the wrong item.",
-    "If part of the order is still on its way, tick More coming.",
-    "Add your name and the supplier's delivery note number, then paste links to any photos, and notes.",
-    "Check the summary, press Book in delivery, and stock updates. Shortages or damage raise a supplier issue."
+    "Delivery just landed? Open Goods in and pick it from the list, or scan the purchase order number.",
+    "You get a box for every size, showing how many to expect. All there? Just tap it.",
+    "If the whole lot has turned up, press Everything is here.",
+    "Some missing? Use minus and plus to set the number you counted.",
+    "Then say what happened: more coming, short, damaged, or the wrong item. A size nobody counts stays on order.",
+    "Open this part to add the delivery note number, batches, photo links and notes.",
+    "Press Book it in, and stock goes up. If it was ordered in DecoNetwork, mark it received there too. Done!"
    ]
   },
   {
    "id": "artwork",
-   "title": "Artwork, proofs and job packs",
+   "title": "Designs: check each one once",
    "section": "Artwork and quality",
    "level": "Managers and production",
-   "summary": "See whether every order's artwork is ready, how proofs work, and what a job pack is.",
+   "summary": "Check every design once, however many orders use it, and find proofs and job packs.",
    "page": "artwork",
-   "pageLabel": "Artwork & Job Packs",
-   "seconds": 44,
+   "pageLabel": "Designs",
+   "seconds": 52,
    "steps": [
-    "Artwork and Job Packs shows, for every decorated order, whether the artwork is ready to go.",
-    "Chips pick out orders with missing artwork, unapproved files, or file problems.",
-    "Tabs cover customer proofs, file versions, job packs, and artwork arriving from Google Drive.",
-    "Open an order to see its artwork area by area, with every file version and its approval status.",
-    "Customer proofs record what was sent and what the customer said. An approval only counts for the artwork they saw.",
-    "A job pack bundles the lines, quantities and approved artwork for the decorator."
+    "Designs shows every logo and print once, however many orders use it. The most used ones come first.",
+    "Pick one, and you see it on the garment. For a print, Flow asks: is this design right?",
+    "Yes approves it for every open order that uses the same file. So check the picture and the order numbers first.",
+    "Pressed it by mistake? Hit Undo, and it goes back to be checked.",
+    "Or say the customer needs to see it, or that something is wrong. Nothing is sent to a customer from here.",
+    "For embroidery, Flow asks if you have sewn the logo before. Use it, or sew a swatch first.",
+    "Customer proofs, job packs and older versions are all still here, at the bottom of the page."
    ]
   },
   {
@@ -190,20 +194,21 @@
   },
   {
    "id": "dispatch",
-   "title": "Dispatch and courier labels",
+   "title": "Pack and send",
    "section": "Warehouse",
    "level": "Warehouse and managers",
-   "summary": "Pack an order, make the courier labels, see what blocks it, and hand parcels over.",
+   "summary": "Pack an order by ticking each size, print the labels, see what stops an order, and say when the courier has been.",
    "page": "dispatch",
-   "pageLabel": "Dispatch",
-   "seconds": 42,
+   "pageLabel": "Pack and send",
+   "seconds": 45,
    "steps": [
-    "Dispatch is where finished orders go out: pack, print the courier label, add tracking, and hand over.",
-    "The tiles count what is ready to pack, blocked, packed and waiting, and with the courier.",
-    "Open an order that is ready, enter the parcels and weights, and press Pack and make labels.",
-    "If something is wrong, Flow says exactly what is stopping it, like artwork changing after approval.",
-    "Packed parcels wait for the courier. Hand over scan records the hand-over, one label at a time.",
-    "Marking an order shipped is still done in DecoNetwork."
+    "Pack and send is where finished orders go out. The ones you can pack now are at the top.",
+    "Pick an order, and tap each size once it is right and clean. You cannot pack until every one is ticked.",
+    "Set how many parcels there are, then press Packed. The labels are ready to print.",
+    "Can't go yet? Flow lists exactly what is stopping it.",
+    "Packed orders wait at the bottom, grouped by how they leave. One press when the courier has them.",
+    "Marking an order shipped is still done in DecoNetwork.",
+    "Need addresses, weights or tracking? See them in a list opens the full table. Off you go!"
    ]
   },
   {
@@ -211,17 +216,17 @@
    "title": "Exceptions: raise, assign, resolve",
    "section": "Admin",
    "level": "Everyone",
-   "summary": "Work through everything that is wrong or unknown: see it, take it, resolve it, or raise your own.",
+   "summary": "Work through what has gone wrong, one thing at a time, with a suggested fix for each.",
    "page": "exceptions",
    "pageLabel": "Exceptions",
-   "seconds": 41,
+   "seconds": 39,
    "steps": [
-    "Exceptions lists everything wrong or unknown, each with an owner and a next step.",
-    "The tiles show how many are open, critical, overdue, blocking work, or without an owner.",
-    "Needs a person lists the urgent ones, and you can filter by who should handle them.",
-    "Open one to see what is wrong, the recommended action, and the impact on the customer.",
-    "Then take it, add a note, resolve it, mark it not a real issue, or write it off.",
-    "Spotted something Flow missed? Raise an issue, say what is wrong, and give it an owner."
+    "Exceptions lists everything that has gone wrong, with the urgent ones first.",
+    "Issues that are really one thing are put together. Two orders waiting on designs is one job, not two.",
+    "Pick one, and Flow says what is wrong and suggests a fix.",
+    "The white button takes you straight to the screen that fixes it.",
+    "Open the issue itself to take it, add a note, resolve it, or say it is not a real issue.",
+    "Spotted something Flow missed? Press Raise an issue, say what is wrong, and give it an owner. Teamwork!"
    ]
   },
   {
@@ -229,17 +234,17 @@
    "title": "The holding pen",
    "section": "Orders",
    "level": "Everyone",
-   "summary": "Why an order is held back for a data problem, what it cannot do while held, and how it gets out.",
+   "summary": "Why orders are held back, what to fix in DecoNetwork, and how they leave the pen.",
    "page": "pen",
    "pageLabel": "Holding pen",
-   "seconds": 43,
+   "seconds": 44,
    "steps": [
-    "When an order has a data problem, it goes into the holding pen so nothing can go wrong with it.",
-    "While it is held, it is left out of production planning and cannot be dispatched or completed.",
-    "The list says what is wrong: no delivery address, no due date, or no shipping method.",
-    "Chips pick out overdue orders, ones with no owner, and orders that are not in Flow yet.",
-    "Open a case to see why it is held, what to fix, and its history.",
-    "Fix the problem in DecoNetwork and the order leaves the pen by itself after the next sync. This screen is read-only."
+    "When an order has a problem with its data, it goes into the holding pen, so nothing can go wrong with it.",
+    "There is one box for each problem: no delivery address, no due date, or no shipping method.",
+    "Each box says what to fix, and lists the orders. Click an order number to open it.",
+    "While an order is held, it is left out of production planning, and cannot be dispatched or completed.",
+    "Prefer a list? Press See them in a list. Open a row to see why it is held, and its history.",
+    "Fix the problem in DecoNetwork, and the order leaves the pen by itself after the next sync. Freedom!"
    ]
   },
   {
@@ -265,17 +270,18 @@
    "title": "Suppliers and the catalogue",
    "section": "Stock and buying",
    "level": "Managers and admins",
-   "summary": "Reading a supplier card, what is missing, and adding or editing a supplier.",
+   "summary": "See which suppliers you can order from today, fix what is missing, and match items in the catalogue.",
    "page": "suppliers",
    "pageLabel": "Suppliers",
-   "seconds": 48,
+   "seconds": 52,
    "steps": [
-    "Every supplier you buy from has a card: how you order, how long delivery takes, and what delivery costs.",
-    "A card says how you order: automatically through their system, or by email, which needs an email address.",
-    "Amber warnings tell you what is missing: no delivery option, or no prices in the catalogue yet.",
-    "Open a card to change the details, the minimum order, and each delivery option with its cost.",
-    "Add a supplier with its name, contact, email, and how you order from them. Keys and passwords stay out of Flow.",
-    "Switched-off suppliers are hidden. Tick the box to show them. Prices live in the catalogue under Purchasing."
+    "Suppliers are split in two. At the top, the ones you are ready to order from today.",
+    "Below are the ones that need something first. The ticks and crosses show contact, prices and delivery costs.",
+    "Click a supplier to see their details, with a button to add whatever is missing.",
+    "Add a supplier with their name, contact, email, and how you order from them. Never put passwords in Flow.",
+    "Prices live in the Catalogue, which has its own page now. Search for anything, like navy polo large.",
+    "Open a product to compare suppliers side by side, and choose who you usually buy from.",
+    "Match items finds things on your orders with no supplier. Flow suggests a match. Check it, then link it. Lovely!"
    ]
   },
   {
@@ -298,20 +304,22 @@
   },
   {
    "id": "bins",
-   "title": "Bins and put-away",
+   "title": "Bins: find it, move it, put it away",
    "section": "Warehouse",
    "level": "Warehouse and managers",
-   "summary": "Finding where every order's garments sit, putting an order away in a bin, and what the bin page shows.",
+   "summary": "The racks as a picture: which order is in each bin, finding one by its number, moving it, and putting orders away.",
    "page": "warehouse",
-   "pageLabel": "Warehouse / Bins",
-   "seconds": 44,
+   "pageLabel": "Bins",
+   "seconds": 51,
    "steps": [
-    "The Warehouse page shows where every order's garments sit in the building, bin by bin.",
-    "Orders waiting for a bin are listed at the top. Press Put away to give one a home.",
+    "The Bins page is a picture of your racks, with the garments that are in each bin.",
+    "Looking for an order? Type three numbers from it, and its bin lights up.",
+    "Click any bin to see which order is in it, how many items, and what it is waiting for.",
+    "To move it, press Move it, then click an empty bin. Two clicks, and Flow remembers.",
+    "Orders with no bin yet are listed underneath. Press Put away to give one a home.",
     "Flow suggests a bin that has room, using the tightest fit first. You can pick a different one.",
     "If you pick another bin, that choice is recorded, so there is always a trail of who put what where.",
-    "Open any bin to see what is in it, how full it is, and to empty it or reprint its label.",
-    "Search by bin, order, customer, or code. Use the filters for empty bins or labels not yet printed."
+    "New rack? Press Create bins, then print a label for each one. Tidy!"
    ]
   },
   {
@@ -409,12 +417,12 @@
    "title": "Producers and rate cards",
    "section": "Third-party work",
    "level": "Managers and admins",
-   "summary": "The 3PD Producers list, adding a producer, and setting up a rate card so Flow can price their work.",
+   "summary": "The list of decorators, adding one, and setting up a rate card so Flow can price their work.",
    "page": "producers",
-   "pageLabel": "3PD Producers",
-   "seconds": 45,
+   "pageLabel": "With decorators",
+   "seconds": 46,
    "steps": [
-    "The three PD Producers page lists the decorators you send work to, and how reliable each one is.",
+    "On With decorators, press Decorators and consignments. It lists who you send work to, and how reliable each one is.",
     "See open jobs, stock they hold, overdue returns, on-time rate, and how often there are discrepancies.",
     "Add a producer with their contact, what they can decorate, turnaround, and weekly capacity.",
     "Click a producer to see their risk, performance, and what to do if they fail to deliver.",
@@ -424,18 +432,19 @@
   },
   {
    "id": "send-producer",
-   "title": "Sending work to a producer",
+   "title": "With decorators: sending work out",
    "section": "Third-party work",
    "level": "Managers and admins",
-   "summary": "Creating a consignment of blanks for a producer, and following it from packed to checked.",
+   "summary": "When each order has to leave you, sending it to a decorator, and following it until it is back and checked.",
    "page": "producers",
-   "pageLabel": "3PD Producers",
-   "seconds": 45,
+   "pageLabel": "With decorators",
+   "seconds": 51,
    "steps": [
-    "To send work to a decorator, press New movement and choose what you are sending.",
-    "Pick the producer, then the order lines. You can only send stock that is secured, never more than needed.",
+    "With decorators shows every order that goes out to be decorated, and where it is now.",
+    "Flow counts back from the due date to the day it has to leave. The most urgent one is at the top.",
+    "Each order has one button for the next thing to do: send it, say they've got it, or check it in.",
+    "Sending opens a consignment for that order. You can only send stock that is secured, never more than needed.",
     "Nothing leaves the building until you record the dispatch. Creating a consignment just prepares it.",
-    "All consignments are on the Movements tab. Filter for open, overdue, or ones with discrepancies.",
     "Each consignment moves along a path, from draft, picked, and packed, to dispatched and received.",
     "Generate labels, draft the job sheet email, and when it comes back, book it in and check the goods."
    ]
@@ -447,7 +456,7 @@
    "level": "Managers and admins",
    "summary": "Jobs the producer ships straight to the customer, and how to resolve a discrepancy.",
    "page": "producers",
-   "pageLabel": "3PD Producers",
+   "pageLabel": "With decorators",
    "seconds": 41,
    "steps": [
     "Some jobs go straight from the decorator to the customer. That is a direct dispatch consignment.",
@@ -496,24 +505,43 @@
   },
   {
    "id": "job-to-production",
-   "title": "Getting a job into production",
+   "title": "Making today and My machine",
    "section": "Production",
-   "level": "Managers and admins",
-   "summary": "Taking an order from awaiting stock to in progress: release it, plan it, give it to a person, and how they start it on the floor.",
+   "level": "Managers and production",
+   "summary": "The day on your own machines: agree the plan, choose who runs each machine, then count the work as it is made.",
    "page": "production",
-   "pageLabel": "Production",
+   "pageLabel": "Making today",
    "seconds": 79,
    "steps": [
-    "Here is how a job gets into production. The board shows every order's stage: awaiting stock, ready to produce, queued, and in progress.",
-    "Ready to make, but still stuck in awaiting stock? Open the order and press Release to production. Managers and admins can do this.",
-    "Add a reason if you like, then confirm. The order moves to ready to produce, and nothing changes in DecoNetwork.",
-    "Next, re-plan production. The planner puts the ready jobs onto machines, and they show as queued.",
+    "Making today is the plan for your own machines. It shows what each one does, and when the day finishes.",
+    "Orders for the same customer, with the same logo, are put together as one job.",
+    "Tap a job to see how long it takes on each machine. Press Move, and see what it does to the finish time.",
+    "Happy with it? Press Use this plan. Nothing changes on the floor until you do.",
+    "Tap the name under a machine to choose who runs it. Flow tells you who is trained.",
+    "Standing at the machine? Open My machine. You see one job, the garment, the design, and one big button.",
+    "Press Start, and after that the same button counts a whole load each time.",
+    "Counted too soon? Take the last count back. If anything else goes wrong, press Something's wrong.",
+    "Last ones made? Finish the job, and those orders are ready to be checked and packed.",
+    "Ready to make, but still stuck in awaiting stock? Open the order, and under More, press Release to production. Managers and admins can do this.",
+    "No jobs showing at all? Then in-house production is switched off in Control, and Flow says so. Happy making!"
+   ]
+  },
+  {
+   "id": "crew-jobs",
+   "title": "Crew: give each job a person",
+   "section": "Production",
+   "level": "Managers and admins",
+   "summary": "Sharing the jobs out between the people who are in: all at once, by suggestion, or one at a time.",
+   "page": "crew",
+   "pageLabel": "Crew",
+   "seconds": 49,
+   "steps": [
+    "The Crew page shows who is in today, and how full each person's day is.",
     "Now give each job a person. On the Crew page, the jobs nobody has yet are listed here.",
-    "Press suggest for all, and Flow recommends who should do each job, with the reasons: skill, past work, and who is free.",
-    "Tick the ones you like and press assign. You can always change them afterwards.",
+    "Then press Give out all jobs now. Each job goes to the best free worker, earliest due date first. Anything left over is listed for you.",
+    "Want to choose yourself? Press suggest for all, and Flow recommends who should do each job, with the reasons: skill, past work, and who is free.",
     "Or open a single job to pick someone yourself. Choosing a different person needs a short reason, and you can choose the machine too.",
-    "Then they open the Floor screen on the tablet, pick their name, and tap Start on their job.",
-    "When it is done they tap Finished and count the units. The order is now in progress on the board."
+    "After that, My machine shows their name on the job. Teamwork!"
    ]
   },
   {
@@ -524,14 +552,15 @@
    "summary": "Buying an item from a different supplier when you raise a purchase order: the cheaper-supplier hint, the Buy from list, and what it does to the order.",
    "page": "purchasing",
    "pageLabel": "Purchasing",
-   "seconds": 48,
+   "seconds": 54,
    "steps": [
+    "Raising a PO, but want a different supplier? You can move the whole order at once. Pick a supplier in this box.",
+    "Anything they have no price for stays with its usual supplier, and Flow tells you which.",
     "When you raise a PO, Flow checks every item for a cheaper supplier. It tells you what switching would save, once delivery is counted.",
     "Every line has a Buy from list. It shows each supplier with a price for that item, marked cheapest, or usual.",
     "Underneath, Flow tells you exactly how much you would save on each one.",
     "Pick another supplier and the line moves. Flow regroups the order, so each supplier gets its own PO.",
-    "Or press Switch these to the cheapest, to move them all in one go.",
-    "Watch for warnings, like low stock or a minimum quantity. The cheapest is not always the best. When you are happy, raise it."
+    "This is a one-off for this purchase order. Who you usually buy from does not change. Happy? Raise it!"
    ]
   }
  ]

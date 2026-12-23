@@ -18,36 +18,41 @@ Short, friendly tutorial videos for the team, with a **How-to videos** page in t
 | Video | Topic | Who it is for |
 |---|---|---|
 | Meet your Command Centre | Getting started | Everyone |
-| Find any order, fast | Orders | Everyone |
-| Why the system says this | Orders | Everyone |
-| The holding pen | Orders | Everyone |
-| Raise and approve a purchase order | Stock and buying | Managers and admins |
-| Stock and shortage advice | Stock and buying | Everyone |
-| Review supplier emails | Stock and buying | Managers and admins |
+| Raise a purchase order | Stock and buying | Managers and admins |
 | Generate and print labels | Warehouse | Warehouse and managers |
+| Find any order, fast | Orders | Everyone |
+| The order page, and why Flow says so | Orders | Everyone |
+| Stock and shortage advice | Stock and buying | Everyone |
+| Chase late deliveries and send supplier emails | Stock and buying | Managers and admins |
 | Book a delivery in | Warehouse | Warehouse and managers |
-| Dispatch and courier labels | Warehouse | Warehouse and managers |
-| Artwork, proofs and job packs | Artwork and quality | Managers and production |
+| Designs: check each one once | Artwork and quality | Managers and production |
 | Quality checks and rework | Artwork and quality | Warehouse and managers |
+| Pack and send | Warehouse | Warehouse and managers |
 | Exceptions: raise, assign, resolve | Admin | Everyone |
-| Getting a job into production | Production | Managers and admins |
-| Switching supplier when raising a PO | Stock and buying | Managers and admins |
-| Order rules | Orders | Managers and admins |
+| The holding pen | Orders | Everyone |
+| Order rules | Orders | Everyone |
 | Suppliers and the catalogue | Stock and buying | Managers and admins |
 | Stock-takes | Stock and buying | Warehouse and managers |
-| Bins and put-away | Warehouse | Warehouse and managers |
+| Bins: find it, move it, put it away | Warehouse | Warehouse and managers |
 | Scanning labels | Warehouse | Warehouse and managers |
 | Waste and loss | Artwork and quality | Warehouse and managers |
-| Control and settings | Admin | Admins |
+| Control and settings | Admin | Everyone to see, admins to change |
 | The update log and suggestions | Admin | Everyone |
 | Signing in and your role | Getting started | Everyone |
 | Producers and rate cards | Third-party work | Managers and admins |
-| Sending work to a producer | Third-party work | Managers and admins |
+| With decorators: sending work out | Third-party work | Managers and admins |
 | Direct dispatch and discrepancies | Third-party work | Managers and admins |
-| Signing in to the portal | Decorator portal | Decorators (shown to staff) |
-| Jobs, progress and uploads | Decorator portal | Decorators (shown to staff) |
+| Signing in to the portal | Decorator portal | Decorators |
+| Jobs, progress and uploads | Decorator portal | Decorators |
+| Making today and My machine | Production | Managers and production |
+| Crew: give each job a person | Production | Managers and admins |
+| Switching supplier when raising a PO | Stock and buying | Managers and admins |
 
-Not yet made are the in-house production screens (Production, Machine downtime, Crew and floor, Embroidery, DTF): in-house production is switched off for the third-party launch, so a video would show something staff cannot use yet. They are listed on the page as waiting for in-house to be switched on.
+All 30 were remade on 23 Dec 2026 for the rebuilt pages (Update log v127 to v132). "Raise and approve a purchase order" was retired, because a purchase order now goes live as soon as it is raised, and replaced by "Raise a purchase order".
+
+Not yet made: Getting ready, DTF prints, the full production board, machine downtime and the wall screen. They are listed on the page as "on the list". In-house production is switched off for the third-party launch, so Making today, My machine and the wall screen have no jobs to show until it is switched on; the Making today video says so.
+
+When a page is rebuilt, its video is out of date: retake the screens, check each spoken line against the new page, re-record only the lines that changed, and upload the new file over the old one.
 
 ## Make or change a video
 
@@ -71,7 +76,7 @@ Rules for the content: use made-up sample data only, show only what is built and
 
 ## The voice
 
-The three pilot videos are narrated by **Brady J, "Friendly, Casual, Warm"** from ElevenLabs (model `eleven_v4`). Kokoro (free, built into the project) is the fallback and is what `npm run voice` makes.
+All the videos are narrated by **Brady J, "Friendly, Casual, Warm"** from ElevenLabs (model `eleven_v4`). Kokoro (free, built into the project) is the fallback and is what `npm run voice` makes.
 
 To voice a tutorial with Brady J:
 
@@ -99,5 +104,5 @@ For each new video: upload `video/out/<id>.mp4` as `<id>.mp4` (Supabase dashboar
 
 ## Known limits
 
-- The screenshots come from the mocked backend, which does not change state after an action (for example a purchase order stays "Draft" after approving). The videos therefore show a celebratory pop-up for the success moment, which is an overlay and not the app.
+- The screenshots come from the mocked backend, which does not change state after an action, so a success moment may be shown as a pop-up over the screen, which is an overlay and not the app.
 - Speech recognition checks catch mispronounced words, but nobody has listened to the finished videos yet: have a person watch each one before it is shared.
