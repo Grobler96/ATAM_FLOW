@@ -20,10 +20,10 @@ import type { HeldRow, MovementRow, ProducerRow } from '../data/types';
 interface DiscRow { id: string; disc_type: string; qty: number; status: string; movement_code: string; producer_name: string; order_ref: string; customer_name: string | null; blocks_completion: boolean }
 type Mode = 'producers' | 'movements' | 'held' | 'discrepancies';
 
-export function ProducersPage({ route }: { route: Route }) {
+export function ProducersList({ route }: { route: Route }) {
   const prod = useView<ProducerRow>('ui_producers'), moves = useView<MovementRow>('ui_tp_movements'), held = useView<HeldRow>('ui_producer_held_stock'), disc = useView<DiscRow>('ui_tp_discrepancies');
   const { canAct, senior } = useCtx(); const [dlg, setDlg] = useState<null | 'producer' | 'movement'>(null); const [resolve, setResolve] = useState<DiscRow | null>(null); const [presetProducer, setPresetProducer] = useState<string | undefined>(); useEffect(() => { const h = (e: Event) => { setPresetProducer((e as CustomEvent<{ producer?: string }>).detail?.producer); setDlg('movement'); }; window.addEventListener('atamflow:new-movement', h); return () => window.removeEventListener('atamflow:new-movement', h); }, []);
-  const [mode, setMode] = useState<Mode>('producers'); const open = route.path[1] === 'movement' ? null : route.path[1]; const moveOpen = route.path[1] === 'movement' ? route.path[2] : null;
+  const [mode, setMode] = useState<Mode>('producers'); const at = route.path.slice(2); const open = at[0] === 'movement' ? null : at[0]; const moveOpen = at[0] === 'movement' ? at[1] : null;
   const riskRows = useView<RiskRow>('ui_producer_risk'); const rk = (id: string) => riskRows.rows.find((x) => x.producer_id === id); const risk = (p: ProducerRow) => { const r = rk(p.id); return r ? r.risk_rating : 'low'; };
   const pcols: Column<ProducerRow>[] = [
     { id: 'name', header: 'Producer', width: '210px', render: (p) => <b>{p.name}</b>, sort: (p) => p.name.toLowerCase(), csv: (p) => p.name }, { id: 'status', header: 'Status', width: '100px', render: (p) => <Status tone={p.is_active ? 'good' : 'critical'}>{p.is_active ? 'Active' : 'Inactive'}</Status>, csv: (p) => (p.is_active ? 'active' : 'inactive') },
@@ -51,22 +51,22 @@ export function ProducersPage({ route }: { route: Route }) {
       <div className="page-head"><div><h1>3PD Producers</h1><p>Third-party decorators: who has what, what is due back, and how reliable they are.</p></div>
         <div className="row wrap"><Button variant="primary" icon="plus" disabled={!canAct} title={canAct ? '' : 'Your role cannot create movements'} onClick={() => setDlg('movement')}>New movement</Button><Button icon="producers" disabled={!senior} title={senior ? '' : 'Only a manager or admin can add producers'} onClick={() => setDlg('producer')}>Add producer</Button><Segmented label="Producer section" value={mode} options={[{ id: 'producers', label: 'Producers' }, { id: 'movements', label: 'Movements' }, { id: 'held', label: 'Stock held' }, { id: 'discrepancies', label: `Discrepancies (${disc.rows.length})` }]} onChange={setMode} /></div></div>
       {mode === 'producers' && <Panel flush><DataTable<ProducerRow> rows={prod.rows} columns={pcols} rowKey={(p) => p.id} loading={prod.loading} error={prod.error} onRetry={() => void prod.refresh()} storageKey="producers" exportName="producers" searchText={(p) => [p.name, p.code, p.capable_methods.join(' ')].join(' ')}
-        onRowClick={(p) => navigate('producers/' + p.id)} empty={emptyProducers} defaultSort={{ col: 'name', dir: 1 }} /></Panel>}
+        onRowClick={(p) => navigate('producers/list/' + p.id)} empty={emptyProducers} defaultSort={{ col: 'name', dir: 1 }} /></Panel>}
       {mode === 'movements' && <Panel flush><DataTable<MovementRow> rows={moves.rows} columns={mcols} rowKey={(m) => m.movement_id} loading={moves.loading} error={moves.error} onRetry={() => void moves.refresh()} views={mviews} storageKey="movements" exportName="producer-movements" defaultTab="open"
         searchText={(m) => [m.movement_code, m.producer_name, (m.order_refs ?? []).join(' '), m.tracking_ref].join(' ')} rowTone={(m) => (m.is_overdue ? 'critical' : m.open_discrepancies ? 'high' : '')} empty={<EmptyState icon="truck" title="No producer movements yet">Outbound consignments, returns and direct dispatches appear here once goods go to a producer.</EmptyState>} initial={tableStateFromQuery(route)} defaultSort={{ col: 'disp', dir: -1 }} /></Panel>}
       {mode === 'held' && <Panel title="Stock held by producers" flush>{heldRows.length === 0 ? <EmptyState icon="stock" title="Nothing is with a producer">Producer-held stock never counts as available warehouse stock; it appears here while goods are out.</EmptyState> :
         <div className="stack" style={{ gap: 0 }}>{heldRows.map((h, i) => <div key={i} className="row wrap" style={{ padding: '8px 16px', borderBottom: '1px solid var(--border)', justifyContent: 'space-between' }}><b>{h.producer_name}</b><span className="mono">{h.sku}</span><Tag>{CUSTODY_LABEL[h.location_state] ?? h.location_state}</Tag><span className="num">{h.qty}</span><OrderTags refs={h.orders} max={3} /></div>)}</div>}</Panel>}
       {mode === 'discrepancies' && <Panel title="Open producer discrepancies" flush>{disc.rows.length === 0 ? <EmptyState icon="check" title="No open producer discrepancies" /> : disc.rows.map((d) => <div key={d.id} className="row wrap" style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', justifyContent: 'space-between' }}><b>{d.producer_name}</b><span className="mono">{d.movement_code}</span><span>{d.disc_type} · {d.qty} · {d.order_ref} {d.customer_name}</span>{d.blocks_completion && <Status tone="high" plain>Blocks completion</Status>}<a className="btn sm" href={'#/producers/movement/' + d.movement_code}>Open</a><Button size="sm" disabled={!senior} title={senior ? '' : 'Only a manager or admin can resolve a discrepancy'} onClick={() => setResolve(d)}>Resolve…</Button></div>)}</Panel>}
       {noProducers && mode === 'producers' && <p className="dim">Producer rate cards are needed before the selection engine can recommend a producer.</p>}
-      {open && <ProducerDrawer id={open} onClose={() => navigate('producers')} />}
-      {moveOpen && <MovementDrawer code={moveOpen} onClose={() => navigate('producers')} />}
+      {open && <ProducerDrawer id={open} onClose={() => navigate('producers/list')} />}
+      {moveOpen && <MovementDrawer code={moveOpen} onClose={() => navigate('producers/list')} />}
       {dlg === 'movement' && <CreateMovementDialog presetProducer={presetProducer} onClose={() => { setDlg(null); setPresetProducer(undefined); }} />}{dlg === 'producer' && <ProducerDialog onClose={() => setDlg(null)} />}{resolve && <ResolveDialog id={resolve.id} label={`${resolve.disc_type} on ${resolve.order_ref}`} onClose={() => setResolve(null)} />}
     </div>
   );
 }
 
 
-function ProducerDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+export function ProducerDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { senior } = useCtx(); const rates = useView<RateRow>('ui_producer_rates'); const pq = useView<ProducerQualityRow>('ui_producer_quality'); const q = pq.rows.find((x) => x.producer_id === id); const [dlg, setDlg] = useState<null | { k: 'edit' } | { k: 'rate'; rate?: RateRow }>(null);
   const prod = useView<ProducerRow>('ui_producers'), moves = useView<MovementRow>('ui_tp_movements'), held = useView<HeldRow>('ui_producer_held_stock');
   const p = prod.rows.find((x) => x.id === id); if (!p) return <Drawer open onClose={onClose} title="Producer"><EmptyState icon="search" title="Producer not found" /></Drawer>;

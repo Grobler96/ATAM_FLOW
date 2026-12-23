@@ -8,7 +8,7 @@ const Tile = ({ label, value, tone, test }: { label: string; value: number; tone
 );
 
 // A read-only screen for a big monitor on the wall: the day at a glance, refreshing itself. Nobody needs to touch it.
-export function WallPage() {
+export function WallNumbers() {
   const orders = useView<OrderRow>('ui_orders'), queue = useView<QueueRow>('ui_production_queue');
   useEffect(() => { const t = setInterval(() => { void refreshAll(); }, 120_000); return () => clearInterval(t); }, []);
   const s = wallStats(orders.rows, queue.rows);

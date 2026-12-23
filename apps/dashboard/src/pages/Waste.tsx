@@ -107,9 +107,9 @@ function WasteSummary({ w }: { w: WasteRow }) {
   return <div className="callout"><b>{w.waste_ref}</b> · {w.qty} × {w.sku ?? 'item'} · {w.no_cost ? 'no stock cost known' : gbp(w.value)}<br />{label(STAGES, w.stage)} · {w.cause_label} · {label(PARTIES, w.party)}{w.order_ref ? ` · order ${w.order_ref}` : ''}{w.producer_name ? ` · ${w.producer_name}` : ''}<br /><span className="dim">{w.reason}</span></div>;
 }
 
-function NewWasteDialog({ onClose }: { onClose: () => void }) {
+export function NewWasteDialog({ onClose, preset = {}, onDone }: { onClose: () => void; preset?: { stage?: string; cause?: string; qty?: string; sku?: string; order_ref?: string; reason?: string; replacement?: boolean; machine_code?: string; operator_name?: string }; onDone?: () => void }) {
   const causes = useView<WasteCause>('ui_waste_causes'); const toast = useToast();
-  const [f, setF] = useState({ stage: 'warehouse', cause: '', party: '', qty: '', sku: '', order_ref: '', producer_code: '', reason: '', replacement: false });
+  const [f, setF] = useState({ stage: 'warehouse', cause: '', party: '', qty: '', sku: '', order_ref: '', producer_code: '', reason: '', replacement: false, ...preset });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof f, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
   const cause = causes.rows.find((c) => c.code === f.cause);
@@ -117,7 +117,7 @@ function NewWasteDialog({ onClose }: { onClose: () => void }) {
     setBusy(true); setErr(null);
     const r = await wasteAction('waste_record', { ...f, qty: Number(f.qty), party: f.party || cause?.default_party || '' }); setBusy(false);
     if (r.ok === false) { setErr(String(r.error ?? 'That did not work')); return; }
-    toast.push({ tone: 'good', title: r.needs_approval ? 'Recorded. It is over the limit, so a manager has to approve it.' : 'Recorded.' }); onClose();
+    toast.push({ tone: 'good', title: r.needs_approval ? 'Recorded. It is over the limit, so a manager has to approve it.' : 'Recorded.' }); onDone?.(); onClose();
   }
   return (
     <Modal open onClose={onClose} title="Record waste">

@@ -16,10 +16,10 @@ import type { BinAssignRow, BinRow, CustodyRow, OrderToBinRow, StockLocRow } fro
 interface Hit { kind: string; id: string; label: string; sub: string; route: string }
 const binTone = (s: string) => (s === 'available' ? 'good' : s === 'needs_emptying' ? 'critical' : s === 'full' ? 'high' : s === 'reserved' ? 'medium' : 'info') as 'good' | 'critical' | 'high' | 'medium' | 'info';
 
-export function WarehousePage({ route }: { route: Route }) {
+export function WarehouseList({ route }: { route: Route }) {
   const bins = useView<BinRow>('ui_bins'); const cust = useView<CustodyRow>('ui_custody'); const toBin = useView<OrderToBinRow>('ui_orders_to_bin'); const { canAct } = useCtx();
   const [mode, setMode] = useState<'bins' | 'stock'>('bins'); const [dlg, setDlg] = useState<null | 'create' | 'putaway' | 'labels'>(null); const [putOrder, setPutOrder] = useState<string | undefined>();
-  const open = route.path[1] ? decodeURIComponent(route.path[1]) : route.query.get('bin');
+  const open = route.path[2] ? decodeURIComponent(route.path[2]) : route.query.get('bin');
   const views: ViewDef<BinRow>[] = [{ id: 'all', label: 'All bins', test: (b) => b.is_active }, { id: 'used', label: 'In use', test: (b) => b.is_active && b.units_in_bin > 0 }, { id: 'empty', label: 'Empty', test: (b) => b.is_active && b.units_in_bin === 0 && b.status !== 'needs_emptying' },
     { id: 'attention', label: 'Needs attention', test: (b) => b.is_active && (b.status === 'needs_emptying' || b.status === 'full') }, { id: 'nolabel', label: 'Label not printed', test: (b) => b.is_active && !b.label_printed }, { id: 'retired', label: 'Retired', test: (b) => !b.is_active }];
   const cols: Column<BinRow>[] = [
@@ -38,10 +38,10 @@ export function WarehousePage({ route }: { route: Route }) {
       <FindBox />
       {mode === 'bins' && toBin.rows.length > 0 && <Panel title="Orders waiting for a bin" count={toBin.rows.length} icon="orders"><div className="stack" style={{ gap: 4 }}>{toBin.rows.slice(0, 8).map((o) => <div key={o.order_id} className="row" style={{ gap: 12 }}><OrderLink r={o.order_ref} /><span className="muted grow">{o.customer_name} · {o.total_units} units · {o.order_status.replace(/_/g, ' ')}</span><Button size="sm" disabled={!canAct} onClick={() => { setPutOrder(o.order_id); setDlg('putaway'); }}>Put away</Button></div>)}{toBin.rows.length > 8 && <span className="dim">+{toBin.rows.length - 8} more. Use “Put order away” to pick any of them.</span>}</div></Panel>}
       {mode === 'bins' && <Panel flush><DataTable<BinRow> rows={bins.rows} columns={cols} rowKey={(x) => x.bin_id} loading={bins.loading} error={bins.error} onRetry={() => void bins.refresh()} views={views} storageKey="bins" exportName="bins" searchText={(x) => [x.bin_code, x.zone_name, (x.order_refs ?? []).join(' ')].join(' ')} searchPlaceholder="Search bin ID or order…"
-        onRowClick={(x) => navigate('warehouse/' + encodeURIComponent(x.bin_code))} activeKey={b?.bin_id} defaultSort={{ col: 'code', dir: 1 }} initial={tableStateFromQuery(route)}
+        onRowClick={(x) => navigate('warehouse/list/' + encodeURIComponent(x.bin_code))} activeKey={b?.bin_id} defaultSort={{ col: 'code', dir: 1 }} initial={tableStateFromQuery(route)}
         empty={<EmptyState icon="warehouse" title="No bins set up yet" action={canAct ? <Button variant="primary" onClick={() => setDlg('create')}>Create bins</Button> : undefined}>Create bins by zone (receiving, staging, work in progress, dispatch). Then put orders away in them and print a label for each bin.</EmptyState>} /></Panel>}
       {mode === 'stock' && <StockLocations canAct={canAct} />}
-      {open && <BinDrawer code={open} bin={b ?? null} canAct={canAct} onClose={() => navigate('warehouse')} onPutAway={() => { setPutOrder(undefined); setDlg('putaway'); }} />}
+      {open && <BinDrawer code={open} bin={b ?? null} canAct={canAct} onClose={() => navigate('warehouse/list')} onPutAway={() => { setPutOrder(undefined); setDlg('putaway'); }} />}
       {dlg === 'create' && <CreateBinsDialog onClose={() => setDlg(null)} />}{dlg === 'putaway' && <PutAwayDialog orderId={putOrder} binCode={!putOrder && open ? open : undefined} onClose={() => setDlg(null)} />}{dlg === 'labels' && <GenerateLabelsDialog open presetType="bin" onClose={() => setDlg(null)} />}
     </div>
   );
