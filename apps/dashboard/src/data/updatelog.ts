@@ -16,11 +16,11 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v125', date: '2026-12-21', status: 'built', areas: ['Danbot'], title: 'Talk to Danbot',
+  { v: 'v125', date: '2026-12-21', status: 'live', pr: 172, areas: ['Danbot'], title: 'Talk to Danbot',
     summary: 'You can now speak to Danbot instead of typing. Tap the mic, say what you need, check the words and press send. When you ask by voice, Danbot reads the answer back.',
     changes: ['A mic button sits next to Send in the Danbot panel. Your words appear as you speak and nothing is sent until you press Send.', 'Answers to spoken questions are read aloud. The speaker button at the top turns that off.', 'It uses the speech features of your own phone or browser, which may process the audio through Google or Apple. The mic button is hidden if your browser cannot do it.'],
     watch: 'Allow the microphone the first time. Try What needs me today, and check the words come out right with the noise of the workshop.' },
-  { v: 'v124', date: '2026-12-21', status: 'built', areas: ['Crew', 'Production'], title: 'Give out the day\'s jobs in one press',
+  { v: 'v124', date: '2026-12-21', status: 'live', pr: 170, areas: ['Crew', 'Production'], title: 'Give out the day\'s jobs in one press',
     summary: 'Gill no longer has to tick every suggestion. On the Crew day board one button gives each waiting job to the best free worker, earliest due date first, including anything left over from earlier days.',
     changes: ['Press Give out all jobs now on the Crew day board. Each job goes to the worker Flow would have suggested, and the usual reason is saved, so you can still change any of them.', 'A job is left for you when nobody suitable is free, the best worker is already full that day, or the job is blocked. A message lists which ones.', 'Jobs that already have a worker are never changed. To bring an order forward, use Pin on the order as before.'],
     watch: 'Plan production first, then press the button on the day board. Check the jobs went to sensible people, and that anything left over is listed.' },
