@@ -14,7 +14,7 @@ const big = { minHeight: 64, fontSize: 20, padding: '0 24px' } as const;
 const KEY = 'atamflow.floor.worker';
 
 // Tablet screen for the shop floor: pick your name, see your jobs, tap Start, tap Finished. Real times feed the suggestions.
-export function FloorPage() {
+export function FloorByName() {
   const { canAct } = useCtx(); const toast = useToast(); const ws = useView<Worker>('ui_operators'); const queue = useView<QueueRow>('ui_production_queue'); const times = useView<TimeRow>('ui_job_time');
   const [me, setMe] = useState<string | null>(() => { try { return localStorage.getItem(KEY); } catch { return null; } });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [finish, setFinish] = useState<QueueRow | null>(null); const [units, setUnits] = useState(''); const [note, setNote] = useState(''); const [, tick] = useState(0);

@@ -115,8 +115,8 @@ function ExceptionDrawer({ e, onClose, onChanged }: { e: ExceptionRow; onClose: 
   );
 }
 
-function RaiseDialog({ open, me, onClose, onDone }: { open: boolean; me: string | null; onClose: () => void; onDone: () => Promise<void> }) {
-  const [category, setCategory] = useState('other'); const [severity, setSeverity] = useState('medium'); const [description, setDescription] = useState(''); const [orderRef, setOrderRef] = useState(''); const [owner, setOwner] = useState(me ?? ''); const [deadline, setDeadline] = useState(''); const [blocks, setBlocks] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+export function RaiseDialog({ open, me, onClose, onDone, preset }: { open: boolean; me: string | null; onClose: () => void; onDone: () => Promise<void>; preset?: { category: string; description: string; orderRef: string } }) {
+  const [category, setCategory] = useState(preset?.category ?? 'other'); const [severity, setSeverity] = useState('medium'); const [description, setDescription] = useState(preset?.description ?? ''); const [orderRef, setOrderRef] = useState(preset?.orderRef ?? ''); const [owner, setOwner] = useState(me ?? ''); const [deadline, setDeadline] = useState(''); const [blocks, setBlocks] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   async function submit() {
     setBusy(true); setErr(null); const links: unknown[] = [];
     if (orderRef.trim()) { const id = await findOrderId(orderRef.startsWith('#') ? orderRef : '#' + orderRef); if (!id) { setBusy(false); setErr(`No order called ${orderRef.trim()} was found.`); return; } links.push({ type: 'order', id }); }

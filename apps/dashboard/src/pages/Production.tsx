@@ -30,7 +30,7 @@ export function ProductionPage({ route }: { route: Route }) {
     toast.push({ tone: 'good', title: `${ref} packed`, body: 'It now moves to Dispatch.' }); void refreshAll();
   }
   const runner = useRunner(); const sched = WORKFLOWS.find((w) => w.id === 'scheduler')!;
-  const set = (m: Mode) => navigate('production', { view: m === 'board' ? undefined : m });
+  const set = (m: Mode) => navigate('production/list', { view: m === 'board' ? undefined : m });
   const loading = orders.loading || queue.loading;
 
   const cards = useMemo(() => {

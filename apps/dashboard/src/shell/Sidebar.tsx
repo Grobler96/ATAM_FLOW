@@ -12,14 +12,14 @@ export function Sidebar({ route, collapsed, onToggle }: { route: Route; collapse
   const critical = ex.rows.filter((e) => e.severity === 'critical').length;
   const at = route.path[0] ?? 'home', current = at === 'embroidery' ? 'artwork' : at;   // Embroidery is reached from Designs
   const { nav, box } = useGlider([current, collapsed]);
-  const groups: [string, string[]][] = [['Operate', ['home', 'orders']], ['Getting ready', ['preprod', 'artwork', 'dtf-prints', 'pen', 'exceptions']], ['In house', ['ih-orders', 'ih-goods-in', 'production', 'crew', 'floor', 'wall', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'warehouse', 'dispatch', 'labels']], ['Stock & buying', ['stock', 'purchasing', 'goods-in', 'suppliers', 'catalogue', 'stocktake']], ['Control', ['waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings', 'producers']]];
+  const groups: [string, string[]][] = [['Operate', ['home', 'orders']], ['Getting ready', ['preprod', 'artwork', 'dtf-prints', 'pen', 'exceptions']], ['Making and sending', ['production', 'floor', 'wall', 'dispatch', 'producers', 'warehouse']], ['In house', ['ih-orders', 'ih-goods-in', 'crew', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'labels']], ['Stock & buying', ['stock', 'purchasing', 'goods-in', 'suppliers', 'catalogue', 'stocktake']], ['Control', ['waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings']]];
   return (
     <aside className="sidebar" aria-label="Main navigation">
       <div className="brand"><Logo size={34} /></div>
       <nav className="nav" ref={nav}>{box && <span className="nav-glider" aria-hidden="true" style={{ transform: `translateY(${box.y}px)`, height: box.h }} />}
         {groups.map(([label, ids]) => (<div key={label} style={{ display: 'contents' }}><div className="nav-label">{label}</div>
           {ids.map((id) => { const n = NAV.find((x) => x.id === id)!; return (
-            <a key={id} href={href(id === 'home' ? '' : id)} style={id === 'producers' && !collapsed ? { paddingLeft: 34 } : undefined} aria-current={current === id ? 'page' : undefined} title={n.label}><Icon name={n.icon} size={18} /><span className="lbl">{n.label}</span>{id === 'exceptions' && critical > 0 && <span className="badge num" aria-label={`${critical} critical`}>{critical}</span>}{id === 'catalogue' && setUp.rows.length > 0 && <span className="badge num" aria-label={`${setUp.rows.length} need a supplier`}>{setUp.rows.length}</span>}</a>); })}</div>))}
+            <a key={id} href={href(id === 'home' ? '' : id)} aria-current={current === id ? 'page' : undefined} title={n.label}><Icon name={n.icon} size={18} /><span className="lbl">{n.label}</span>{id === 'exceptions' && critical > 0 && <span className="badge num" aria-label={`${critical} critical`}>{critical}</span>}{id === 'catalogue' && setUp.rows.length > 0 && <span className="badge num" aria-label={`${setUp.rows.length} need a supplier`}>{setUp.rows.length}</span>}</a>); })}</div>))}
       </nav>
       <div className="side-foot"><button className="btn ghost" onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title="Collapse sidebar"><Icon name="panel" /><span className="lbl">Collapse</span></button></div>
     </aside>

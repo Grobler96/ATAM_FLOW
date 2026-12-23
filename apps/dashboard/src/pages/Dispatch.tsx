@@ -17,12 +17,12 @@ import { addressLines, dispatchCancel, dispatchHandover, dispatchPack, dispatchP
 const firstLine = (t: string | null) => addressLines(t)[0] ?? '';
 const postcode = (t: string | null) => { const m = String(t ?? '').match(/[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}/i); return m ? m[0].toUpperCase() : ''; };
 
-export function DispatchPage({ route }: { route: Route }) {
+export function DispatchList({ route }: { route: Route }) {
   const q = useView<QueueRow>('ui_dispatch_queue'); const parcels = useView<ParcelRow>('ui_dispatch_parcels');
   const { canAct } = useCtx(); const focus = useFocus(); const [handover, setHandover] = useState(false);
   const rows = useMemo(() => q.rows.filter((r) => !focus.hideOrder(r.order_id)), [q.rows, focus]); const hidden = q.rows.length - rows.length;
   const refresh = async () => { await Promise.all([q.refresh(), parcels.refresh()]); };
-  const open = route.path[1];
+  const open = route.path[2];
   const sel = open ? q.rows.find((r) => r.order_ref.replace('#', '') === open) : null;
   const count = (s: QueueRow['stage']) => rows.filter((r) => r.stage === s).length;
 
@@ -61,11 +61,11 @@ export function DispatchPage({ route }: { route: Route }) {
       <Panel flush>
         <DataTable<QueueRow> rows={rows} columns={cols} rowKey={(r) => r.order_id} loading={q.loading} error={q.error} onRetry={() => void q.refresh()} views={views} filters={filters} storageKey="dispatch" exportName="dispatch"
           searchText={(r) => [r.order_ref, r.customer_name, r.customer_po, r.ship_to, r.shipping_method, r.tracking, r.bins].join(' ')} searchPlaceholder="Search order, customer, address, tracking, bin…"
-          onRowClick={(r) => navigate('dispatch/' + r.order_ref.replace('#', ''))} activeKey={sel?.order_id} defaultSort={{ col: 'due', dir: 1 }} initial={{ tab: 'ready', ...tableStateFromQuery(route) }}
+          onRowClick={(r) => navigate('dispatch/list/' + r.order_ref.replace('#', ''))} activeKey={sel?.order_id} defaultSort={{ col: 'due', dir: 1 }} initial={{ tab: 'ready', ...tableStateFromQuery(route) }}
           rowTone={(r) => (r.stage === 'blocked' ? 'medium' : r.days_to_due != null && r.days_to_due < 0 && r.stage !== 'shipped' ? 'critical' : '')} />
       </Panel>
-      {open && (sel ? <DispatchDrawer row={sel} parcels={parcels.rows.filter((p) => p.order_id === sel.order_id)} onClose={() => navigate('dispatch')} refresh={refresh} />
-        : <Drawer open onClose={() => navigate('dispatch')} title={'#' + open}><p className="muted">{q.loading ? 'Loading…' : 'This order is not in the dispatch queue. It may not be ready yet, or it may already have shipped.'}</p></Drawer>)}
+      {open && (sel ? <DispatchDrawer row={sel} parcels={parcels.rows.filter((p) => p.order_id === sel.order_id)} onClose={() => navigate('dispatch/list')} refresh={refresh} />
+        : <Drawer open onClose={() => navigate('dispatch/list')} title={'#' + open}><p className="muted">{q.loading ? 'Loading…' : 'This order is not in the dispatch queue. It may not be ready yet, or it may already have shipped.'}</p></Drawer>)}
       {handover && <HandoverDialog onClose={() => setHandover(false)} refresh={refresh} />}
     </div>
   );
@@ -166,7 +166,7 @@ function DispatchDrawer({ row, parcels, onClose, refresh }: { row: QueueRow; par
 
 interface Result { id: number; tone: 'good' | 'bad'; text: string; needsOverride?: string }
 // Scan each parcel as it goes to the courier. Each scan records the hand-over (audited); the window stays open for the next one.
-function HandoverDialog({ onClose, refresh }: { onClose: () => void; refresh: () => Promise<void> }) {
+export function HandoverDialog({ onClose, refresh }: { onClose: () => void; refresh: () => Promise<void> }) {
   const { senior } = useCtx(); const [log, setLog] = useState<Result[]>([]); const [busy, setBusy] = useState(false); const [pending, setPending] = useState<{ label: string; text: string } | null>(null); const [reason, setReason] = useState('');
   const push = (r: Omit<Result, 'id'>) => setLog((l) => [{ ...r, id: Date.now() + Math.random() }, ...l].slice(0, 8));
   async function handle(label: string, override?: string) {
@@ -180,7 +180,7 @@ function HandoverDialog({ onClose, refresh }: { onClose: () => void; refresh: ()
   }
   function scanned(text: string) {
     const p = parseScan(text);
-    if (p.kind !== 'parcel') { push({ tone: 'bad', text: 'That is not a parcel label from the Dispatch page. Scan the barcode on the courier label.' }); return; }
+    if (p.kind !== 'parcel') { push({ tone: 'bad', text: 'That is not a parcel label from Pack and send. Scan the barcode on the courier label.' }); return; }
     setPending(null); void handle(p.ref);
   }
   return (
