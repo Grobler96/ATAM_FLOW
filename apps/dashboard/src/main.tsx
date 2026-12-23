@@ -8,5 +8,6 @@ import './design/components.css';
 import './design/obsidian.css';
 import './design/catalogue.css';
 import './design/orders.css';
+import './design/command.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
