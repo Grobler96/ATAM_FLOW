@@ -9,5 +9,6 @@ import './design/obsidian.css';
 import './design/catalogue.css';
 import './design/orders.css';
 import './design/command.css';
+import './design/buying.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

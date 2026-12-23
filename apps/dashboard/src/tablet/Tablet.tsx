@@ -45,7 +45,7 @@ function Frame({ email }: { email: string }) {
           <a className="panel tablet-big" href="#/goods-in"><b>Goods in</b><span className="dim">A delivery against a purchase order</span></a></div>}
         {page === 'dtf' && !id && <DtfBookInList base="#/dtf" />}
         {page === 'dtf' && id && <DtfBookInPage batchId={id} back="#/dtf" />}
-        {page === 'goods-in' && <GoodsInPage tablet />}
+        {page === 'goods-in' && <GoodsInPage key={id ?? ''} tablet startPo={id} />}
         {!['', 'dtf', 'goods-in'].includes(page) && <div className="state"><h3>Page not found</h3><a href="#/">Back</a></div>}
       </main>
     </div>

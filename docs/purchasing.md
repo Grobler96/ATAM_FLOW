@@ -2,11 +2,13 @@
 
 Built 4 Nov 2026 (migrations 16-17, tested by `supabase/tests/purchasing_test.sql`).
 
+The pages themselves are described in [buying-and-stock-pages.md](buying-and-stock-pages.md).
+
 ## What it does
 
 1. **Needs**: `flow.po_requirements(order_ids)` lists what each waiting order line still has to buy, after on-hand reservations and units already on a PO.
 2. **Create a PO** from one or many orders (`create_po_for_orders`). Identical SKUs merge into one PO line; every source order line is kept in `po_line_sources`
-   so each unit is traceable. Pass `options.skus` to buy only some SKUs here and the rest from another supplier (split). Refs are `AF-PO-1001`, `1002`...
+   so each unit is traceable. Pass `options.skus` to buy only some SKUs here and the rest from another supplier (split), or `options.quantities` to buy part of what is needed. Refs are `AF-PO-1001`, `1002`...
    Costs come from the request, then `supplier_offers`, then `public.sku_costs` if it exists. A PO cannot be approved while any line has no cost.
 3. **Approve -> send -> acknowledge** (`approve_purchase_order`, `send_purchase_order`, `acknowledge_purchase_order`). Sending only *queues* the email; the PO becomes
    `sent` when the message really goes out. `cancel_purchase_order` needs a reason and is refused once goods are booked in.
