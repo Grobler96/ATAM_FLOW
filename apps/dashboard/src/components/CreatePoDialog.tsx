@@ -33,7 +33,8 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks, onlyS
   const shipping = useView<ShippingOptionRow>('ui_supplier_shipping'); const [opt, setOpt] = useState<Record<string, string>>({});
   const allBuy = useView<BuyLineRow>('ui_order_buy_lines'), dec = useView<OrderDecoratorRow>('ui_order_decorator_named');
   // Opened from a supplier's basket or a size on the Stock page: only those items, less what is already on its way or on the shelf.
-  const buy = useMemo(() => { const due = new Map(orders.rows.map((o) => [o.id, o.due_date])); return { loading: allBuy.loading, rows: trimLines(allBuy.rows.filter((l) => (!onlySupplier || l.supplier_id === onlySupplier) && (!onlySkus || onlySkus.includes(l.sku))), leaveOut ?? {}, (id) => due.get(id) ?? null) }; }, [allBuy.loading, allBuy.rows, orders.rows, onlySupplier, onlySkus, leaveOut]);
+  // Nothing is planned until the decorators and due dates are in: a third-party order planned without its decorator would be sent to the warehouse.
+  const buy = useMemo(() => { const due = new Map(orders.rows.map((o) => [o.id, o.due_date])); const loading = allBuy.loading || dec.loading || orders.loading; return { loading, rows: loading ? [] : trimLines(allBuy.rows.filter((l) => (!onlySupplier || l.supplier_id === onlySupplier) && (!onlySkus || onlySkus.includes(l.sku))), leaveOut ?? {}, (id) => due.get(id) ?? null) }; }, [allBuy.loading, dec.loading, orders.loading, allBuy.rows, orders.rows, onlySupplier, onlySkus, leaveOut]);
   const leftOut = useMemo(() => Object.values(leaveOut ?? {}).reduce((t, n) => t + n, 0), [leaveOut]);
   const [picked, setPicked] = useState<string[] | null>(presetOrders && presetOrders.length ? presetOrders : null);
   const [fallback, setFallback] = useState(''); const [reqBy, setReqBy] = useState(''); const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<string[]>([]);

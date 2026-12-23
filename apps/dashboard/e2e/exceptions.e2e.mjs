@@ -820,7 +820,7 @@ try {
       await ps.getByRole('dialog').getByText('Close', { exact: true }).click().catch(() => {}); await ps.waitForTimeout(900); ok(await ps.evaluate(() => { const p = document.querySelector('.page-head')?.parentElement; return !!p && p.scrollWidth <= p.clientWidth + 2 && p.getBoundingClientRect().right <= document.documentElement.clientWidth + 2; }), 'the supplier cards fit the page'); await cs.close(); }
     { const { page: pr, ctx: cr } = await newPage(browser, { role: 'production', views: supViews }); await signIn(pr); await goto(pr, '#/suppliers'); await pr.getByRole('button', { name: 'Supplier Ralawise' }).waitFor();
       ok(await pr.getByRole('button', { name: 'Add a supplier' }).isDisabled(), 'only managers and admins can add a supplier');
-      await pr.getByRole('button', { name: 'Supplier Ralawise' }).click(); await pr.getByRole('dialog').waitFor(); ok(await pr.getByRole('button', { name: 'Save', exact: true }).isDisabled() && await pr.getByRole('button', { name: 'Add a delivery option' }).isDisabled() && await pr.getByText('Managers and admins change suppliers.').isVisible(), 'a production login can look at a card but not change it'); await cr.close(); }
+      await pr.getByRole('button', { name: 'Supplier Ralawise' }).click(); await pr.getByRole('button', { name: /^(Edit|See|Open|Look at) their card$/ }).click(); await pr.getByRole('dialog').waitFor(); ok(await pr.getByRole('button', { name: 'Save', exact: true }).isDisabled() && await pr.getByRole('button', { name: 'Add a delivery option' }).isDisabled() && await pr.getByText('Managers and admins change suppliers.').isVisible(), 'a production login can look at a card but not change it'); await cr.close(); }
   }
 
   console.log('in house DTF prints page');
