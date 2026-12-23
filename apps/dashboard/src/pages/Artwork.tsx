@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Panel, Segmented, Status } from '../ui/primitives';
+import { Button, Panel, Segmented, Status } from '../ui/primitives';
 import { DataTable, type Column, type ViewDef } from '../ui/DataTable';
 import { useView } from '../data/store';
 import { navigate, tableStateFromQuery, type Route } from '../router';
@@ -8,14 +7,21 @@ import { dateTime } from '../lib/format';
 import { OrderLink } from '../components/common';
 import { EmptyState } from '../ui/primitives';
 import type { ArtworkStatusRow, ArtworkVersionRow, DriveFileRow, JobPackRow } from '../data/types';
+import { DesignsPage } from './Designs';
 import { ArtworkDrawer } from '../components/ArtworkDrawer';
 import { PROOF_LABEL, PROOF_TONE, VIA_LABEL, type ProofRow } from '../lib/proofs';
 
 type Mode = 'orders' | 'proofs' | 'versions' | 'packs' | 'drive';
 export const SOURCE_LABEL: Record<string, string> = { deconetwork: 'DecoNetwork', manual: 'By hand', google_drive: 'Google Drive' };
 const DRIVE_STATUS: Record<DriveFileRow['status'], { label: string; tone: 'medium' | 'critical' | 'low' }> = { waiting: { label: 'Waiting', tone: 'medium' }, failed: { label: 'Failed', tone: 'critical' }, ignored: { label: 'Not applied', tone: 'low' } };
+const MODES: readonly string[] = ['orders', 'proofs', 'versions', 'packs', 'drive'];
+// Designs is the page; the lists it grew out of are one click away, each at its own address. A link that asks for a filtered list goes straight to it.
 export function ArtworkPage({ route }: { route: Route }) {
-  const st = useView<ArtworkStatusRow>('ui_artwork_status'), ver = useView<ArtworkVersionRow>('ui_artwork_versions'), packs = useView<JobPackRow>('ui_job_packs'); const prf = useView<ProofRow>('ui_artwork_proofs'); const drv = useView<DriveFileRow>('ui_drive_files'); const [mode, setMode] = useState<Mode>('orders'); const open = route.path[1];
+  const at = route.path[1] ?? '', filtered = !at && [...route.query.keys()].some((k) => k === 'view' || k === 'q' || k.startsWith('f.'));
+  return MODES.includes(at) || filtered ? <ArtworkLists route={route} mode={(at || 'orders') as Mode} open={route.path[2]} /> : <DesignsPage route={route} />;
+}
+function ArtworkLists({ route, mode, open }: { route: Route; mode: Mode; open?: string }) {
+  const setMode = (m: Mode) => navigate('artwork/' + m); const st = useView<ArtworkStatusRow>('ui_artwork_status'), ver = useView<ArtworkVersionRow>('ui_artwork_versions'), packs = useView<JobPackRow>('ui_job_packs'); const prf = useView<ProofRow>('ui_artwork_proofs'); const drv = useView<DriveFileRow>('ui_drive_files');
   const views: ViewDef<ArtworkStatusRow>[] = [{ id: 'all', label: 'All decorated orders', test: () => true }, { id: 'missing', label: 'Missing artwork', test: (a) => a.areas === 0 }, { id: 'unapproved', label: 'Unapproved', test: (a) => a.areas > 0 && a.approved < a.areas }, { id: 'issues', label: 'Has file issues', test: (a) => a.blocking_issues > 0 && a.areas > 0 }, { id: 'ready', label: 'Ready', test: (a) => a.blocking_issues === 0 }, { id: 'nopack', label: 'Ready, no job pack', test: (a) => a.blocking_issues === 0 && !a.pack_status }];
   const cols: Column<ArtworkStatusRow>[] = [
     { id: 'o', header: 'Order', width: '110px', render: (a) => <OrderLink r={a.order_ref} />, sort: (a) => a.order_ref, csv: (a) => a.order_ref }, { id: 'c', header: 'Customer', width: '210px', render: (a) => a.customer_name, csv: (a) => a.customer_name },
@@ -57,12 +63,12 @@ export function ArtworkPage({ route }: { route: Route }) {
   ];
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="page-head"><div><h1>Artwork & Job Packs</h1><p>Is every decorated order ready to produce, and has the producer got the right files? {plural(st.rows.filter((a) => a.blocking_issues > 0).length, 'order')} need artwork attention.</p></div>
+      <div className="page-head"><div><h1>Designs, order by order</h1><p>Is every decorated order ready to produce, and has the producer got the right files? {plural(st.rows.filter((a) => a.blocking_issues > 0).length, 'order')} need artwork attention.</p></div><Button onClick={() => navigate('artwork')}>Back to the designs</Button>
         <Segmented label="Artwork section" value={mode} options={[{ id: 'orders', label: 'Orders' }, { id: 'proofs', label: 'Customer proofs' }, { id: 'versions', label: 'File versions' }, { id: 'packs', label: 'Job packs' }, { id: 'drive', label: `Google Drive${drv.rows.length ? ` (${drv.rows.length})` : ''}` }]} onChange={setMode} /></div>
       {mode === 'orders' && <Panel flush><DataTable<ArtworkStatusRow> rows={st.rows} columns={cols} rowKey={(a) => a.order_id} loading={st.loading} error={st.error} onRetry={() => void st.refresh()} views={views} storageKey="artwork" exportName="artwork-status" searchText={(a) => [a.order_ref, a.customer_name, a.issue_types].join(' ')}
-        onRowClick={(a) => navigate('artwork/' + a.order_ref.replace('#', ''))} activeKey={open ? st.rows.find((a) => a.order_ref.replace('#', '') === open)?.order_id : null} defaultSort={{ col: 'd', dir: 1 }} initial={tableStateFromQuery(route)} rowTone={(a) => (a.blocking_issues > 0 ? 'high' : '')} /></Panel>}
+        onRowClick={(a) => navigate('artwork/orders/' + a.order_ref.replace('#', ''))} activeKey={open ? st.rows.find((a) => a.order_ref.replace('#', '') === open)?.order_id : null} defaultSort={{ col: 'd', dir: 1 }} initial={tableStateFromQuery(route)} rowTone={(a) => (a.blocking_issues > 0 ? 'high' : '')} /></Panel>}
       {mode === 'proofs' && <Panel flush><DataTable<ProofRow> rows={prf.rows} columns={prfCols} rowKey={(p) => p.id} loading={prf.loading} error={prf.error} onRetry={() => void prf.refresh()} views={prfViews} storageKey="artwork-proofs" exportName="artwork-proofs" searchText={(p) => [p.proof_ref, p.order_ref, p.customer_name, p.sent_to, p.areas.join(' ')].join(' ')}
-        onRowClick={(p) => navigate('artwork/' + p.order_ref.replace('#', ''))} defaultSort={{ col: 'w', dir: -1 }} rowTone={(p) => ((p.status === 'approved' || p.status === 'sent') && p.is_out_of_date ? 'high' : p.status === 'sent' && (p.days_waiting ?? 0) >= 3 ? 'medium' : '')}
+        onRowClick={(p) => navigate('artwork/proofs/' + p.order_ref.replace('#', ''))} defaultSort={{ col: 'w', dir: -1 }} rowTone={(p) => ((p.status === 'approved' || p.status === 'sent') && p.is_out_of_date ? 'high' : p.status === 'sent' && (p.days_waiting ?? 0) >= 3 ? 'medium' : '')}
         empty={<EmptyState icon="artwork" title="No customer proofs yet">Open an order from the Orders tab, add its artwork, and make a proof to send to the customer.</EmptyState>} /></Panel>}
       {mode === 'versions' && <Panel flush><DataTable<ArtworkVersionRow> rows={ver.rows} columns={vcols} rowKey={(v) => v.id} loading={ver.loading} error={ver.error} storageKey="artwork-versions" exportName="artwork-versions" searchText={(v) => [v.order_ref, v.area, v.process].join(' ')}
         empty={<EmptyState icon="artwork" title="No artwork files yet">Files appear here as they are pulled from DecoNetwork or uploaded. Every change creates a new version and the history is kept.</EmptyState>} /></Panel>}
@@ -71,7 +77,7 @@ export function ArtworkPage({ route }: { route: Route }) {
       {mode === 'drive' && <Panel flush title="Files from Google Drive that are not attached yet"><DataTable<DriveFileRow> rows={drv.rows} columns={dcols} rowKey={(d) => d.drive_file_id} loading={drv.loading} error={drv.error} onRetry={() => void drv.refresh()} storageKey="artwork-drive" exportName="drive-files" searchText={(d) => [d.name, d.deco_order_id, d.area, d.reason].join(' ')} defaultSort={{ col: 'f', dir: -1 }}
         empty={<EmptyState icon="artwork" title="Nothing is waiting">Files DecoNetwork puts in Google Drive are attached to their order automatically, every 15 minutes. Any that cannot be attached yet, or failed, appear here. A file whose order has not reached Flow yet is tried again each time.</EmptyState>} /></Panel>}
       <p className="dim">Open an order to upload artwork, preview or download it, and record customer proofs. Production files DecoNetwork puts in Google Drive are attached automatically as new versions that wait for approval; anything else is added by hand.</p>
-      {open && <ArtworkDrawer orderRef={open} onClose={() => navigate('artwork')} />}
+      {open && <ArtworkDrawer orderRef={open} onClose={() => navigate('artwork/' + mode)} />}
     </div>
   );
 }

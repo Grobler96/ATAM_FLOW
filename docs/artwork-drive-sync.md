@@ -46,7 +46,7 @@ n8n has a Google Sheets login but none for Drive. Add a **Google Drive OAuth2 AP
 
 **n8n**: workflow `ATAM_FLOW · Artwork from Google Drive` (`9NPEGMStynVloDac`, **published and active since 19 Nov 2026**), every 15 minutes or **Run now**. It lists files created in the last 7 days, asks `flow_drive_plan` what to fetch (25 at a time), downloads each from Drive, stores it in the private `artwork` bucket at `drive/<order>/<line>/<drive id>-<name>`, then calls `flow_drive_import`. It uses the n8n credentials `Google Drive account` and `Supabase account 2`.
 
-**Screen**: Artwork & Job Packs → **Google Drive** tab lists files that are waiting, failed or not applied, with the reason and a link to the file in Drive.
+**Screen**: Designs → **See the files** (`#/artwork/drive`) lists files that are waiting, failed or not applied, with the reason and a link to the file in Drive.
 
 **Not built / known limits**
 - Worksheet PDFs are recorded but not attached to the order.

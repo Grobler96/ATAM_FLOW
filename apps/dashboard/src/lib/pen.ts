@@ -7,7 +7,7 @@ export interface PenWaiver { defect: string; reason: string; by: string; at: str
 export interface PenRow {
   case_key: string; order_id: string | null; order_ref: string; deco_order_id: string; customer_name: string | null; due_date: string | null; units: number | null; order_value: number | null; source_status: number | null;
   ship_address: string | null; shipping_method: string | null; defects: PenDefect[]; problem_count: number; severity_rank: number | null; codes: string | null; in_flow: boolean; first_seen_at: string; age_hours: number;
-  owner: string | null; note: string | null; note_by: string | null; note_at: string | null; is_overdue: boolean; waived: PenWaiver[]
+  owner: string | null; note: string | null; note_by: string | null; note_at: string | null; is_overdue: boolean; waived: PenWaiver[]; on_hold?: boolean; set_aside?: boolean
 }
 export interface PenLogRow { id: number; at: string; case_key: string; order_ref: string; kind: 'entered' | 'released' | 'assigned' | 'waived' | 'unwaived' | 'changed' | string; actor: string | null; detail: string | null }
 
@@ -22,7 +22,7 @@ export const defectLabel = (code: string) => DEFECT_LABEL[code] ?? code.replace(
 export const DEFECT_FIX: Record<string, string> = {
   no_address: 'Add the delivery address on the order in DecoNetwork.', no_due_date: 'Set a due date on the order in DecoNetwork.', no_shipping_method: 'Choose a shipping method on the order in DecoNetwork.',
   no_lines: 'Check the order in DecoNetwork: it has no lines, or no units on its lines.', no_decoration: 'Fix the decoration process on the order lines in DecoNetwork.',
-  artwork: 'Get the artwork ready: see the Artwork page.', unknown_status: 'DecoNetwork has a status ATAM_FLOW does not know yet. Tell an admin.', not_synced: 'It appears in ATAM_FLOW after the next order sync.'
+  artwork: 'Get the artwork ready: see the Designs page.', unknown_status: 'DecoNetwork has a status ATAM_FLOW does not know yet. Tell an admin.', not_synced: 'It appears in ATAM_FLOW after the next order sync.'
 };
 export const defectFix = (code: string) => DEFECT_FIX[code] ?? 'Check the order in DecoNetwork.';
 

@@ -12,8 +12,8 @@ import { dtfStatusWords, LIGHT_TONE, STATUS_LIGHT, type DtfItemRow } from '../li
 const Err = ({ m }: { m: string }) => <div className="callout" style={{ borderColor: 'rgba(255,107,107,.5)', background: 'var(--critical-soft)' }} role="alert">{m}</div>;
 const Thumb = ({ url }: { url: string | null }) => <span style={{ width: 40, height: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flex: '0 0 40px' }}>{url ? <img src={url} alt="" loading="lazy" style={{ maxWidth: 40, maxHeight: 40 }} /> : <span className="dim" aria-hidden>–</span>}</span>;
 
-export function BuildDtfDialog({ orderIds, items, onClose }: { orderIds: string[]; items: DtfItemRow[]; onClose: () => void }) {
-  const plan = planBuild(items, orderIds); const toast = useToast();
+export function BuildDtfDialog({ orderIds, items, leftOut, onClose }: { orderIds: string[]; items: DtfItemRow[]; leftOut?: ReadonlySet<string>; onClose: () => void }) {
+  const plan = planBuild(items, orderIds, leftOut); const toast = useToast();
   const [note, setNote] = useState(''); const [delivery, setDelivery] = useState<string>('standard'); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [done, setDone] = useState<{ ref: string; message: string; noRecipient: boolean; skipped: number } | null>(null);
   async function build() {
     setBusy(true); setErr(null);
