@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v133', date: '2026-12-23', status: 'built', areas: ['How-to videos'], title: 'How-to videos: all remade for the new pages',
+  { v: 'v133', date: '2026-12-23', status: 'built', pr: 187, areas: ['How-to videos'], title: 'How-to videos: all remade for the new pages',
     summary: 'Every how-to video now shows Flow as it looks today. The pages that changed the most have new scripts, so the words match what you see and press.',
     changes: ['All 30 videos have new footage of the current pages.', 'New scripts for the Command Centre, orders, purchasing, goods in, stock, designs, exceptions, the holding pen, suppliers, Making today and My machine, Pack and send, With decorators and Bins.', 'New video: "Crew: give each job a person".', '"Raise and approve a purchase order" is gone, because a purchase order now goes live as soon as you raise it. "Raise a purchase order" replaces it.', 'Getting ready, DTF prints, the full production board, machine downtime and the wall screen are on the list for later.'],
     watch: 'Open a few videos and check they play and match the page. The videos use made-up orders and customers.' },
