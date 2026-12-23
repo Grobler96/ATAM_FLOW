@@ -28,7 +28,7 @@ A decoration is counted as one **process on one placement on one garment line**,
 **Tested 21 Nov 2026 by running only the reading half (no save, nothing written):** 657 orders, payload about 61 KB. Order 636890: 42 decorations, 14 distinct names across its 28 lines. 25 orders had more than 20 decorations; 31 had 0; the biggest had 106; 239 placements had no process set. 207 orders had at least one filled "Uniform For" value (largest: 27 distinct names on one order).
 
 ## Not built yet
-- Screens: tags on the order drawer, a Routing rules / Tags settings page, a "what would move" review list.
+- Screens: tags on the order page, a Routing rules / Tags settings page, a "what would move" review list.
 - Live mode (rules actually setting scope and producer), mixed orders (some lines each way), extra charges on third-party POs, timing in-house packing, folding sections.
 
 ## Tests
@@ -43,7 +43,7 @@ A decoration is counted as one **process on one placement on one garment line**,
 
 ## Screens (read-only, 21 Nov 2026)
 - **Order rules** page (sidebar, Control group; `#/rules`; keyboard `g` then `m`; `src/pages/OrderRules.tsx`, words in `src/lib/orderRules.ts`). Says shadow mode in plain words, lists every checked order with what would happen (tabs: Would move, Left alone, Already right, Set by hand, No rule applies, All; opens on Would move), then the routing rules in the order they are checked and the tag rules with how many orders carry each tag. Clicking an order opens its drawer. It reads `ui_routing_decisions`, `ui_routing_rules`, `ui_tag_rules` and `ui_order_tags` and sends nothing anywhere.
-- **Order drawer, Overview:** a "Tags and rules" box (only when the order has a tag or a rule result) shows the tags with their number (for example "Requires person packing · 14"), what a rule would do and why, and a link to the page.
+- **Order page, Order details:** a "Tags and rules" box (only when the order has a tag or a rule result) shows the tags with their number (for example "Requires person packing · 14"), what a rule would do and why, and a link to the page.
 - Tested by the browser suite (section "order rules") and unit tests (`orderRules.test.ts`).
 - **Adding and changing rules (21 Nov 2026):** the page has **Add a routing rule**, **Add a tag rule** and a **Change** button on each rule (manager and admin; others see them switched off). The forms (`src/components/RuleDialogs.tsx`, checks in `src/lib/orderRulesEdit.ts`) ask for the condition, the result, a position (lowest is checked first; a new rule defaults to after the others), on/off and a **reason**, and show the database's refusal in the form. They call the n8n workflow **ATAM_FLOW · Order rules actions** (`dm7o6JZkUOFxkmep`, path `atam-flow/order-rules`, behind Verify caller, admin and manager only), which calls `flow_rr_save_routing_rule` / `flow_rr_save_tag_rule`; every order is checked again straight after and nothing is moved. **That workflow is created but NOT published**, so until it is published the buttons say the action is not switched on yet.
 - **Not built:** switching a rule off by itself without opening the form (use Change and untick "This rule is on"), reordering by drag, deleting a rule (rules are switched off, never deleted), and live mode.
