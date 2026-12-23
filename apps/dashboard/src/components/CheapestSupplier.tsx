@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { Button, EmptyState, Panel, Skeleton, Status } from '../ui/primitives';
 import { useToast } from '../ui/overlay';
 import { refreshAll, useView } from '../data/store';
+import { useSupplierPrices } from '../data/catalogue';
 import { useCtx } from '../data/context';
 import { supabase } from '../lib/api';
 import { money } from '../lib/domain';
-import type { BuyLineRow, CatalogueRow } from '../data/types';
+import type { BuyLineRow } from '../data/types';
 import type { ShippingOptionRow } from '../lib/supplierCards';
 import { cheaperElsewhere, compareSuppliers, type Basket, type Offer, type Plan } from '../lib/supplierCompare';
 import { planPicks } from '../lib/poSwitch';
@@ -17,7 +18,7 @@ const deliveryWords = (b: Basket) => (!b.delivery.known ? 'no delivery option se
 
 // Which supplier to buy from: prices at every supplier we hold a price from, plus their delivery, for what customer orders still need. It advises only.
 export function CheapestSupplier() {
-  const cat = useView<CatalogueRow>('ui_catalogue'), buy = useView<BuyLineRow>('ui_order_buy_lines'), sup = useView<SupplierLite>('ui_suppliers'), ship = useView<ShippingOptionRow>('ui_supplier_shipping');
+  const cat = useSupplierPrices(), buy = useView<BuyLineRow>('ui_order_buy_lines'), sup = useView<SupplierLite>('ui_suppliers'), ship = useView<ShippingOptionRow>('ui_supplier_shipping');
   const { senior, canAct } = useCtx(); const toast = useToast();
   // Opens the Raise purchase orders box with this plan already chosen. Nothing is raised until the person checks it and presses Raise.
   const raise = (p: Plan) => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: { orders: [], picks: p.name === 'current' ? {} : planPicks(p) } }));
@@ -46,7 +47,7 @@ export function CheapestSupplier() {
               <tbody>{cmp.baskets.map((b) => (
                 <tr key={b.supplier_id}><td>{b.supplier}</td><td>{b.lines.length} of {b.lines.length + b.missing.length}</td><td>{money(b.goods)}</td><td>{deliveryWords(b)}</td><td><b>{money(b.total)}</b></td><td>{days(b.lead_days)}</td>
                   <td>{!b.complete && <Status tone="medium">Cannot supply everything</Status>}{b.below_minimum != null && <Status tone="medium">{money(b.below_minimum)} under their minimum</Status>}{b.complete && cmp.best_single?.supplier_id === b.supplier_id && <Status tone="good">Cheapest single supplier</Status>}</td></tr>))}</tbody></table>
-            {cmp.baskets.length === 0 && <p className="dim">No supplier has a price for these items yet. Load a price file on the Catalogue tab.</p>}
+            {cmp.baskets.length === 0 && <p className="dim">No supplier has a price for these items yet. Load a price file on the Catalogue page.</p>}
           </div>)}
       </Panel>
       <Panel title="Items a supplier other than your preferred one sells cheaper" flush>

@@ -12,7 +12,6 @@ import { refreshAll } from '../data/store';
 import { PO_STATUS_LABEL, money, shortDate, within } from '../lib/domain';
 import { dateTime } from '../lib/format';
 import { Num, OrderTags } from '../components/common';
-import { CataloguePanel } from '../components/Catalogue';
 import { ChaseList } from '../components/ChaseList';
 import { CheapestSupplier } from '../components/CheapestSupplier';
 import { ReasonDialog } from '../components/WarehouseDialogs';
@@ -23,8 +22,8 @@ import type { PoLineRow, PoRow, SupplierDiscRow } from '../data/types';
 
 interface SupplierRow { id: string; name: string; email: string | null; contact_name: string | null; lead_time_days: number; delivery_cost: number; free_delivery_over: number | null; min_order_value: number | null; payment_terms: string | null; on_time_rate: number | null; quality_rating: number | null; can_deliver_to_producer: boolean; pos_considered: number; pos_late: number; avg_days_late: number | null; open_late: number; issue_rate: number | null; stats_at: string | null }
 interface CommRow { id: string; comm_ref: string; kind: string; status: string; to_addresses: string[]; subject: string; created_at: string; entity_id: string | null; supplier_name: string | null; error: string | null }
-type Mode = 'pos' | 'discrepancies' | 'emails' | 'electronic' | 'suppliers' | 'cheapest' | 'catalogue';
-const MODES: readonly string[] = ['pos', 'discrepancies', 'emails', 'electronic', 'suppliers', 'cheapest', 'catalogue'];
+type Mode = 'pos' | 'discrepancies' | 'emails' | 'electronic' | 'suppliers' | 'cheapest';
+const MODES: readonly string[] = ['pos', 'discrepancies', 'emails', 'electronic', 'suppliers', 'cheapest'];
 const poTone = (s: string | null) => (s === 'received' || s === 'closed' ? 'good' : s === 'short_shipped' ? 'critical' : s === 'cancelled' ? 'low' : s === 'draft' ? 'medium' : 'info') as 'good' | 'critical' | 'low' | 'medium' | 'info';
 
 // DecoNetwork link for PO stock ordering (Daniel, 9 Dec). While connected, purchase orders from DecoNetwork count as stock on order; when disconnected only ATAM_FLOW's own POs do.
@@ -46,6 +45,7 @@ function DecoLinkCard() {
 
 export function PurchasingPage({ route, onCreatePo }: { route: Route; onCreatePo: () => void }) {
   const pos = useView<PoRow>('ui_purchase_orders'), disc = useView<SupplierDiscRow>('ui_supplier_discrepancies'), sup = useView<SupplierRow>('ui_suppliers'), comms = useView<CommRow>('ui_communications'), etx = useView<PoTransmissionRow>('ui_po_transmissions');
+  useEffect(() => { if (route.path[1] === 'catalogue') navigate('catalogue'); }, [route]);   // its old address
   const { canAct } = useCtx(); const pageToast = useToast(); const routeMode = route.path[1] ?? ''; const [mode, setMode] = useState<Mode>(MODES.includes(routeMode) ? (routeMode as Mode) : 'pos'); useEffect(() => { setMode(MODES.includes(routeMode) ? (routeMode as Mode) : 'pos'); }, [routeMode]);
   const refreshStats = async () => { const r = await spAction('refresh_stats', {}); pageToast.push(r.ok === false ? { tone: 'bad', title: 'Could not refresh', body: String(r.error) } : { tone: 'good', title: 'Supplier reliability refreshed', body: String(r.note ?? '') }); void refreshAll(); };
   const chaseAll = async () => { const r: any = await spAction('chase_all_late', {}); pageToast.push(r.ok === false ? { tone: 'bad', title: 'Could not draft chases', body: String(r.error) } : { tone: 'good', title: `${r.drafted ?? 0} chase email(s) drafted`, body: [r.already_queued ? `${r.already_queued} already waiting` : '', r.without_recipient ? `${r.without_recipient} have no supplier email yet` : '', 'Review them under Emails; nothing has been sent.'].filter(Boolean).join(' · '), href: '#/purchasing', linkLabel: 'Open Emails' }); void refreshAll(); setMode('emails'); }; const open = MODES.includes(route.path[1] ?? '') ? undefined : route.path[1]; // a section name in the address (emails, electronic...) is not a purchase order
@@ -67,7 +67,7 @@ export function PurchasingPage({ route, onCreatePo }: { route: Route; onCreatePo
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head"><div><h1>Purchasing</h1><p>{pos.rows.filter((p) => p.units_outstanding > 0).length} POs with stock outstanding · {pos.rows.filter((p) => p.is_late).length} late{draftCount ? ` · ${draftCount} draft` : ''}</p></div>
-        <div className="row"><Segmented label="Purchasing section" value={mode} options={[{ id: 'pos', label: 'Purchase orders' }, { id: 'discrepancies', label: `Discrepancies (${disc.rows.length})` }, { id: 'emails', label: `Emails (${comms.rows.filter((c) => ['pending_review', 'draft', 'failed'].includes(c.status)).length})` }, { id: 'electronic', label: `Supplier orders (${etx.rows.filter((t) => t.status === 'pending_review' || t.status === 'failed').length})` }, { id: 'suppliers', label: 'Suppliers' }, { id: 'cheapest', label: 'Cheapest supplier' }, { id: 'catalogue', label: 'Product catalogue' }]} onChange={setMode} />
+        <div className="row"><Segmented label="Purchasing section" value={mode} options={[{ id: 'pos', label: 'Purchase orders' }, { id: 'discrepancies', label: `Discrepancies (${disc.rows.length})` }, { id: 'emails', label: `Emails (${comms.rows.filter((c) => ['pending_review', 'draft', 'failed'].includes(c.status)).length})` }, { id: 'electronic', label: `Supplier orders (${etx.rows.filter((t) => t.status === 'pending_review' || t.status === 'failed').length})` }, { id: 'suppliers', label: 'Suppliers' }, { id: 'cheapest', label: 'Cheapest supplier' }]} onChange={setMode} />
           {canAct && <Button onClick={() => void chaseAll()} title="Draft a chase email for every late or unacknowledged PO. Nothing is sent until you approve it.">Draft chases for late POs</Button>}{canAct && <Button variant="primary" icon="plus" onClick={onCreatePo}>Create PO</Button>}</div></div>
       {mode === 'pos' && <DecoLinkCard />}
       {mode === 'pos' && <ChaseList pos={pos.rows} />}
@@ -75,7 +75,6 @@ export function PurchasingPage({ route, onCreatePo }: { route: Route; onCreatePo
         searchText={(p) => [p.po_ref, p.supplier, (p.source_orders ?? []).join(' '), p.po_status, p.delivery_status].join(' ')} searchPlaceholder="Search PO, supplier, order…" onRowClick={(p) => navigate('purchasing/' + p.po_id)} activeKey={open} rowTone={(p) => (p.is_late ? 'critical' : p.open_discrepancies ? 'high' : '')}
         defaultSort={{ col: 'exp', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>}
       {mode === 'discrepancies' && <Panel title="Open supplier discrepancies" flush>{disc.rows.length === 0 ? <EmptyState icon="check" title="No open discrepancies" /> : <div className="stack" style={{ gap: 0 }}>{disc.rows.map((d) => <div key={d.id} className="row wrap" style={{ padding: '10px 16px', borderBottom: '1px solid var(--border)', justifyContent: 'space-between' }}><span className="mono">{d.disc_ref}</span><span className="grow">{d.disc_type} · {d.qty} × <span className="mono">{d.sku}</span> · PO {d.po_ref} · {d.supplier}</span><Status tone={d.is_overdue ? 'critical' : 'medium'}>{d.is_overdue ? 'Overdue' : `due ${shortDate(d.required_by)}`}</Status></div>)}</div>}</Panel>}
-      {mode === 'catalogue' && <CataloguePanel />}
       {mode === 'cheapest' && <CheapestSupplier />}
       {mode === 'electronic' && <ElectronicOrders />}
       {mode === 'emails' && <EmailQueue rows={comms.rows} loading={comms.loading} reload={() => void comms.refresh()} />}

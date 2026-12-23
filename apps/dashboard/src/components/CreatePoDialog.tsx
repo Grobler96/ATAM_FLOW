@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Modal, useToast } from '../ui/overlay';
 import { Button, Field } from '../ui/primitives';
 import { refreshAll, useView } from '../data/store';
+import { useSupplierPrices } from '../data/catalogue';
 import { exceptionActionTo } from '../lib/api';
 import { navigate } from '../router';
 import { planPos, type PlanOrderInfo, type PlanOverride } from '../lib/poPlan';
@@ -11,7 +12,7 @@ import { money } from '../lib/domain';
 import { whyNothingToBuy } from '../lib/poWhy';
 import type { ShippingOptionRow } from '../lib/supplierCards';
 import { chooseOption, deliveryWords } from '../lib/poDelivery';
-import type { BuyLineRow, CatalogueRow, OrderDecoratorRow, OrderLineRow, OrderRow, PoLineRow, PoRow, ProducerRow } from '../data/types';
+import type { BuyLineRow, OrderDecoratorRow, OrderLineRow, OrderRow, PoLineRow, PoRow, ProducerRow } from '../data/types';
 
 interface SupplierRow { id: string; name: string; email: string | null; lead_time_days: number; delivery_cost: number; can_deliver_to_producer?: boolean }
 
@@ -34,7 +35,7 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { o
   const [fallback, setFallback] = useState(''); const [reqBy, setReqBy] = useState(''); const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<string[]>([]);
   const [skip, setSkip] = useState<Set<string>>(new Set()); const [dest, setDest] = useState<Record<string, string>>({});
   const toast = useToast();
-  const cat = useView<CatalogueRow>('ui_catalogue'); const [pick, setPick] = useState<Record<string, string>>(() => ({ ...(presetPicks ?? {}) }));
+  const cat = useSupplierPrices(); const [pick, setPick] = useState<Record<string, string>>(() => ({ ...(presetPicks ?? {}) }));
   const bySku = useMemo(() => buildSuggestions(cat.rows.map((r) => ({ supplier_id: r.supplier_id, supplier: r.supplier, sku: r.item_code, cost: r.cost, is_preferred: r.is_preferred, min_qty: r.min_qty, stock: r.stock_available }))), [cat.rows]);
   // Items the person has switched to another supplier, at that supplier's catalogue cost.
   const overrides = useMemo(() => { const m = new Map<string, PlanOverride>(); for (const [sku, sid] of Object.entries(pick)) { const o = bySku.get(sku)?.find((x) => x.supplier_id === sid); if (o) m.set(sku, { id: o.supplier_id, name: o.supplier, cost: o.cost }); } return m; }, [pick, bySku]);

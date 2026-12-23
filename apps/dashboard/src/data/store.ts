@@ -46,21 +46,34 @@ async function fetchView(name: string, limit: number): Promise<void> {
 export function refreshAll(): Promise<void[]> {
   return Promise.all([...cache.keys()].filter((k) => (cache.get(k)?.subs ?? 0) > 0).map((k) => { const [n, l] = k.split(':'); return fetchView(n, Number(l)); }));
 }
+// Load one list again if anything on screen uses it (waits for a load already on its way, which may have started before the change).
+export async function refreshView(name: string, limit = 5000): Promise<void> { const key = viewKey(name, limit); if ((cache.get(key)?.subs ?? 0) === 0) return; await inflight.get(key); return fetchView(name, limit); }
 export function clearCache() { cache.clear(); version++; emit(); }
 
 export interface ViewState<T> { rows: T[]; loading: boolean; error: string | null; at: number | null; refresh: () => Promise<void> }
 
-export function useView<T = Record<string, unknown>>(name: string, opts: { limit?: number } = {}): ViewState<T> {
-  const limit = opts.limit ?? 5000, key = viewKey(name, limit);
+// After changing a few rows of a big list: fetch only those rows again and swap them in, instead of loading the whole list.
+export async function patchRows(name: string, column: string, keys: readonly string[], limit = 5000): Promise<void> {
+  const key = viewKey(name, limit); await inflight.get(key);   // an older load still on its way must not land on top of the new rows
+  if (!cache.get(key)?.data || keys.length > 400) return fetchView(name, limit);
+  const want = new Set(keys), got: Record<string, unknown>[] = [];
+  for (let i = 0; i < keys.length; i += 60) { const { data, error } = await supabase.from(name).select('*').in(column, keys.slice(i, i + 60)); if (error) return fetchView(name, limit); got.push(...((data ?? []) as Record<string, unknown>[]).filter((r) => want.has(String(r[column])))); }
+  const e = cache.get(key); if (!e?.data) return;
+  cache.set(key, { ...e, data: [...(e.data as Record<string, unknown>[]).filter((r) => !want.has(String(r[column]))), ...got] }); version++; emit();
+}
+
+// `every`: how often (ms) to load it again while somebody is looking. Long lists that rarely change can ask less often than once a minute.
+export function useView<T = Record<string, unknown>>(name: string, opts: { limit?: number; every?: number } = {}): ViewState<T> {
+  const limit = opts.limit ?? 5000, every = opts.every ?? 60_000, key = viewKey(name, limit);
   useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => version);
   useEffect(() => {
     const e = cache.get(key) ?? { data: null, error: null, at: 0, loading: true, subs: 0, cut: null };
     cache.set(key, { ...e, subs: e.subs + 1 });
     if (e.cut !== null) { version++; emit(); }   // a cut-off list came back on screen: bring its warning back
-    if (!e.data || Date.now() - e.at > 30_000) void fetchView(name, limit);
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void fetchView(name, limit); }, 60_000);
+    if (!e.data || Date.now() - e.at > every / 2) void fetchView(name, limit);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void fetchView(name, limit); }, every);
     return () => { clearInterval(t); const c = cache.get(key); if (c) { cache.set(key, { ...c, subs: Math.max(0, c.subs - 1) }); if (c.cut !== null) { version++; emit(); } } };
-  }, [key, name, limit]);
+  }, [key, name, limit, every]);
   const e = cache.get(key);
   const refresh = useCallback(() => fetchView(name, limit), [name, limit]);
   return { rows: (e?.data ?? []) as T[], loading: !e || (e.loading && e.data === null), error: e?.error ?? null, at: e?.data ? e.at : null, refresh };
