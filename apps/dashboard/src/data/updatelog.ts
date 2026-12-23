@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v130', date: '2026-12-23', status: 'built', areas: ['Artwork', 'Orders', 'Third party', 'Quality'], title: 'Fixed: some lists could not load for anyone signed in',
+  { v: 'v130', date: '2026-12-23', status: 'live', pr: 181, areas: ['Artwork', 'Orders', 'Third party', 'Quality'], title: 'Fixed: some lists could not load for anyone signed in',
     summary: 'Seven lists were refused by the database for everyone who signs in, so parts of several pages were empty or showed an error. They now open for everyone on the team.',
     changes: ['Artwork & Job Packs: the Orders list and the Job packs list load again.', 'Orders and the order page: whether the artwork is ready, which decorator an order is with, and where third-party orders have got to now show.', '3PD DTF prints and the quality standards on Quality load again.', 'A new check opens every list as an ordinary team member before any change can go in, so this cannot come back unnoticed.'],
     watch: 'Open Artwork & Job Packs and check the Orders list fills in. Orders with artwork that is not approved will now say so, which they could not do before.' },
