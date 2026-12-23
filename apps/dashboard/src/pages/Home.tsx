@@ -64,7 +64,8 @@ export function Home() {
   const live = useMemo(() => orders.rows.filter((o) => o.order_status !== 'dispatched' && (o.is_overdue || inRange(o.due_date))), [orders.rows, inRange]);
   const board = useBoard(live), rows = board.rows, loading = orders.loading || ex.loading || board.loading;
   const unmatched = useMemo(() => { const ids = new Set(rows.filter((r) => jobOf(r) === 'match').map((r) => r.o.id)); return new Set(buy.rows.filter((l) => !l.supplier_id && ids.has(l.order_id)).map((l) => l.sku)).size; }, [buy.rows, rows]);
-  const jobs = useMemo(() => jobsFor(rows, { exceptions: ex.rows, latePos: chaseList(pos.rows).filter((c) => c.kind === 'late').length, pen: pen.rows.length, unmatched }), [rows, ex.rows, pos.rows, pen.rows, unmatched]);
+  const penned = pen.rows.filter((r) => !r.set_aside).length;   // orders on hold in their own list are not a problem to fix
+  const jobs = useMemo(() => jobsFor(rows, { exceptions: ex.rows, latePos: chaseList(pos.rows).filter((c) => c.kind === 'late').length, pen: penned, unmatched }), [rows, ex.rows, pos.rows, penned, unmatched]);
 
   const [lens, setLensNow] = useState<Lens>(() => LENSES.find((l) => l.id === read(LENS))?.id ?? ''), [off, setOffNow] = useState<JobId[]>(() => putOff(read(OFF), local(new Date()))), [at, setAt] = useState<StepId | null>(null), [day, setDay] = useState<string | null>(null), [why, setWhy] = useState(false);
   const setLens = (l: Lens) => { setLensNow(l); write(LENS, l); }, setOff = (ids: JobId[]) => { setOffNow(ids); write(OFF, JSON.stringify({ day: local(new Date()), ids })); };
@@ -129,7 +130,7 @@ export function Home() {
             <Kpi label="Open exceptions" value={k.open} sub={`${k.critical} critical`} tone={k.critical ? 'critical' : k.open ? 'high' : 'good'} onClick={go('exceptions')} />
             <Kpi label="Stock arrivals expected" value={k.arrivals} sub={`${k.arrivalUnits.toLocaleString('en-GB')} units in 3 days`} onClick={go('purchasing', { view: 'arriving' })} />
             <Kpi label="Current bottleneck" text={k.bottleneck ? (METHOD_LABEL[k.bottleneck.method_code] ?? k.bottleneck.method_code) : 'None'} sub={k.bottleneck ? `${k.bottleneck.machine_code ?? 'unassigned'} · ${k.bottleneck.order_ref}` : 'Nothing flagged'} tone={k.bottleneck ? 'high' : 'good'} onClick={go('production', { view: 'schedule' })} />
-            <Kpi label="In the holding pen" value={pen.rows.length} sub="Kept back until fixed" tone={pen.rows.length ? 'high' : ''} onClick={go('pen')} />
+            <Kpi label="In the holding pen" value={penned} sub="Kept back until fixed" tone={penned ? 'high' : ''} onClick={go('pen')} />
             <Kpi label="Late purchase orders" value={latePos} sub="Past their expected date" tone={latePos ? 'high' : ''} onClick={go('purchasing', { view: 'late' })} />
             <Kpi label="Items out of stock" value={outOfStock} sub={`${lowStock.toLocaleString('en-GB')} running low`} onClick={go('stock', { view: 'out' })} />
             <Kpi label="Jobs being made" value={making} sub={`${hours.toFixed(1)} hours queued`} onClick={go('production')} />

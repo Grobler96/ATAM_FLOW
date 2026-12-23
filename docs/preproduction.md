@@ -1,5 +1,7 @@
 # Pre-production: DTF prints and the traffic lights
 
+> The screens described below were rebuilt: see [getting-work-ready.md](getting-work-ready.md). The table with the lights is now at `#/preprod/list`, and `#/preprod/dtf` goes to `#/dtf-prints`. The database rules here still hold.
+
 Started 21 Nov 2026. Before an order can go into production three things happen **at the same time**, and none waits for another: the **DTF prints** are made or ordered, the **embroidery** is checked, and the **stock** is bought. Whether the order is made in house or by a third party, these are the same three things.
 
 ## Phase A (this change): show where every order stands. Read-only.

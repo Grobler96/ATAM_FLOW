@@ -184,8 +184,22 @@ begin
   return jsonb_build_object('ok', true, 'on', p_on);
 end $$;
 
+-- 4. Exceptions: an order that is already on hold with no reason could not be given one, because holding it again is refused. This writes the reason and nothing else.
+create function public.order_hold_reason(p_order uuid, p_reason text) returns jsonb language plpgsql security definer set search_path = flow, public as $$
+declare o flow.orders; v_reason text := btrim(coalesce(p_reason, ''));
+begin
+  if not flow.has_role('admin', 'manager', 'production', 'warehouse') then return jsonb_build_object('ok', false, 'error', 'Your role can look at orders but not change them.'); end if;
+  select * into o from flow.orders where id = p_order for update;
+  if o.id is null then return jsonb_build_object('ok', false, 'error', 'Order not found.'); end if;
+  if o.order_status <> 'on_hold' then return jsonb_build_object('ok', false, 'error', o.order_ref || ' is not on hold any more.'); end if;
+  if length(v_reason) < 5 then return jsonb_build_object('ok', false, 'error', 'Say why it is on hold (at least a few words).'); end if;
+  update flow.orders set status_reason = v_reason where id = p_order;
+  insert into flow.audit_log (actor, action, entity, entity_id, before, after, reason) values (flow.catalogue_actor(), 'order_hold_reason', 'order', o.order_ref, jsonb_build_object('reason', o.status_reason), jsonb_build_object('reason', v_reason), v_reason);
+  return jsonb_build_object('ok', true, 'order_ref', o.order_ref);
+end $$;
+
 do $$ declare f text; begin
-  foreach f in array array['public.design_answer(text, text, text)', 'public.design_answer_undo(uuid)', 'public.dtf_leave_out(text, boolean)', 'public.pen_hold_list(boolean)'] loop
+  foreach f in array array['public.order_hold_reason(uuid, text)', 'public.design_answer(text, text, text)', 'public.design_answer_undo(uuid)', 'public.dtf_leave_out(text, boolean)', 'public.pen_hold_list(boolean)'] loop
     execute format('revoke all on function %s from public, anon', f); execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;

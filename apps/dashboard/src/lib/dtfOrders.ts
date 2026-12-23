@@ -19,25 +19,28 @@ export const SKIP_ON_ORDER = 'Already on a DTF order';
 export const SKIP_STARTED = 'Prints already ordered or done';
 export const SKIP_NO_GARMENTS = 'No garments';
 export const SKIP_NO_FILE = 'No file yet';
+export const SKIP_LEFT_OUT = 'Left out for now';
+const NONE: ReadonlySet<string> = new Set();
 
-export function skipReason(i: DtfItemRow): string | null {
+export function skipReason(i: DtfItemRow, leftOut: ReadonlySet<string> = NONE): string | null {
   if (i.scope === 'third_party') return SKIP_THIRD_PARTY;
   if (i.batch_id) return SKIP_ON_ORDER;
   if (i.status !== 'required') return SKIP_STARTED;
   if (!(i.qty > 0)) return SKIP_NO_GARMENTS;
+  if (i.content_hash && leftOut.has(i.content_hash)) return SKIP_LEFT_OUT;
   if (!hasFile(i)) return SKIP_NO_FILE;
   return null;
 }
 
 export interface BuildPlan { included: DtfItemRow[]; skipped: { reason: string; items: DtfItemRow[] }[]; designs: ArtworkTotal[]; prints: number; orders: number }
-export function planBuild(items: DtfItemRow[], orderIds: string[]): BuildPlan {
+export function planBuild(items: DtfItemRow[], orderIds: string[], leftOut: ReadonlySet<string> = NONE): BuildPlan {
   const want = new Set(orderIds); const included: DtfItemRow[] = []; const by = new Map<string, DtfItemRow[]>();
   for (const i of items) {
     if (!want.has(i.order_id)) continue;
-    const why = skipReason(i);
+    const why = skipReason(i, leftOut);
     if (!why) included.push(i); else by.set(why, [...(by.get(why) ?? []), i]);
   }
-  const order = [SKIP_NO_FILE, SKIP_THIRD_PARTY, SKIP_ON_ORDER, SKIP_STARTED, SKIP_NO_GARMENTS];
+  const order = [SKIP_NO_FILE, SKIP_LEFT_OUT, SKIP_THIRD_PARTY, SKIP_ON_ORDER, SKIP_STARTED, SKIP_NO_GARMENTS];
   const skipped = [...by.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([reason, its]) => ({ reason, items: its }));
   return { included, skipped, designs: artworkTotals(included), prints: included.reduce((n, i) => n + i.qty, 0), orders: new Set(included.map((i) => i.order_id)).size };
 }

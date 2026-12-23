@@ -71,5 +71,13 @@ set role authenticated; insert into r select 'prodhold', public.pen_hold_list(tr
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000d7003', false); set role authenticated; insert into r select 'hold', public.pen_hold_list(true); select pg_temp.assert((select set_aside from public.ui_pen where case_key = 's:GRH') and not (select set_aside from public.ui_pen where case_key = 's:GRN'), 'a manager moves the ones on hold, and nothing else'); reset role;
 select pg_temp.assert(not (select (j->>'ok')::boolean from r where k = 'prodhold') and (select (j->>'ok')::boolean from r where k = 'hold'), 'only a manager or admin can');
 delete from flow.pen_cases where case_key in ('s:GRH', 's:GRN'); update flow.flow_settings set value = '{"enabled": false}' where key = 'pen.on_hold_list';
+
+-- 7. a reason on an order that is already on hold
+update flow.orders set order_status = 'on_hold', status_reason = null where deco_order_id = 'GR3';
+select id as gr3 from flow.orders where deco_order_id = 'GR3' \gset
+select id as gr1 from flow.orders where deco_order_id = 'GR1' \gset
+set role authenticated; insert into r select 'why', public.order_hold_reason(:'gr3', 'Waiting for payment'); insert into r select 'whyno', public.order_hold_reason(:'gr1', 'Waiting for payment'); insert into r select 'whyshort', public.order_hold_reason(:'gr3', ' ? '); reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000d7002', false); set role authenticated; insert into r select 'whyviewer', public.order_hold_reason(:'gr3', 'Nothing much'); reset role;
+select pg_temp.assert((select (j->>'ok')::boolean from r where k = 'why') and (select count(*) = 3 from r where k in ('whyno', 'whyshort', 'whyviewer') and not (j->>'ok')::boolean) and (select status_reason = 'Waiting for payment' and order_status = 'on_hold' from flow.orders where deco_order_id = 'GR3'), 'the reason is saved, only on an order that is on hold, and it stays on hold');
 select set_config('request.jwt.claim.sub', '', false);
 select 'getting_ready_test OK' as result;

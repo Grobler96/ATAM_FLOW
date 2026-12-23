@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Chip, Facts, Field, Kpi, Panel, Skeleton, Status, Tag } from '../ui/primitives';
+import { Button, Chip, ErrorState, Facts, Field, Kpi, Panel, Skeleton, Status, Tag } from '../ui/primitives';
 import { DataTable, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
 import { Drawer, Modal } from '../ui/overlay';
 import { useView } from '../data/store';
@@ -15,6 +15,10 @@ import { useToast } from '../ui/overlay';
 import type { ExceptionRow, HistoryRow } from '../types';
 import { useFocus } from '../data/focus';
 import { FocusBar } from '../components/FocusBar';
+import { Things } from '../components/ready/Things';
+import { readThings } from '../lib/exceptionThings';
+import { plural } from '../lib/domain';
+import type { PoRow } from '../data/types';
 import { ExceptionDigest } from '../components/ExceptionDigest';
 
 const STATUSES = ['open', 'investigating', 'awaiting_supplier', 'awaiting_producer', 'awaiting_customer'];
@@ -22,9 +26,9 @@ const METHODS: [string, string][] = [['fixed', 'Fixed'], ['replacement_received'
 const tone = (s: string) => s as 'critical' | 'high' | 'medium' | 'low';
 
 export function ExceptionsPage({ route }: { route: Route }) {
-  const ex = useView<ExceptionRow>('ui_exceptions'); const { canAct, email } = useCtx(); const runner = useRunner(); const toast = useToast();
+  const ex = useView<ExceptionRow>('ui_exceptions'), pos = useView<PoRow>('ui_purchase_orders'); const { canAct, email } = useCtx(); const runner = useRunner(); const toast = useToast();
   const [raising, setRaising] = useState(false); const chk = WORKFLOWS.find((w) => w.id === 'exceptions')!;
-  const open = route.path[1]; const focus = useFocus();
+  const filtered = [...route.query.keys()].length > 0, list = route.path[1] === 'all' || filtered, open = route.path[1] === 'all' ? route.path[2] : route.path[1], base = list ? 'exceptions/all' : 'exceptions'; const focus = useFocus();
   const rows = useMemo(() => ex.rows.filter((e) => !focus.hideException(e.order_refs)), [ex.rows, focus]); const hiddenCount = ex.rows.length - rows.length;
   const views: ViewDef<ExceptionRow>[] = VIEWS.map((v) => ({ id: v.id, label: v.label, test: v.match }));
   const filters: FilterDef<ExceptionRow>[] = [
@@ -47,20 +51,24 @@ export function ExceptionsPage({ route }: { route: Route }) {
     { id: 'rec', header: 'Recommended action', width: '420px', render: (e) => <span className="dim" title={e.recommended_action ?? ''}>{e.recommended_action}</span>, csv: (e) => e.recommended_action }
   ];
   const k = useMemo(() => ({ open: rows.length, critical: rows.filter((e) => e.severity === 'critical').length, overdue: rows.filter((e) => e.is_overdue).length, blocking: rows.filter((e) => e.is_blocking).length, unowned: rows.filter((e) => e.needs_owner).length, money: rows.reduce((t, e) => t + (e.financial_impact ?? 0), 0) }), [rows]);
+  const things = useMemo(() => readThings(rows, pos.rows), [rows, pos.rows]);
   const sel = open ? ex.rows.find((e) => e.exc_ref === open) : null;   // a link to a hidden exception still opens
   return (
-    <div className="stack" style={{ gap: 16 }}>
-      <div className="page-head"><div><h1>Exceptions</h1><p>Everything wrong, late, missing or unknown, with an owner and a next step.</p></div>
-        <div className="row">{canAct && <Button variant="primary" icon="plus" onClick={() => setRaising(true)}>Raise an issue</Button>}<Button icon="refresh" disabled={!runner.can(chk) || !!runner.running} onClick={() => void runner.run(chk)}>Check now</Button></div></div>
+    <div className={list ? 'stack' : 'rdy'} style={{ gap: list ? 16 : 18 }}>
+      <div className="page-head"><div><h1>{list ? 'Exceptions, one by one' : 'Exceptions'}</h1>{list ? <p>Everything wrong, late, missing or unknown, with an owner and a next step.</p> : <p className="rdy-brief" role="status">{ex.loading ? 'Loading…' : things.length === 0 ? 'Nothing to sort out.' : rows.length === things.length ? `${plural(things.length, 'thing')} to sort out.` : `${plural(rows.length, 'open issue')}, but only ${plural(things.length, 'thing')} to sort out.`}</p>}</div>
+        <div className="row wrap"><Button onClick={() => navigate(list ? 'exceptions' : 'exceptions/all')}>{list ? 'Back to what to sort out' : 'See every issue'}</Button>{canAct && <Button variant={list ? 'primary' : ''} icon="plus" onClick={() => setRaising(true)}>Raise an issue</Button>}<Button icon="refresh" disabled={!runner.can(chk) || !!runner.running} onClick={() => void runner.run(chk)}>Check now</Button></div></div>
       <FocusBar focus={focus} hidden={[{ n: hiddenCount, noun: 'exception' }]} />
+      {!list && (ex.error && ex.rows.length === 0 ? <ErrorState message={ex.error} onRetry={() => void ex.refresh()} /> : <Things things={things} loading={ex.loading} />)}
+      {list && <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
         <Kpi label="Open" value={k.open} /><Kpi label="Critical" value={k.critical} tone={k.critical ? 'critical' : ''} /><Kpi label="Overdue" value={k.overdue} tone={k.overdue ? 'high' : ''} /><Kpi label="Blocking work" value={k.blocking} tone={k.blocking ? 'high' : ''} /><Kpi label="No owner" value={k.unowned} tone={k.unowned ? 'medium' : ''} /><Kpi label="At stake" text={gbp(k.money)} />
       </div>
       <ExceptionDigest hide={focus.hideException} email={email ?? null} />
       <Panel flush><DataTable<ExceptionRow> rows={rows} columns={cols} rowKey={(e) => e.exc_ref} loading={ex.loading} error={ex.error} onRetry={() => void ex.refresh()} views={views} filters={filters} storageKey="exceptions" exportName="exceptions"
         searchText={(e) => [e.exc_ref, e.type_label, e.description, e.owner, ...e.order_refs, ...e.skus, ...e.po_refs, ...e.movement_refs, ...e.producers].join(' ')} searchPlaceholder="Search issue, order, SKU, PO, person…"
-        onRowClick={(e) => navigate('exceptions/' + e.exc_ref)} activeKey={open} rowTone={(e) => (e.severity === 'critical' || e.severity === 'high' || e.severity === 'medium' ? e.severity : '')} defaultSort={{ col: 'sev', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>
-      {open && (sel ? <ExceptionDrawer e={sel} onClose={() => navigate('exceptions')} onChanged={async (m) => { toast.push({ tone: 'good', title: m }); await ex.refresh(); }} /> : <Drawer open onClose={() => navigate('exceptions')} title={open}>{ex.loading ? <Skeleton h={120} /> : <p className="muted">This issue is no longer open (it was resolved or cleared).</p>}</Drawer>)}
+        onRowClick={(e) => navigate('exceptions/all/' + e.exc_ref)} activeKey={open} rowTone={(e) => (e.severity === 'critical' || e.severity === 'high' || e.severity === 'medium' ? e.severity : '')} defaultSort={{ col: 'sev', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>
+      </>}
+      {open && (sel ? <ExceptionDrawer e={sel} onClose={() => navigate(base)} onChanged={async (m) => { toast.push({ tone: 'good', title: m }); await ex.refresh(); }} /> : <Drawer open onClose={() => navigate(base)} title={open}>{ex.loading ? <Skeleton h={120} /> : <p className="muted">This issue is no longer open (it was resolved or cleared).</p>}</Drawer>)}
       <RaiseDialog open={raising} me={email} onClose={() => setRaising(false)} onDone={async () => { setRaising(false); toast.push({ tone: 'good', title: 'Issue raised' }); await ex.refresh(); }} />
     </div>
   );

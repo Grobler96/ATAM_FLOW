@@ -10,9 +10,9 @@ export function Sidebar({ route, collapsed, onToggle }: { route: Route; collapse
   const ex = useView<ExceptionRow>('ui_exceptions');
   const setUp = useItemsToSetUp();   // items on orders with no supplier linked
   const critical = ex.rows.filter((e) => e.severity === 'critical').length;
-  const current = route.path[0] ?? 'home';
+  const at = route.path[0] ?? 'home', current = at === 'embroidery' ? 'artwork' : at;   // Embroidery is reached from Designs
   const { nav, box } = useGlider([current, collapsed]);
-  const groups: [string, string[]][] = [['Operate', ['home', 'orders', 'pen', 'preprod', 'embroidery']], ['In house', ['ih-orders', 'dtf-prints', 'ih-goods-in', 'production', 'crew', 'floor', 'wall', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'warehouse', 'dispatch', 'artwork', 'labels']], ['Stock & buying', ['stock', 'purchasing', 'goods-in', 'suppliers', 'catalogue', 'stocktake']], ['Control', ['exceptions', 'waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings', 'producers']]];
+  const groups: [string, string[]][] = [['Operate', ['home', 'orders']], ['Getting ready', ['preprod', 'artwork', 'dtf-prints', 'pen', 'exceptions']], ['In house', ['ih-orders', 'ih-goods-in', 'production', 'crew', 'floor', 'wall', 'quality']], ['Third parties & floor', ['tp-orders', 'dtf-3pd', 'warehouse', 'dispatch', 'labels']], ['Stock & buying', ['stock', 'purchasing', 'goods-in', 'suppliers', 'catalogue', 'stocktake']], ['Control', ['waste', 'analytics', 'control', 'rules', 'update-log', 'howto', 'settings', 'producers']]];
   return (
     <aside className="sidebar" aria-label="Main navigation">
       <div className="brand"><Logo size={34} /></div>
