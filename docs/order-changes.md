@@ -18,4 +18,4 @@ DecoNetwork can change an order after we have started work on it. Database trigg
 **Deliberately not built:** editing stock quantities or due dates in ATAM_FLOW. DecoNetwork is the source and overwrites both on the next sync, so an edit here would silently disappear. Correct them in DecoNetwork.
 
 ## Using it
-Orders list has a **Changed** filter. The order drawer has a **Changes & control** tab. Actions go through the unpublished **Operations actions** n8n workflow, so buttons will not act until it is published. Reads work now.
+Orders list has a **Changed** filter. The order page has **Changes and control** under More. Actions go through the unpublished **Operations actions** n8n workflow, so buttons will not act until it is published. Reads work now.

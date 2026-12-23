@@ -5,7 +5,7 @@ import { chime, lastPointer } from './motion';
 
 // Overlays can stack (a dialog over a drawer). Escape closes only the top-most one, so cancelling a small dialog does not also close the page behind it.
 const layers: symbol[] = [];
-function useEscape(open: boolean, onClose: () => void) {
+export function useEscape(open: boolean, onClose: () => void) {
   const cb = useRef(onClose); cb.current = onClose;
   useEffect(() => {
     if (!open) return;

@@ -3,8 +3,8 @@ import { marginTone, marginWords } from '../lib/profit';
 import type { OrderProfitRow } from '../data/types';
 import { BUYING_LABEL, BUYING_RANK, BUYING_TONE, buyingLight, buyingWords, type BuyingRow, type BuyingStatus } from '../lib/buying';
 import { lightScore, lightsText, type PreprodRow } from '../lib/preproduction';
-import { useMemo, useState } from 'react';
-import { Button, Panel, Status } from '../ui/primitives';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Panel, Segmented, Status } from '../ui/primitives';
 import type { PersonPackingRow } from '../lib/productionFlow';
 import { DataTable, type BulkAction, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
 import type { OrderScopeRow } from '../lib/scope';
@@ -13,9 +13,11 @@ import { useCtx } from '../data/context';
 import { navigate, tableStateFromQuery, type Route } from '../router';
 import { exceptionActionTo } from '../lib/api';
 import { useToast } from '../ui/overlay';
-import { METHOD_LABEL, money, pct, PRIORITY, statusLabel, stockStatus, TP_STATUS_LABEL } from '../lib/domain';
+import { METHOD_LABEL, money, pct, plural, PRIORITY, statusLabel, stockStatus, TP_STATUS_LABEL } from '../lib/domain';
 import { DueCell, Num, PriorityCell, StatusCell } from '../components/common';
-import { OrderDrawer } from './OrderDrawer';
+import { OrderPage } from './OrderPage';
+import { findOrders, OrderBoard, type Show } from '../components/orders/OrderBoard';
+import { refOf, useBoard, type BoardRow } from '../components/orders/useBoard';
 import { useRunner } from '../shell/useRunner';
 import { WORKFLOWS } from '../lib/workflows';
 import { relativeTime } from '../lib/format';
@@ -28,6 +30,12 @@ import type { AllocationRow, ArtworkStatusRow, BinRow, BuyLineRow, OrderDecorato
 export interface OrderVM extends OrderRow { route: 'Producer' | 'Third-party' | 'Internal'; producer: string | null; tp_status: string | null; stock: ReturnType<typeof stockStatus>; art: string; artOk: boolean | null; bin: string; margin: number | null; exCount: number; sev: '' | 'critical' | 'high' | 'medium' | 'low'; atRisk: boolean; score: number | null; stage: string; toBuy: number; decorator: string | null }
 const RANK = { critical: 1, high: 2, medium: 3, low: 4, '': 9 } as const;
 const AWAIT_RETURN = ['awaiting_return', 'in_transit_back', 'partially_returned', 'production_complete', 'in_production', 'received_by_producer', 'dispatched'];
+
+type Layout = 'cards' | 'calendar' | 'table';
+const LAYOUT = 'atamflow.orders.layout';
+const savedLayout = (): Layout => { try { const v = localStorage.getItem(LAYOUT); return v === 'table' || v === 'calendar' ? v : 'cards'; } catch { return 'cards'; } };
+// A link that names one of the table's own views or filters opens the table, because the cards do not have them.
+const wantsTable = (r: Route) => r.query.has('view') || [...r.query.keys()].some((k) => k.startsWith('f.'));
 
 // mode 'all' = every open order; 'ih' = in-house orders and 'tp' = third-party orders that still need stock bought (no purchase order covers them yet).
 export function OrdersPage({ route, mode = 'all' }: { route: Route; mode?: 'all' | 'ih' | 'tp' }) {
@@ -53,6 +61,12 @@ export function OrdersPage({ route, mode = 'all' }: { route: Route; mode?: 'all'
   const scoped = useMemo(() => mode === 'all' ? allRows : allRows.filter((o) => (mode === 'tp' ? scopeOf.get(o.id) === 'third_party' : !['third_party', 'out_of_scope'].includes(scopeOf.get(o.id) ?? ''))), [allRows, mode, scopeOf]);
   const rows = useMemo(() => (mode === 'all' ? scoped.filter((o) => !focus.hideOrder(o.id)) : scoped), [scoped, focus, mode]);
   const hiddenCount = allRows.length - rows.length;
+
+  const [layout, setLayoutNow] = useState<Layout>(() => (wantsTable(route) ? 'table' : savedLayout())); useEffect(() => { if (wantsTable(route)) setLayoutNow('table'); }, [route]);
+  const setLayout = (l: Layout) => { setLayoutNow(l); try { localStorage.setItem(LAYOUT, l); } catch { /* storage unavailable */ } };
+  const [q, setQNow] = useState(() => route.query.get('q') ?? ''), [show, setShowNow] = useState<Show>(''), [count, setCount] = useState(48), [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const setQ = (v: string) => { setQNow(v); setCount(48); }, setShow = (v: Show) => { setShowNow(v); setCount(48); };
+  const board = useBoard(rows), slow = useDeferredValue(q), hits = useMemo(() => findOrders(board.rows, slow, show), [board.rows, slow, show]);
 
   const views: ViewDef<OrderVM>[] = [
     { id: 'all', label: 'All open', test: () => true }, { id: 'today', label: 'Due today', test: (o) => o.is_due_today }, { id: 'overdue', label: 'Overdue', test: (o) => o.is_overdue }, { id: 'risk', label: 'At risk', test: (o) => o.atRisk },
@@ -118,20 +132,30 @@ export function OrdersPage({ route, mode = 'all' }: { route: Route; mode?: 'all'
     toast.push(res.ok === false ? { tone: 'bad', title: 'Could not raise the issue', body: String(res.error) } : { tone: 'good', title: `Issue raised for ${r.length} order(s)`, href: '#/exceptions', linkLabel: 'Open Exceptions' });
   }
 
-  const open = route.path[1];
-  return (
-    <div className="stack" style={{ gap: 16 }}>
-      <div className="page-head"><div><h1>{mode === 'ih' ? 'IH Orders' : mode === 'tp' ? '3PD Orders' : 'All Orders'}</h1><p>{mode === 'ih' ? 'Every open in-house order. The Need buying tab shows the ones that still need stock bought: no purchase order covers them yet.' : mode === 'tp' ? 'Every open third-party order. The Need buying tab shows the ones that still need stock bought: no purchase order covers them yet.' : 'Every open order, with why it is where it is.'}</p></div>
-        {mode !== 'all' && canAct && <Button variant="primary" icon="plus" disabled={rows.filter((o) => o.toBuy > 0).length === 0} title="Raises purchase orders for the orders in this list that still need stock bought" onClick={() => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: rows.filter((o) => o.toBuy > 0).map((o) => o.id) }))}>Raise POs for the ones that need stock ({rows.filter((o) => o.toBuy > 0).length})</Button>}</div>
+  const boardBulk: BulkAction<BoardRow>[] = bulk.filter((b) => !['status', 'bin', 'qc'].includes(b.id)).map((b) => ({ ...b, run: b.run ? (r) => b.run?.(rows.filter((o) => r.some((x) => x.o.id === o.id))) : undefined }));
+
+  const open = route.path[1], scroll = useRef(0), isOpen = !!open;
+  const openOrder = (ref: string) => { if (!open) scroll.current = window.scrollY; navigate(base + '/' + ref); };
+  useEffect(() => { window.scrollTo(0, isOpen ? 0 : scroll.current); }, [isOpen, open]);   // back where you were in the list
+  const order = layout === 'table' ? [...rows].sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9')).map(refOf) : hits.map((h) => refOf(h.r.o));
+  const loading = orders.loading || board.loading || (mode !== 'all' && buy.loading), needStock = rows.filter((o) => o.toBuy > 0);
+  const what = mode === 'ih' ? 'in-house order' : mode === 'tp' ? 'third-party order' : 'open order';
+  return (<>
+    {open && <OrderPage key={open} orderRef={open} onClose={() => navigate(base)} list={order} onGo={(ref) => navigate(base + '/' + ref)} />}
+    <div className="stack" style={{ gap: 16, display: open ? 'none' : undefined }}>
+      <div className="page-head"><div><h1>{mode === 'ih' ? 'IH Orders' : mode === 'tp' ? '3PD Orders' : 'All Orders'}</h1><p>{loading ? 'Loading…' : layout === 'table' ? `${plural(rows.length, what)}. ${mode === 'all' ? 'Every open order, with why it is where it is.' : 'The Need buying tab shows the ones no purchase order covers yet.'}` : `${plural(hits.length, what)}, ${plural(hits.reduce((n, h) => n + h.r.o.total_units, 0), 'item')}, the most urgent first`}</p></div>
+        <div className="row wrap"><Segmented label="Which orders" value={mode} onChange={(m) => navigate(m === 'ih' ? 'ih-orders' : m === 'tp' ? 'tp-orders' : 'orders', q ? { q } : undefined)} options={[{ id: 'all', label: 'All' }, { id: 'ih', label: 'In-house' }, { id: 'tp', label: 'Third-party' }]} />
+          <Segmented<Layout> label="How to show them" value={layout} onChange={setLayout} options={[{ id: 'cards', label: 'Cards' }, { id: 'calendar', label: 'Calendar' }, { id: 'table', label: 'Table' }]} />
+          {mode !== 'all' && canAct && <Button variant="primary" icon="plus" disabled={needStock.length === 0} title="Raises purchase orders for the orders in this list that still need stock bought" onClick={() => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: needStock.map((o) => o.id) }))}>Raise POs for the ones that need stock ({needStock.length})</Button>}</div></div>
       {mode === 'all' && <FocusBar focus={focus} hidden={[{ n: hiddenCount, noun: 'order' }]} />}
-      <Panel flush>
+      {layout !== 'table' ? <OrderBoard rows={board.rows} hits={hits} loading={loading} error={orders.error} onRetry={() => void orders.refresh()} calendar={layout === 'calendar'} q={q} setQ={setQ} show={show} setShow={setShow} count={count} setCount={setCount} picked={picked} setPicked={setPicked} bulk={boardBulk} open={openOrder} first="po" />
+        : <Panel flush>
         <DataTable<OrderVM> rows={rows} columns={columns} rowKey={(o) => o.id} loading={orders.loading || (mode !== 'all' && buy.loading)} error={orders.error} onRetry={() => void orders.refresh()} views={mode === 'all' ? views : [{ id: 'all', label: mode === 'ih' ? 'All in-house' : 'All third-party', test: () => true }, { id: 'tobuy', label: 'Need buying', test: (o) => o.toBuy > 0 }, ...views.filter((v) => ['today', 'overdue', 'risk'].includes(v.id))]} filters={filters} storageKey={base} chooseColumns exportName={base}
           searchText={(o) => [o.order_ref, o.customer_name, o.customer_po, o.producer, o.bin, o.order_status, o.decoration_methods.join(' ')].join(' ')} searchPlaceholder="Search order, customer, PO, producer, bin…"
-          onRowClick={(o) => navigate(base + '/' + o.order_ref.replace('#', ''))} activeKey={open ? rows.find((o) => o.order_ref.replace('#', '') === open)?.id : null}
+          onRowClick={(o) => openOrder(refOf(o))}
           rowTone={(o) => (o.sev === 'critical' || o.sev === 'high' || o.sev === 'medium' ? o.sev : o.is_overdue ? 'critical' : '')} bulk={bulk} defaultSort={{ col: 'due', dir: 1 }} initial={tableStateFromQuery(route)} />
-      </Panel>
+      </Panel>}
       {tpRows && <MakeThirdPartyDialog rows={tpRows.map((o) => ({ id: o.id, ref: o.order_ref, scope: scopeOf.get(o.id) }))} onClose={() => setTpRows(null)} />}
-      {open && <OrderDrawer orderRef={open} onClose={() => navigate(base)} />}
     </div>
-  );
+  </>);
 }
