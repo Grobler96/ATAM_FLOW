@@ -34,3 +34,10 @@ export function planPos(lines: BuyLineRow[], orders: Map<string, PlanOrderInfo>,
   }
   return { groups: [...groups.values()].sort((a, b) => (a.supplier ?? '').localeCompare(b.supplier ?? '') || a.deliverTo.localeCompare(b.deliverTo)), unassigned };
 }
+
+// What to ask for. A purchase order for part of what the orders need sends the amounts, with no list of items, so a database that does not know about amounts buys nothing rather than everything.
+export function amounts(g: PlanGroup, leaveOut?: Readonly<Record<string, number>>): { skus: string[]; quantities?: Record<string, number> } {
+  if (!g.skus.some((s) => (leaveOut?.[s] ?? 0) > 0)) return { skus: g.skus };
+  const quantities: Record<string, number> = {}; for (const l of g.lines) quantities[l.sku] = (quantities[l.sku] ?? 0) + l.qty;
+  return { skus: [], quantities };
+}

@@ -43,6 +43,12 @@ export function cardGaps(c: Pick<SupplierCardRow, 'order_method' | 'email' | 'ca
   else if (priceDaysOld !== null && priceDaysOld !== undefined && priceDaysOld >= 90) g.push(`Prices were last loaded ${priceDaysOld} days ago: load the supplier's latest price file`);
   return g;
 }
+// Without these three an order cannot be sent, priced or costed. An old price list is worth knowing about, but it does not stop an order.
+export interface Ready { contact: boolean; prices: boolean; delivery: boolean; ok: boolean }
+export function readiness(c: Pick<SupplierCardRow, 'order_method' | 'email' | 'catalogue_items'>, opts: ShippingOptionRow[]): Ready {
+  const contact = c.order_method !== 'email' || !!c.email, prices = c.catalogue_items > 0, delivery = opts.some((o) => o.is_active);
+  return { contact, prices, delivery, ok: contact && prices && delivery };
+}
 export const sortCards = (list: SupplierCardRow[]): SupplierCardRow[] => [...list].sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.name.localeCompare(b.name));
 export const matchesCard = (c: SupplierCardRow, q: string): boolean => { const t = q.trim().toLowerCase(); return !t || [c.name, c.code, c.contact_name, c.email, c.account_number].join(' ').toLowerCase().includes(t); };
 

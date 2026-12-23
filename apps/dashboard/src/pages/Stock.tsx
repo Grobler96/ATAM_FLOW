@@ -1,6 +1,8 @@
 import { AlternativesSection, OffersSection, ShortageAdvice } from '../components/SupplierPanels';
-import { useMemo } from 'react';
-import { Panel, Status, EmptyState, Facts, Tag, Skeleton } from '../ui/primitives';
+import { useMemo, useState } from 'react';
+import { StockGrid } from '../components/buying/StockGrid';
+import { isDecoration } from '../lib/deliveries';
+import { Panel, Segmented, Status, EmptyState, Facts, Tag, Skeleton } from '../ui/primitives';
 import { Drawer } from '../ui/overlay';
 import { DataTable, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
 import { useView } from '../data/store';
@@ -19,7 +21,7 @@ export function StockPage({ route }: { route: Route }) {
     const at = new Map<string, number>(), tr = new Map<string, number>();
     for (const h of held.rows) { if (!h.sku) continue; const m = ['in_transit_to_producer', 'in_transit_back'].includes(h.location_state) ? tr : at; m.set(h.sku, (m.get(h.sku) ?? 0) + h.qty); }
     const sh = new Set(shortages.rows.map((s) => s.sku));
-    return stock.rows.filter((s) => !s.is_placeholder || s.qty_on_hand || s.qty_incoming || sh.has(s.sku)).map((s) => ({ ...s, atProducer: at.get(s.sku) ?? 0, inTransit: tr.get(s.sku) ?? 0, short: sh.has(s.sku) }));
+    return stock.rows.filter((s) => !isDecoration(s.sku) && (!s.is_placeholder || s.qty_on_hand || s.qty_incoming || sh.has(s.sku))).map((s) => ({ ...s, atProducer: at.get(s.sku) ?? 0, inTransit: tr.get(s.sku) ?? 0, short: sh.has(s.sku) }));
   }, [stock.rows, held.rows, shortages.rows]);
   const discSkus = useMemo(() => new Set(disc.rows.map((d) => d.sku)), [disc.rows]);
   const views: ViewDef<StockVM>[] = [{ id: 'all', label: 'All stock', test: () => true }, { id: 'low', label: 'Low stock', test: (s) => s.is_low_stock && !s.is_out_of_stock }, { id: 'out', label: 'Out of stock', test: (s) => s.is_out_of_stock },
@@ -47,12 +49,16 @@ export function StockPage({ route }: { route: Route }) {
     { id: 'sync', header: 'Last synced', width: '120px', render: (s) => <span className="dim">{s.last_synced_at ? dateTime(s.last_synced_at) : '—'}</span>, sort: (s) => s.last_synced_at, csv: (s) => s.last_synced_at }
   ];
   const open = route.path[1] ? decodeURIComponent(route.path[1]) : null;
+  // The grid is what you see first. A link that filters the list opens the list, and the last choice is remembered.
+  const [chosen, setChosen] = useState<'grid' | 'table'>(() => { try { return localStorage.getItem('atamflow.stock.layout') === 'table' ? 'table' : 'grid'; } catch { return 'grid'; } }); const [linked, setLinked] = useState(route.query.size > 0);
+  const layout = linked ? 'table' : chosen, setLayout = (l: 'grid' | 'table') => { setLinked(false); setChosen(l); try { localStorage.setItem('atamflow.stock.layout', l); } catch { /* storage unavailable */ } };
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="page-head"><div><h1>Stock</h1><p>Every SKU, where it is and who holds it. “Available” already counts goods booked in here that DecoNetwork has not recorded yet.</p></div></div>
-      <Panel flush><DataTable<StockVM> rows={rows} columns={cols} rowKey={(s) => s.stock_item_id} loading={stock.loading} error={stock.error} onRetry={() => void stock.refresh()} views={views} filters={filters} storageKey="stock" exportName="stock"
+      <div className="page-head"><div><h1>Stock</h1>{layout === 'table' && <p>Every SKU, where it is and who holds it. “Available” already counts goods booked in here that DecoNetwork has not recorded yet.</p>}</div>
+        <Segmented label="Layout" value={layout} options={[{ id: 'grid', label: 'By size' }, { id: 'table', label: 'Table' }]} onChange={setLayout} /></div>
+      {layout === 'grid' ? <StockGrid stock={stock} /> : <Panel flush><DataTable<StockVM> rows={rows} columns={cols} rowKey={(s) => s.stock_item_id} loading={stock.loading} error={stock.error} onRetry={() => void stock.refresh()} views={views} filters={filters} storageKey="stock" exportName="stock"
         searchText={(s) => [s.sku, s.product_name, s.colour, s.size, s.garment_type, s.storage_location].join(' ')} searchPlaceholder="Search SKU, product, colour, size…" onRowClick={(s) => navigate('stock/' + encodeURIComponent(s.sku))}
-        activeKey={open ? rows.find((s) => s.sku === open)?.stock_item_id : null} rowTone={(s) => (s.is_out_of_stock ? 'high' : '')} defaultSort={{ col: 'sku', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>
+        activeKey={open ? rows.find((s) => s.sku === open)?.stock_item_id : null} rowTone={(s) => (s.is_out_of_stock ? 'high' : '')} defaultSort={{ col: 'sku', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>}
       {open && <StockDrawer sku={open} rows={rows} onClose={() => navigate('stock')} />}
     </div>
   );
@@ -74,7 +80,7 @@ function StockDrawer({ sku, rows, onClose }: { sku: string; rows: StockVM[]; onC
       <div className="stack" style={{ gap: 16 }}>
         <Facts items={[['Available', <b key="a" className="num">{s.qty_available}</b>], ['On hand (incl. booked in here)', s.qty_on_hand], ['Reserved', s.qty_reserved], ['Incoming', s.qty_incoming], ['Next expected', shortDate(s.next_expected)], ['At producers', s.atProducer], ['In transit', s.inTransit],
           ['Minimum', s.min_threshold], ['Location', s.storage_location], ['DecoNetwork on hand', s.qty_on_hand - s.qty_pending_receipt], ['Booked in here, not yet in DecoNetwork', s.qty_pending_receipt], ['Last synced', s.last_synced_at ? dateTime(s.last_synced_at) : '—']]} />
-        <div className="callout"><b>Reorder recommendation</b>{reorder > 0 ? <span>Buy about <b className="num">{reorder}</b> unit(s){uncovered > 0 ? `: orders need ${demand}, with ${s.qty_on_hand} on hand and ${s.qty_incoming} incoming` : ': stock is below its minimum'}. Create a PO from Orders → select the waiting orders → Create PO.</span> : <span className="muted">No purchase needed: demand is covered.</span>}</div>
+        <div className="callout"><b>Reorder recommendation</b>{reorder > 0 ? <span>Buy about <b className="num">{reorder}</b> unit(s){uncovered > 0 ? `: orders need ${demand}, with ${s.qty_on_hand} on hand and ${s.qty_incoming} incoming` : ': stock is below its minimum'}. Buy it from the size grid, or from its supplier in Purchasing.</span> : <span className="muted">No purchase needed: demand is covered.</span>}</div>
         <ShortageAdvice sku={sku} />
         <section className="stack"><h3>Orders that need it ({need.length})</h3>{need.length === 0 ? <p className="dim">No open order needs this SKU.</p> : need.map(({ l, o }) => <div key={l.id} className="row" style={{ justifyContent: 'space-between' }}><OrderLink r={o!.order_ref} /><span className="muted">{o!.customer_name}</span><span className="num">{l.qty_required - l.qty_produced} needed · {l.qty_allocated_on_hand + l.qty_allocated_incoming} reserved</span></div>)}</section>
         <section className="stack"><h3>Incoming purchase orders ({incoming.length})</h3>{incoming.length === 0 ? <p className="dim">Nothing on order.</p> : incoming.map(({ l, po }) => <div key={l.id} className="row" style={{ justifyContent: 'space-between' }}><a className="mono" href={href('purchasing/' + po!.po_id)}>{po!.po_ref}</a><span className="muted">{po!.supplier}</span><Status tone={po!.is_late ? 'critical' : 'info'}>{po!.po_status ? PO_STATUS_LABEL[po!.po_status] : po!.delivery_status}</Status><span className="num">{l.qty_outstanding} due {shortDate(l.expected_date ?? po!.expected_date)}</span></div>)}</section>

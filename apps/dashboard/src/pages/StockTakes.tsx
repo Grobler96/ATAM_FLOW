@@ -17,7 +17,7 @@ const variant = (l: { colour: string | null; size: string | null }) => [l.colour
 const signed = (n: number | null) => (n == null ? '—' : n > 0 ? `+${n}` : String(n));
 
 export function StockTakesPage({ route }: { route: Route }) {
-  const takes = useView<StockTakeRow>('ui_stock_takes'); const { canAct } = useCtx(); const [creating, setCreating] = useState(false);
+  const takes = useView<StockTakeRow>('ui_stock_takes'); const { canAct } = useCtx(); const asked = route.query.get('count'); const [creating, setCreating] = useState(!!asked && canAct);
   const open = route.path[1]; const sel = open ? takes.rows.find((t) => t.take_ref === open) : null;
   const n = (s: StockTakeRow['status']) => takes.rows.filter((t) => t.status === s).length;
   const views: ViewDef<StockTakeRow>[] = [
@@ -44,13 +44,13 @@ export function StockTakesPage({ route }: { route: Route }) {
         searchText={(t) => [t.take_ref, t.name, t.scope_detail, t.created_by].join(' ')} onRowClick={(t) => navigate('stocktake/' + t.take_ref)} activeKey={sel?.id} defaultSort={{ col: 'by', dir: -1 }}
         empty={<EmptyState icon="stock" title="No stock-takes yet">Start one to count a shelf, your most valuable items, or everything.</EmptyState>} /></Panel>
       {open && (sel ? <TakeDrawer take={sel} onClose={() => navigate('stocktake')} refresh={() => takes.refresh()} /> : <Drawer open onClose={() => navigate('stocktake')} title={open}><p className="muted">{takes.loading ? 'Loading…' : 'Stock-take not found.'}</p></Drawer>)}
-      {creating && <NewTakeDialog onClose={() => setCreating(false)} onCreated={async (ref) => { setCreating(false); await takes.refresh(); navigate('stocktake/' + ref); }} />}
+      {creating && <NewTakeDialog start={asked ?? ''} onClose={() => setCreating(false)} onCreated={async (ref) => { setCreating(false); await takes.refresh(); navigate('stocktake/' + ref); }} />}
     </div>
   );
 }
 
-function NewTakeDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (ref: string) => Promise<void> }) {
-  const [name, setName] = useState(''); const [kind, setKind] = useState<Scope['kind']>('location'); const [loc, setLoc] = useState(''); const [skus, setSkus] = useState(''); const [top, setTop] = useState('50');
+function NewTakeDialog({ start, onClose, onCreated }: { start: string; onClose: () => void; onCreated: (ref: string) => Promise<void> }) {
+  const [name, setName] = useState(start ? 'Correct the count' : ''); const [kind, setKind] = useState<Scope['kind']>(start ? 'skus' : 'location'); const [loc, setLoc] = useState(''); const [skus, setSkus] = useState(start.split(',').join(', ')); const [top, setTop] = useState('50');
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const toast = useToast();
   const scope: Scope = kind === 'all' ? { kind } : kind === 'location' ? { kind, location: loc.trim() } : kind === 'skus' ? { kind, skus: parseSkuList(skus) } : { kind, top: Number(top) || 50 };
   const ok = name.trim().length >= 3 && (kind === 'all' || (kind === 'location' && loc.trim().length > 0) || (kind === 'skus' && parseSkuList(skus).length > 0) || (kind === 'high_value' && Number(top) >= 1));

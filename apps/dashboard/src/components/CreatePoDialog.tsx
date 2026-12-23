@@ -5,7 +5,8 @@ import { refreshAll, useView } from '../data/store';
 import { useSupplierPrices } from '../data/catalogue';
 import { exceptionActionTo } from '../lib/api';
 import { navigate } from '../router';
-import { planPos, type PlanOrderInfo, type PlanOverride } from '../lib/poPlan';
+import { trimLines } from '../lib/deliveries';
+import { amounts, planPos, type PlanOrderInfo, type PlanOverride } from '../lib/poPlan';
 import { buildSuggestions, suggestFor, weighUp, shortOn, belowMin } from '../lib/poSuggest';
 import { noChoiceNote, samePicks, switchChoices, switchPicks } from '../lib/poSwitch';
 import { money } from '../lib/domain';
@@ -27,10 +28,14 @@ function Covered({ orderIds }: { orderIds: string[] }) {
 // Raises purchase orders from the stock that customer orders still need. The product catalogue decides the supplier for each item, so an
 // order that needs items from two suppliers becomes two POs. Third-party orders are pre-set to be delivered straight to their decorator.
 // A PO goes live as soon as it is raised (no draft, no approval); the email to the supplier still waits for a click on the Purchasing page.
-export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { open: boolean; onClose: () => void; presetOrders?: string[]; presetPicks?: Record<string, string> }) {
+export function CreatePoDialog({ open, onClose, presetOrders, presetPicks, onlySupplier, onlySkus, leaveOut }: { open: boolean; onClose: () => void; presetOrders?: string[]; presetPicks?: Record<string, string>; onlySupplier?: string; onlySkus?: string[]; leaveOut?: Record<string, number> }) {
   const suppliers = useView<SupplierRow>('ui_suppliers'), orders = useView<OrderRow>('ui_orders'), producers = useView<ProducerRow>('ui_producers');
   const shipping = useView<ShippingOptionRow>('ui_supplier_shipping'); const [opt, setOpt] = useState<Record<string, string>>({});
-  const buy = useView<BuyLineRow>('ui_order_buy_lines'), dec = useView<OrderDecoratorRow>('ui_order_decorator_named');
+  const allBuy = useView<BuyLineRow>('ui_order_buy_lines'), dec = useView<OrderDecoratorRow>('ui_order_decorator_named');
+  // Opened from a supplier's basket or a size on the Stock page: only those items, less what is already on its way or on the shelf.
+  // Nothing is planned until the decorators and due dates are in: a third-party order planned without its decorator would be sent to the warehouse.
+  const buy = useMemo(() => { const due = new Map(orders.rows.map((o) => [o.id, o.due_date])); const loading = allBuy.loading || dec.loading || orders.loading; return { loading, rows: loading ? [] : trimLines(allBuy.rows.filter((l) => (!onlySupplier || l.supplier_id === onlySupplier) && (!onlySkus || onlySkus.includes(l.sku))), leaveOut ?? {}, (id) => due.get(id) ?? null) }; }, [allBuy.loading, dec.loading, orders.loading, allBuy.rows, orders.rows, onlySupplier, onlySkus, leaveOut]);
+  const leftOut = useMemo(() => Object.values(leaveOut ?? {}).reduce((t, n) => t + n, 0), [leaveOut]);
   const [picked, setPicked] = useState<string[] | null>(presetOrders && presetOrders.length ? presetOrders : null);
   const [fallback, setFallback] = useState(''); const [reqBy, setReqBy] = useState(''); const [busy, setBusy] = useState(false); const [errs, setErrs] = useState<string[]>([]);
   const [skip, setSkip] = useState<Set<string>>(new Set()); const [dest, setDest] = useState<Record<string, string>>({});
@@ -68,7 +73,7 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { o
     const made: { id: string; ref: string }[] = []; const bad: string[] = []; const done = new Set<string>();
     for (const g of live) {
       const w = where(g);
-      const r = await exceptionActionTo('purchasing', 'create_po_for_orders', { supplier_id: g.supplierId, order_ids: g.orderIds, options: { live: true, skus: g.skus, ...(reqBy ? { required_by: reqBy } : {}), ...(chosenOption(g.key, g.supplierId) ? { shipping_option_id: chosenOption(g.key, g.supplierId) } : {}), ...(w !== 'warehouse' ? { deliver_to: 'producer', producer_id: w } : {}) } });
+      const r = await exceptionActionTo('purchasing', 'create_po_for_orders', { supplier_id: g.supplierId, order_ids: g.orderIds, options: { live: true, ...amounts(g, leaveOut), ...(reqBy ? { required_by: reqBy } : {}), ...(chosenOption(g.key, g.supplierId) ? { shipping_option_id: chosenOption(g.key, g.supplierId) } : {}), ...(w !== 'warehouse' ? { deliver_to: 'producer', producer_id: w } : {}) } });
       if (r.ok === false) bad.push(`${g.supplier}: ${String(r.error ?? 'could not be raised')}`);
       else { made.push({ id: String(r.po_id ?? ''), ref: String(r.af_po_ref ?? '') }); done.add(g.key); }
     }
@@ -76,12 +81,13 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { o
     if (made.length) toast.push({ tone: 'good', title: made.length === 1 ? `Purchase order ${made[0].ref} is live` : `${made.length} purchase orders are live`, body: `${made.map((m) => m.ref).join(', ')}. The email to the supplier is waiting under Purchasing → Emails.` });
     if (bad.length) { setErrs(bad); setSkip((s) => new Set([...s, ...done])); return; }
     onClose();
-    if (made.length === 1 && made[0].id) navigate('purchasing/' + made[0].id); else navigate('purchasing');
+    if (made.length === 1 && made[0].id) navigate('purchasing/' + made[0].id); else navigate('purchasing/all');
   }
   const unassignedSkus = [...new Set(plan.unassigned.map((l) => l.sku))];
   return (
     <Modal open={open} onClose={onClose} title="Raise purchase orders">
       <div className="stack">
+        {leftOut > 0 && <div className="callout" role="status" data-testid="po-left-out"><b>{leftOut} item{leftOut === 1 ? ' is' : 's are'} left out</b>because {leftOut === 1 ? 'it looks' : 'they look'} covered already: on a delivery that has not arrived, or on the shelf. The amounts below are what is left to buy.</div>}
         {nothingToBuy.length > 0 && !buy.loading && <div className="callout" role="status" data-testid="po-nothing-to-buy"><b>{nothingToBuy.join(', ')} {nothingToBuy.length === 1 ? 'has' : 'have'} nothing left to buy</b>Its stock is already covered, so nothing was chosen for {nothingToBuy.length === 1 ? 'it' : 'them'}.<Covered orderIds={nothingIds} />The orders below do still need stock: tick any you want to include.</div>}
         <Field label={`Customer orders that still need stock (${chosen.filter((id) => needingIds.has(id)).length} chosen)`}>
           <div className="panel" style={{ maxHeight: 190, overflow: 'auto', padding: 6 }}>
@@ -90,7 +96,7 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { o
             {needing.map((o) => <label key={o.id} className="check" style={{ padding: '5px 8px' }}><input type="checkbox" checked={chosen.includes(o.id)} onChange={() => setPicked(chosen.includes(o.id) ? chosen.filter((x) => x !== o.id) : [...chosen, o.id])} /><b>{o.order_ref}</b><span className="muted">{o.customer_name}</span><span className="dim">due {o.due_date?.slice(0, 10) ?? '—'}</span><span className="num" style={{ marginLeft: 'auto' }}>{buy.rows.filter((l) => l.order_id === o.id).reduce((t, l) => t + l.qty_needed, 0)} units to buy</span></label>)}
           </div>
         </Field>
-        {plan.unassigned.length > 0 && <div className="callout" role="status"><b>{unassignedSkus.length} item(s) are not in the product catalogue</b>, so Flow does not know who to buy them from ({unassignedSkus.slice(0, 6).join(', ')}{unassignedSkus.length > 6 ? '…' : ''}). Choose a supplier for them, or link them on the Purchasing → Catalogue page ("Items to set up").
+        {plan.unassigned.length > 0 && <div className="callout" role="status"><b>{unassignedSkus.length} item(s) are not in the product catalogue</b>, so Flow does not know who to buy them from ({unassignedSkus.slice(0, 6).join(', ')}{unassignedSkus.length > 6 ? '…' : ''}). Choose a supplier for them, or match them in the Catalogue.
           <div style={{ marginTop: 8 }}><select className="select" aria-label="Supplier for items not in the catalogue" value={fallback} onChange={(e) => setFallback(e.target.value)}><option value="">Leave them out for now</option>{suppliers.rows.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div></div>}
         {plan.groups.length === 0 && plan.unassigned.length === 0 && chosen.length > 0 && !buy.loading && <p className="dim">{nothingToBuy.length > 0 ? 'Nothing is chosen yet, so there is nothing to raise.' : 'Nothing left to buy for these orders.'}</p>}
         {plan.groups.length > 0 && choices.length >= 2 && <div className="callout" role="status" data-testid="po-whole-switch">
@@ -103,7 +109,7 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks }: { o
           {wholeChoice && wholeChoice.missing.length > 0 && <p className="dim" style={{ marginTop: 8 }} data-testid="po-whole-missing">{wholeChoice.supplier} has no price for {wholeChoice.missing.length} item{wholeChoice.missing.length === 1 ? '' : 's'} ({wholeChoice.missing.slice(0, 6).join(', ')}{wholeChoice.missing.length > 6 ? '…' : ''}), so {wholeChoice.missing.length === 1 ? 'it stays' : 'they stay'} with {wholeChoice.missing.length === 1 ? 'its' : 'their'} usual supplier.</p>}
           {wholeChoice && wholeChoice.lowStock.length > 0 && <p className="warn" style={{ marginTop: 8 }}>{wholeChoice.supplier} shows low stock on {wholeChoice.lowStock.length} item{wholeChoice.lowStock.length === 1 ? '' : 's'}: {wholeChoice.lowStock.slice(0, 6).join(', ')}{wholeChoice.lowStock.length > 6 ? '…' : ''}.</p>}
           <p className="dim" style={{ marginTop: 8 }}>This is for this purchase order only. It does not change who you usually buy each item from. You can still change any single line below.</p></div>}
-        {plan.groups.length > 0 && choices.length < 2 && !buy.loading && !cat.loading && <p className="dim" data-testid="po-no-other-supplier">{choices.length === 1 ? `Only ${choices[0].supplier} has prices for these items, so there is no other supplier to switch to.` : 'No supplier has prices for these items yet.'} To buy from someone else, add their prices on Purchasing → Catalogue.</p>}
+        {plan.groups.length > 0 && choices.length < 2 && !buy.loading && !cat.loading && <p className="dim" data-testid="po-no-other-supplier">{choices.length === 1 ? `Only ${choices[0].supplier} has prices for these items, so there is no other supplier to switch to.` : 'No supplier has prices for these items yet.'} To buy from someone else, add their prices in the Catalogue.</p>}
         {cheaperItems.length > 0 && <div className="callout" role="status" data-testid="po-suggestions"><b>{cheaperItems.length} item{cheaperItems.length === 1 ? ' is' : 's are'} cheaper from another supplier.</b> {weigh.worthIt
             ? <>As planned this order costs about {money(weigh.asPlanned.total, 2)} (goods {money(weigh.asPlanned.goods, 2)} plus delivery {money(weigh.asPlanned.delivery, 2)}). Switching these would cost about {money(weigh.ifSwitched.total, 2)} ({weigh.ifSwitched.suppliers} supplier{weigh.ifSwitched.suppliers === 1 ? '' : 's'}), saving about {money(weigh.saving, 2)}.</>
             : <>Once delivery is counted, switching would not save anything: as planned about {money(weigh.asPlanned.total, 2)}, switched about {money(weigh.ifSwitched.total, 2)}. Use the Buy from list on a line if you still want to move it, for example because the other supplier has stock.</>} Minimum quantities and any stock we know about are counted. You decide: use the Buy from list on any line, or switch them all with the button.
