@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v135', date: '2026-12-24', status: 'built', areas: ['Everywhere', 'Bins', 'Labels'], title: 'Three display faults fixed: message boxes, Bins and label previews',
+  { v: 'v135', date: '2026-12-24', status: 'built', pr: 190, areas: ['Everywhere', 'Bins', 'Labels'], title: 'Three display faults fixed: message boxes, Bins and label previews',
     summary: 'Message boxes always open in the middle of the screen, Bins stays on the order you searched for, and looking at a label no longer changes the menu.',
     changes: ['Message boxes and side panels now open in view even if you have scrolled down the page. Before, some opened off-centre or off the top of the screen, such as "Add a routing rule" on Order rules.', 'On Bins, searching for an order and pressing Move it keeps that bin in the side panel. Before, it jumped to a different bin, although the right order was still moved.', 'Looking at a label on the Labels page no longer changes how the side menu looks. Printed labels are the same as before.'],
     watch: 'If a message box or side panel looks out of place, say which page it was on.' },
