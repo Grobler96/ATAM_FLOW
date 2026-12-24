@@ -7,8 +7,8 @@ export const HOWTO: HowTo[] = (data as { tutorials: HowTo[] }).tutorials;
 
 // Videos on the list but not made yet. Shown plainly as "on the list", never as if they existed.
 export const COMING_SOON: { section: string; titles: string[] }[] = [
-  { section: 'Orders', titles: ['Overriding a production position (in-house, when it is switched on)'] },
-  { section: 'Production (when in-house is switched on)', titles: ['Production board and schedule', 'Machine downtime', 'Crew and floor', 'Embroidery designs', 'DTF prints'] },
+  { section: 'Getting ready', titles: ['Getting ready: what can be made now', 'DTF prints'] },
+  { section: 'Production (when in-house is switched on)', titles: ['The full production board', 'Machine downtime', 'The wall screen'] },
 ];
 
 export interface HowToFilter { q: string; section: string }

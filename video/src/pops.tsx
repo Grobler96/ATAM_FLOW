@@ -75,7 +75,7 @@ const Stamp: React.FC<{ p: Pop; life: number }> = ({ p, life }) => {
   const shake = life < 0.5 ? Math.sin(life * 90) * (0.5 - life) * 14 : 0;
   return (
     <div style={{ position: "absolute", left: W * 0.69 + shake, top: H * 0.74, transform: `translate(-50%,-50%) rotate(-9deg) scale(${sc})`, opacity: Math.min(1, s * 2) * fade(life, LIFE.stamp), fontFamily: FONT }}>
-      <div style={{ padding: "10px 52px", border: `12px double ${C.good}`, borderRadius: 30, color: C.good, background: "rgba(6,10,19,.78)", fontWeight: 700, fontSize: 92, letterSpacing: 4, boxShadow: `10px 10px 0 ${C.ink}`, WebkitTextStroke: `3px ${C.ink}` }}>{p.text}</div>
+      <div style={{ padding: "10px 52px", border: `12px double ${C.good}`, borderRadius: 30, color: C.good, background: "rgba(6,10,19,.78)", fontWeight: 700, fontSize: (p.text ?? "").length > 8 ? 62 : 92, whiteSpace: "nowrap", letterSpacing: 4, boxShadow: `10px 10px 0 ${C.ink}`, WebkitTextStroke: `3px ${C.ink}` }}>{p.text}</div>
     </div>
   );
 };
