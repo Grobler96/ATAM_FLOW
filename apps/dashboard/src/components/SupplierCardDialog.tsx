@@ -54,7 +54,7 @@ export function SupplierCardDialog({ supplier, canEdit, onClose, onCreated }: { 
     <Modal open onClose={onClose} title={supplier ? `Supplier: ${supplier.name}` : 'Add a supplier'}>
       <div className="stack">
         {ro && <span className="dim">You can look at this card. Managers and admins change suppliers.</span>}
-        {gaps.length > 0 && <div className="callout" role="status" data-testid="supplier-gaps"><b>Still to fill in</b>{gaps.map((g) => <div key={g}>{g}</div>)}</div>}
+        {gaps.length > 0 && <div className="callout" role="status" data-testid="supplier-gaps"><b className="callout-h">Still to fill in</b>{gaps.map((g) => <div key={g}>{g}</div>)}</div>}
         <Field label="Supplier name"><input className="input" value={f.name} disabled={ro} onChange={(e) => set({ name: e.target.value })} aria-label="Supplier name" /></Field>
         <div className="row wrap"><Field label="Contact"><input className="input" value={f.contact_name} disabled={ro} onChange={(e) => set({ contact_name: e.target.value })} aria-label="Contact" /></Field>
           <Field label="Phone"><input className="input" value={f.phone} disabled={ro} onChange={(e) => set({ phone: e.target.value })} aria-label="Phone" /></Field></div>

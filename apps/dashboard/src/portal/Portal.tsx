@@ -131,8 +131,8 @@ function JobCard({ code, me }: { code: string; me: Me }) {
       <a href="#/">← All jobs</a>
       <div className="row wrap" style={{ gap: 10 }}><h1 style={{ margin: 0 }} className="mono">{job.code}</h1><Pill s={job.state} /></div>
       <div className="dim">Sent {fmtDate(job.dispatch_date)} · due back {fmtDate(job.expected_return_date)}{job.tracking_in ? ` · tracking in: ${job.carrier_in ?? ''} ${job.tracking_in}` : ''}</div>
-      {job.instructions && <div className="callout" role="note"><b>Instructions for your work</b><div>{job.instructions}</div></div>}
-      {job.direct_to_customer && job.ship_to && job.ship_to.length > 0 && <section className="callout" role="note" aria-label="Where to send it" data-testid="ship-to"><b>Where to send it</b>
+      {job.instructions && <div className="callout" role="note"><b className="callout-h">Instructions for your work</b><div>{job.instructions}</div></div>}
+      {job.direct_to_customer && job.ship_to && job.ship_to.length > 0 && <section className="callout" role="note" aria-label="Where to send it" data-testid="ship-to"><b className="callout-h">Where to send it</b>
         <p className="muted" style={{ margin: '2px 0 6px' }}>This job goes straight to the customer. Do not send it back to ATAM.</p>
         {job.ship_to.map((t) => <div key={t.order_ref} style={{ marginBottom: 8 }}><div><b>{t.order_ref}</b>{t.customer ? ` · ${t.customer}` : ''}</div>{t.address ? <div style={{ whiteSpace: 'pre-line' }}>{t.address}</div> : <div className="warn">We do not have a delivery address for this one yet. Message us before you ship it.</div>}{t.shipping_method && <div className="dim">Delivery method: {t.shipping_method}</div>}</div>)}</section>}
       {job.declined_reason && <div className="callout" role="status">You declined this job: {job.declined_reason}. Message us if that has changed.</div>}
@@ -178,11 +178,11 @@ function JobPack({ code }: { code: string }) {
       {packs.map((p) => (
         <div key={p.pack_ref} className="panel stack" style={{ padding: 14, gap: 10 }}>
           <div className="row wrap" style={{ gap: 10 }}><b>{p.order_ref}</b><span className="dim mono">{p.pack_ref} · version {p.version}</span>{p.due_date && <span className="dim">Due {fmtDate(p.due_date)}</span>}</div>
-          {p.instructions && <div className="callout" role="note"><b>Instructions</b><div>{p.instructions}</div></div>}
+          {p.instructions && <div className="callout" role="note"><b className="callout-h">Instructions</b><div>{p.instructions}</div></div>}
           {p.lines.length > 0 && <div style={{ overflowX: 'auto' }}><table className="table" style={{ minWidth: 460 }}><thead><tr><th>Item</th><th>Decoration</th><th>Sizes</th><th className="r">Total</th></tr></thead>
             <tbody>{p.lines.map((l, i) => <tr key={i}><td>{l.product ?? l.sku_base}<div className="dim">{l.colour}</div></td><td>{(l.methods ?? []).join(', ')}<div className="dim">{l.placement}</div></td><td>{l.sizes.map((z) => `${z.size} × ${z.qty}`).join(', ')}</td><td className="r">{l.total_qty}</td></tr>)}</tbody></table></div>}
           {p.artwork.some((a) => a.file) && (() => { const n = groupForPack(p.artwork.filter((a) => a.file).map((a) => ({ path: a.file as string, fileName: a.file_name ?? '', area: a.area, process: a.process, hash: a.content_hash ?? null, lineId: null, widthMm: null, heightMm: null, stitches: null, designName: null, product: null, colours: [] }))).length;
-            return <div className="callout" role="note" style={{ display: 'grid', gap: 6 }}><b>Everything in one download</b><span>{n} file{n === 1 ? '' : 's'}, one for each design, named from the order sheet, with a list of where each one goes.</span>
+            return <div className="callout" role="note" style={{ display: 'grid', gap: 6 }}><b className="callout-h">Everything in one download</b><span>{n} file{n === 1 ? '' : 's'}, one for each design, named from the order sheet, with a list of where each one goes.</span>
               <div><button className="btn primary" disabled={busy === `zip:${p.pack_ref}`} onClick={() => void zip(p)} data-testid="pack-zip">{busy === `zip:${p.pack_ref}` ? 'Preparing…' : 'Download all as a zip'}</button></div></div>; })()}
           {p.artwork.length > 0 ? <div className="stack" style={{ gap: 8 }}>{p.artwork.map((a, i) => (
             <div key={i} className="stack" style={{ gap: 6 }}>

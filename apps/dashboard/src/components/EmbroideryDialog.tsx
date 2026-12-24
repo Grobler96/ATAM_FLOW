@@ -46,11 +46,11 @@ export function EmbroideryDialog({ row, role, onClose }: { row: EmbAreaRow; role
           {hasStitchFile(row) ? <Button onClick={async () => { setErr(null); if (!(await downloadFile(row.storage_path as string, fileNameOf(row.storage_path as string)))) setErr('Could not get the stitch file. Try again, or ask for it to be re-uploaded on the Artwork screen.'); }}>Download stitch file</Button>
             : <span className="dim">No stitch file is stored in Flow yet. <a href={href('artwork/' + row.order_ref.replace('#', ''))}>Add it on the Artwork screen</a>.</span>}
         </div>
-        {row.deco_stale && <div className="callout stack" role="alert" data-testid="emb-stale" style={{ gap: 6, borderColor: 'rgba(255,170,0,.6)' }}><b>Old file in DecoNetwork</b><span>{staleWarning(row)}</span>
+        {row.deco_stale && <div className="callout stack" role="alert" data-testid="emb-stale" style={{ gap: 6, borderColor: 'rgba(255,170,0,.6)' }}><b className="callout-h">Old file in DecoNetwork</b><span>{staleWarning(row)}</span>
           {row.approved_file_path && <div className="row"><Button onClick={async () => { setErr(null); if (!(await downloadFile(row.approved_file_path as string, fileNameOf(row.approved_file_path as string)))) setErr('Could not get the approved file. Try again.'); }}>Download the approved file</Button></div>}</div>}
         {!row.customer_id && <Err m="This order has no customer number, so a design cannot be kept for the customer." />}
         {!linked ? <div className="stack">
-          {row.suggested_design_id && <div className="callout soft stack" style={{ gap: 6 }} data-testid="emb-suggestion"><b>Looks like a logo we already hold</b><span>{suggestionText(row)}</span>
+          {row.suggested_design_id && <div className="callout soft stack" style={{ gap: 6 }} data-testid="emb-suggestion"><b className="callout-h">Looks like a logo we already hold</b><span>{suggestionText(row)}</span>
             <div className="row"><Button variant="primary" disabled={busy || !can} onClick={async () => { if (await go('emb_link', { ...base, design_id: row.suggested_design_id }, 'Linked to the same logo')) onClose(); }}>Yes, same logo</Button></div></div>}
           {mine.length > 0 && <Field label="Or pick another of this customer's logos"><div className="row"><select className="select" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Customer's logos"><option value="">Choose…</option>{mine.map((d) => <option key={d.id} value={d.id}>{d.name} · {embWords(d.status)}</option>)}</select>
             <Button disabled={busy || !can || !pick} onClick={async () => { if (await go('emb_link', { ...base, design_id: pick }, 'Linked to that logo')) onClose(); }}>Use this logo</Button></div></Field>}

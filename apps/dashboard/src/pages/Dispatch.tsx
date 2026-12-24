@@ -98,7 +98,7 @@ function DispatchDrawer({ row, parcels, onClose, refresh }: { row: QueueRow; par
   return (
     <Drawer open onClose={onClose} wide title={<span className="row wrap" style={{ gap: 10 }}><b className="mono">{row.order_ref}</b><Status tone={STAGE_TONE[row.stage]}>{STAGE_LABEL[row.stage]}</Status></span>} subtitle={row.customer_name ?? undefined}>
       <div className="stack" style={{ gap: 16 }}>
-        {row.stage === 'blocked' && <div className="callout" role="alert"><b>Not ready to go out</b><ul style={{ margin: '6px 0 0 18px' }}>{row.blockers.map((b, i) => <li key={i}>{b}</li>)}</ul></div>}
+        {row.stage === 'blocked' && <div className="callout" role="alert"><b className="callout-h">Not ready to go out</b><ul style={{ margin: '6px 0 0 18px' }}>{row.blockers.map((b, i) => <li key={i}>{b}</li>)}</ul></div>}
         {row.partial && row.stage === 'ready' && <div className="callout soft" role="note"><b>Partly ready.</b> Only the {row.ready_units} checked unit(s) can go now; the rest is still with a decorator or not yet checked.</div>}
         {row.stage === 'shipped' && <div className="callout soft" role="status">DecoNetwork shows this order as shipped.</div>}
         {row.stage === 'with_courier' && !row.shipped_at && <div className="callout" role="status"><b>Everything has been handed over.</b> Mark the order as shipped in DecoNetwork with the tracking number{row.tracking ? '' : ' (add it below first)'}; ATAM_FLOW picks that up on the next sync.</div>}
@@ -137,7 +137,7 @@ function DispatchDrawer({ row, parcels, onClose, refresh }: { row: QueueRow; par
                 <select className="select" style={{ width: 'auto' }} value={fmt} onChange={(e) => setFmt(e.target.value as PrintFormat)} aria-label="Paper"><option value="thermal">Thermal 100 × 150 mm</option><option value="A4">A4 sheet</option></select>
                 <Button variant="primary" icon="labels" disabled={busy} onClick={() => void print()}>{reprint ? 'Print the labels again' : 'Print labels'}</Button>
               </div>
-              {asking && <div className="callout" role="status"><b>Did the labels print?</b>
+              {asking && <div className="callout" role="status"><b className="callout-h">Did the labels print?</b>
                 {reprint && <Field label="They were printed before. Why again? (required)"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reprint reason" /></Field>}
                 <div className="row" style={{ marginTop: 8 }}><Button variant="good" disabled={busy || (reprint && reason.trim().length < 5)} onClick={() => void confirmPrinted()}>Yes, they printed</Button><Button variant="ghost" onClick={() => setAsking(false)}>No, it failed</Button></div></div>}
               <div className="panel stack" style={{ padding: 12, gap: 8 }} aria-label="Tracking">

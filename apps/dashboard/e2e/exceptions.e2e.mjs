@@ -180,6 +180,10 @@ try {
   await page.getByTestId('cc-first').locator('h3').first().waitFor(); { const open = F.orders.filter((o) => o.order_status !== 'dispatched').length; ok((await page.locator('.cc-g').count()) === open, 'every open order is a garment in the picture'); ok((await page.getByTestId('cc-brief').innerText()).includes(`${overdue} ${overdue === 1 ? 'is' : 'are'} late`), 'the greeting says how many are late'); }
   ok((await page.getByTestId('cc-first').locator('article').count()) >= 1 && (await page.getByText('Start here').count()) === 1, 'it says what to do first'); ok((await page.getByRole('region', { name: 'Since you were last here' }).locator('li').count()) >= 1 && (await page.getByRole('region', { name: 'Coming up' }).count()) === 1, 'latest changes and coming up panels');
 
+  console.log('the top bar fits'); { const { page: tb, ctx: tc } = await newPage(browser); await signIn(tb); const bad = [];
+    for (const width of [360, 390, 701, 768, 981, 1024, 1101, 1239, 1240, 1280, 1366, 1401, 1440, 1536, 1920]) { await tb.setViewportSize({ width, height: 800 }); await tb.waitForTimeout(300); const over = await tb.evaluate(() => Math.max(document.querySelector('.topbar').lastElementChild.getBoundingClientRect().right - innerWidth, document.documentElement.scrollWidth - innerWidth)); if (over > 0) bad.push(`${width} (${Math.round(over)}px over)`); }
+    await tb.setViewportSize({ width: 1280, height: 800 }); await tb.waitForTimeout(300); ok(await tb.locator('.topbar').getByText('Scan', { exact: true }).isVisible() && await tb.locator('.topbar').getByText('Quick actions', { exact: true }).isVisible(), 'Scan and Quick actions keep their names on a laptop, as the how-to videos say');
+    ok(bad.length === 0, 'the account button is on screen and nothing scrolls sideways at any width' + (bad.length ? ': ' + bad.join(', ') : '')); await tc.close(); }
   console.log('orders'); await goto(page, '#/orders'); await page.waitForSelector('.dt-row');
   { // column chooser: each list keeps its own columns
     const head = (pg, h) => pg.locator('.dt-head', { hasText: h }).count();

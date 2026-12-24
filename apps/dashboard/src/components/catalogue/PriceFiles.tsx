@@ -83,7 +83,7 @@ export function PriceFiles({ offers, suppliers: activeSuppliers }: { offers: Off
           </div>
           <p className="dim">{LAYOUTS.find((l) => l.id === layout)?.hint}</p>
           {layout === 'ralawise' && <div className="callout soft" data-testid="link-codes">
-            <b>Items Flow could not link to a Ralawise code ({toLink.length})</b>
+            <b className="callout-h">Items Flow could not link to a Ralawise code ({toLink.length})</b>
             <p className="dim" style={{ margin: '4px 0' }}>These carry a DecoNetwork number, so Flow cannot order them until it knows Ralawise's own code. Download the list, fill in the Ralawise code column, then pick the filled-in file here <i>before</i> the price file. Flow takes each item's price from the price file.</p>
             <div className="row wrap"><Button size="sm" disabled={toLink.length === 0} onClick={downloadToLink}>Download the list</Button><input ref={linkFile} type="file" accept=".csv,text/csv" aria-label="Ralawise codes file" onChange={(e) => void pickLinks(e.target.files?.[0])} />{linkName && <span className="dim" data-testid="link-codes-loaded">{linkName}</span>}</div>
           </div>}

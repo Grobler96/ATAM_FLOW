@@ -36,10 +36,10 @@ export function TopBar({ onMenu, onCollapse, onSearch, onCreatePo, onGenerateLab
       <button className="cmd" onClick={onSearch} aria-label="Search everything (press / or Ctrl+K)"><Icon name="search" size={15} /><span className="grow">Search orders, SKUs, POs, bins, producers…</span><span className="kbds"><kbd>/</kbd> <kbd>⌘K</kbd></span></button>
       <span className="grow" />
       <XmasToggle />
-      <Button icon="labels" onClick={() => window.dispatchEvent(new CustomEvent('atamflow:scan'))} aria-label="Scan a label"><span className="hide-m">Scan</span></Button>
+      <Button icon="labels" onClick={() => window.dispatchEvent(new CustomEvent('atamflow:scan'))} aria-label="Scan a label" title="Scan a label"><span className="hide-m tb-word">Scan</span></Button>
       <div className="hide-m"><Segmented label="Time range" value={range} options={RANGES} onChange={setRange} /></div>
       <div style={{ position: 'relative' }}>
-        <Button icon="bolt" variant="primary" onClick={toggle('quick')} aria-haspopup="menu" aria-expanded={open === 'quick'}><span className="hide-m">Quick actions</span></Button>
+        <Button icon="bolt" variant="primary" onClick={toggle('quick')} aria-haspopup="menu" aria-expanded={open === 'quick'} aria-label="Quick actions" title="Quick actions"><span className="hide-m tb-word">Quick actions</span></Button>
         {open === 'quick' && <div className="pop panel" role="menu">
           <h3>Run a workflow</h3>
           {WORKFLOWS.map((w) => <button key={w.id} className="item" role="menuitem" disabled={!canRun(w) || !!running} onClick={() => { setOpen(null); onRun(w); }}><Icon name={w.icon} /><span><b>{w.label}</b><small>{canRun(w) ? w.description : 'Not available for your role'}</small></span></button>)}
@@ -50,7 +50,7 @@ export function TopBar({ onMenu, onCollapse, onSearch, onCreatePo, onGenerateLab
         </div>}
       </div>
       <div style={{ position: 'relative' }}>
-        <button className="pill" onClick={toggle('sync')} aria-haspopup="dialog" aria-expanded={open === 'sync'} aria-label="Sync status"><span className={`dot ${h.worst}`} /><span className="hide-m num">{sync.rows.length === 0 ? 'Sync unknown' : h.worst === 'bad' ? 'Sync failed' : h.worst === 'warn' ? 'Sync late' : `Synced ${h.oldest < 1 ? 'now' : h.oldest + ' min ago'}`}</span></button>
+        <button className="pill" onClick={toggle('sync')} aria-haspopup="dialog" aria-expanded={open === 'sync'} aria-label="Sync status" title="Sync status"><span className={`dot ${h.worst}`} /><span className="hide-m tb-sync num">{sync.rows.length === 0 ? 'Sync unknown' : h.worst === 'bad' ? 'Sync failed' : h.worst === 'warn' ? 'Sync late' : `Synced ${h.oldest < 1 ? 'now' : h.oldest + ' min ago'}`}</span></button>
         {open === 'sync' && <div className="pop panel" role="dialog" aria-label="Sync status"><h3>DecoNetwork sync</h3>
           {h.items.map((i) => <div key={i.w} className="item" style={{ cursor: 'default' }}><span className={`dot ${i.state}`} /><span><b>{i.name}</b><small>{i.err ? `Failed: ${i.err}` : i.mins === null ? 'Never succeeded' : `Last success ${i.mins < 1 ? 'just now' : i.mins + ' min ago'}`}</small></span></div>)}
           <button className="item" onClick={() => { setOpen(null); navigate('exceptions'); }}><Icon name="exceptions" /><span>Sync problems appear in Exceptions</span></button></div>}
