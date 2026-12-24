@@ -29,7 +29,7 @@ export function UpdateWatcher() {
   }, []);
   if (!waiting) return null;
   return <div className="callout" role="status" data-testid="update-ready" style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 50, maxWidth: 420, display: 'flex', gap: 12, alignItems: 'center' }}>
-    <span><b>A new version of Flow is ready</b>It refreshes by itself when you move to another page. Finish what you are doing first if you like.</span>
+    <span><b className="callout-h">A new version of Flow is ready</b>It refreshes by itself when you move to another page. Finish what you are doing first if you like.</span>
     <button className="btn primary" onClick={() => { if (latest.current) mark(latest.current); window.location.reload(); }}>Refresh now</button>
   </div>;
 }

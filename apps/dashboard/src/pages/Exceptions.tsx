@@ -92,8 +92,8 @@ function ExceptionDrawer({ e, onClose, onChanged }: { e: ExceptionRow; onClose: 
     <Drawer open onClose={onClose} wide title={<span className="row wrap" style={{ gap: 10 }}><Status tone={tone(e.severity)}>{e.severity}</Status>{e.type_label}{e.is_overdue && <Status tone="critical">Overdue</Status>}</span>} subtitle={<span className="mono">{e.exc_ref}</span>}>
       <div className="stack" style={{ gap: 16 }}>
         <p style={{ fontSize: 16 }}>{e.description}</p>
-        {e.recommended_action && <div className="callout"><b>Recommended action</b>{e.recommended_action}</div>}
-        {e.customer_impact && <div className="callout soft"><b>Customer impact</b>{e.customer_impact}</div>}
+        {e.recommended_action && <div className="callout"><b className="callout-h">Recommended action</b>{e.recommended_action}</div>}
+        {e.customer_impact && <div className="callout soft"><b className="callout-h">Customer impact</b>{e.customer_impact}</div>}
         {canAct ? <section aria-label="Actions"><h3>What would you like to do?</h3>
           <div className="row wrap" style={{ marginTop: 8 }}>
             <Button variant="primary" onClick={() => { setPanel('assign'); setOwner(email ?? ''); }}>{e.owner ? 'Reassign' : 'Take it / assign'}</Button>

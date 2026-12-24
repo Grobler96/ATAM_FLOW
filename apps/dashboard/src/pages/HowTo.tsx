@@ -18,7 +18,7 @@ export function HowToPage({ route }: { route: Route }) {
       <div className="callout soft">Pick a video to see how something is done. Each one uses made-up sample data, so what you see is the real screen but never a real customer. The steps are written out under every video.</div>
       <Panel title="Find a video" icon="search">
         <div className="stack" style={{ gap: 10 }}>
-          <Field label="Search"><input type="search" value={f.q} placeholder="Try: purchase order, labels, search…" onChange={(e) => setF({ ...f, q: e.target.value })} /></Field>
+          <Field label="Search"><input className="input" type="search" value={f.q} placeholder="Try: purchase order, labels, search…" onChange={(e) => setF({ ...f, q: e.target.value })} /></Field>
           <div className="row wrap" style={{ gap: 6 }} role="group" aria-label="Topics">
             <Chip on={!f.section} onClick={() => setF({ ...f, section: '' })}>All</Chip>
             {sectionsOf(HOWTO).map((s) => <Chip key={s} on={f.section === s} onClick={() => setF({ ...f, section: f.section === s ? '' : s })}>{s}</Chip>)}

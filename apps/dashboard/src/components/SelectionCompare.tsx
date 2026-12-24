@@ -39,7 +39,7 @@ export function SelectionCompare({ open, onClose, orderId, orderRef }: { open: b
         {busy && <p className="muted" role="status">Calculating…</p>}
         {err && <div className="callout" role="alert" style={{ borderColor: 'rgba(255,107,107,.5)', background: 'var(--critical-soft)' }}>{err}</div>}
         {res && <>
-          <div className="callout"><b>Recommendation</b><span>{res.explanation}</span></div>
+          <div className="callout"><b className="callout-h">Recommendation</b><span>{res.explanation}</span></div>
           <div style={{ overflow: 'auto', maxHeight: 280 }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
             <thead><tr className="dim" style={{ textAlign: 'left' }}>{['Supplier', 'Route', 'Cost', 'Margin', 'Ready', 'Risk', 'Score'].map((h) => <th key={h} style={{ padding: '4px 8px' }}>{h}</th>)}</tr></thead>
             <tbody>{res.options.map((o) => <tr key={o.key} onClick={() => setKey(o.key)} style={{ cursor: 'pointer', background: key === o.key ? 'var(--accent-soft)' : undefined, opacity: o.incomplete ? 0.55 : 1 }}>

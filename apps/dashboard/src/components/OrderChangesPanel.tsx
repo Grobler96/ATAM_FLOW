@@ -28,7 +28,7 @@ export function OrderChangesPanel({ orderId, orderRef, status, priority }: { ord
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="callout soft stack" style={{ gap: 6 }}>
-        <b>Manual controls</b>
+        <b className="callout-h">Manual controls</b>
         <p className="dim">Each needs a reason and is recorded with your name and the previous value. After a hold or priority change, re-plan production to apply it.</p>
         <div className="row wrap">
           {status === 'on_hold' ? <Button size="sm" variant="primary" disabled={!canAct} onClick={() => setDlg('release')}>Release hold</Button> : <Button size="sm" variant="danger" disabled={!canAct || status === 'dispatched'} title={canAct ? '' : 'Your role cannot hold orders'} onClick={() => setDlg('hold')}>Put on hold</Button>}
@@ -38,7 +38,7 @@ export function OrderChangesPanel({ orderId, orderRef, status, priority }: { ord
       </div>
 
       <div className="callout soft stack" style={{ gap: 6 }}>
-        <b>Scope: {SCOPE_LABEL[sc?.scope ?? 'unclassified']}{sc?.source === 'override' ? ' (set by hand)' : sc?.source === 'deco_flag' ? ' (DecoNetwork flag)' : ''}</b>
+        <b className="callout-h">Scope: {SCOPE_LABEL[sc?.scope ?? 'unclassified']}{sc?.source === 'override' ? ' (set by hand)' : sc?.source === 'deco_flag' ? ' (DecoNetwork flag)' : ''}</b>
         <p className="dim">{SCOPE_HELP[sc?.scope ?? 'unclassified']}{sc?.scope_reason ? ` Reason: ${sc.scope_reason}.` : ''}</p>
         <div className="row"><Button size="sm" disabled={!senior} title={senior ? '' : 'Only a manager or admin can change scope'} onClick={() => setScopeDlg(true)}>Change scope…</Button></div>
       </div>

@@ -87,8 +87,8 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks, onlyS
   return (
     <Modal open={open} onClose={onClose} title="Raise purchase orders">
       <div className="stack">
-        {leftOut > 0 && <div className="callout" role="status" data-testid="po-left-out"><b>{leftOut} item{leftOut === 1 ? ' is' : 's are'} left out</b>because {leftOut === 1 ? 'it looks' : 'they look'} covered already: on a delivery that has not arrived, or on the shelf. The amounts below are what is left to buy.</div>}
-        {nothingToBuy.length > 0 && !buy.loading && <div className="callout" role="status" data-testid="po-nothing-to-buy"><b>{nothingToBuy.join(', ')} {nothingToBuy.length === 1 ? 'has' : 'have'} nothing left to buy</b>Its stock is already covered, so nothing was chosen for {nothingToBuy.length === 1 ? 'it' : 'them'}.<Covered orderIds={nothingIds} />The orders below do still need stock: tick any you want to include.</div>}
+        {leftOut > 0 && <div className="callout" role="status" data-testid="po-left-out"><b>{leftOut} item{leftOut === 1 ? ' is' : 's are'} left out</b> because {leftOut === 1 ? 'it looks' : 'they look'} covered already: on a delivery that has not arrived, or on the shelf. The amounts below are what is left to buy.</div>}
+        {nothingToBuy.length > 0 && !buy.loading && <div className="callout" role="status" data-testid="po-nothing-to-buy"><b className="callout-h">{nothingToBuy.join(', ')} {nothingToBuy.length === 1 ? 'has' : 'have'} nothing left to buy</b>Its stock is already covered, so nothing was chosen for {nothingToBuy.length === 1 ? 'it' : 'them'}.<Covered orderIds={nothingIds} />The orders below do still need stock: tick any you want to include.</div>}
         <Field label={`Customer orders that still need stock (${chosen.filter((id) => needingIds.has(id)).length} chosen)`}>
           <div className="panel" style={{ maxHeight: 190, overflow: 'auto', padding: 6 }}>
             {buy.loading && <p className="dim" style={{ padding: 8 }}>Loading…</p>}
@@ -100,7 +100,7 @@ export function CreatePoDialog({ open, onClose, presetOrders, presetPicks, onlyS
           <div style={{ marginTop: 8 }}><select className="select" aria-label="Supplier for items not in the catalogue" value={fallback} onChange={(e) => setFallback(e.target.value)}><option value="">Leave them out for now</option>{suppliers.rows.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div></div>}
         {plan.groups.length === 0 && plan.unassigned.length === 0 && chosen.length > 0 && !buy.loading && <p className="dim">{nothingToBuy.length > 0 ? 'Nothing is chosen yet, so there is nothing to raise.' : 'Nothing left to buy for these orders.'}</p>}
         {plan.groups.length > 0 && choices.length >= 2 && <div className="callout" role="status" data-testid="po-whole-switch">
-          <b>Buy this whole order from one supplier</b>
+          <b className="callout-h">Buy this whole order from one supplier</b>
           <div style={{ marginTop: 8 }}><select className="select" aria-label="Buy this whole order from" value={wholeNow} onChange={(e) => { const v = e.target.value; setWhole(v); setPick(v ? switchPicks(v, needs, bySku) : {}); }}>
             <option value="">Usual suppliers (as set in the catalogue)</option>
             {wholeNow === '__mixed' && <option value="__mixed" disabled>Mixed: changed line by line</option>}
