@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { Button } from './primitives';
@@ -16,12 +17,20 @@ export function useEscape(open: boolean, onClose: () => void) {
   }, [open]);
 }
 
+// Drawers and message boxes are drawn on the page itself, not inside the screen that opened them. A screen that has slid into place would otherwise hold them,
+// and they would open off-centre or out of view once it was scrolled. One opened from inside another sits above it.
+const Depth = createContext(0);
+function Layer({ children }: { children: ReactNode }) {
+  const d = useContext(Depth);
+  return createPortal(<div className="layer" style={{ zIndex: 70 + d }}><Depth.Provider value={d + 1}>{children}</Depth.Provider></div>, document.body);
+}
+
 export function Drawer({ open, onClose, title, subtitle, wide, children, header }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; wide?: boolean; children: ReactNode; header?: ReactNode }) {
   useEscape(open, onClose);
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => { const el = ref.current, p = lastPointer(); if (!el || !open) return; const r = el.getBoundingClientRect(); const x = p ? Math.min(Math.max(p.x - r.left, 0), r.width) : r.width, y = p ? p.y - r.top : 80; el.style.setProperty('--ox', x + 'px'); el.style.setProperty('--oy', y + 'px'); el.classList.add('portal'); }, [open]);
   if (!open) return null;
-  return (<>
+  return (<Layer>
     <div className="scrim" onClick={onClose} />
     <aside ref={ref} className={`drawer ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'}>
       <div className="drawer-head">
@@ -30,13 +39,13 @@ export function Drawer({ open, onClose, title, subtitle, wide, children, header 
       </div>
       <div className="drawer-body">{children}</div>
     </aside>
-  </>);
+  </Layer>);
 }
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useEscape(open, onClose);
   if (!open) return null;
-  return (<><div className="scrim" onClick={onClose} /><div className="modal" role="dialog" aria-modal="true" aria-label={title}><div className="row" style={{ marginBottom: 12 }}><h2 className="grow">{title}</h2><Button variant="ghost" icon="x" onClick={onClose} aria-label="Close" /></div>{children}</div></>);
+  return (<Layer><div className="scrim" onClick={onClose} /><div className="modal" role="dialog" aria-modal="true" aria-label={title}><div className="row" style={{ marginBottom: 12 }}><h2 className="grow">{title}</h2><Button variant="ghost" icon="x" onClick={onClose} aria-label="Close" /></div>{children}</div></Layer>);
 }
 
 export interface ToastItem { id: number; tone: 'good' | 'bad' | 'info'; title: string; body?: string; running?: boolean; href?: string; linkLabel?: string; action?: { label: string; run: () => void } }

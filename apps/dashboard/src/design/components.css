@@ -45,6 +45,7 @@ kbd { font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border-radi
 .progress { height: 6px; border-radius: var(--r-pill); background: rgba(148, 170, 210, 0.14); overflow: hidden; } .progress > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width var(--t-med) var(--ease); }
 .progress.good > i { background: var(--good); } .progress.bad > i { background: var(--critical); } .progress.warn > i { background: var(--high); }
 
+.layer { position: relative; }
 .scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); backdrop-filter: blur(3px); animation: fade var(--t-med) var(--ease); }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 71; width: min(760px, 100vw); display: flex; flex-direction: column; background: var(--glass-strong); backdrop-filter: var(--blur); border-left: 1px solid var(--border-strong); box-shadow: var(--shadow-2); animation: slide var(--t-med) var(--ease); }
 .drawer.wide { width: min(980px, 100vw); } .drawer-head { padding: var(--s-4) var(--s-5) 0; } .drawer-body { flex: 1; overflow-y: auto; padding: var(--s-4) var(--s-5) var(--s-7); }
