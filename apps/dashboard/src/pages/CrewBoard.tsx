@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, ErrorState, Skeleton } from '../ui/primitives';
 import { useView } from '../data/store';
 import { useCtx } from '../data/context';
@@ -111,8 +111,8 @@ function Board() {
 
 // Who does one job: everybody is listed, with how they stand with this work and how full their day is. Choosing somebody Flow would not have picked asks why, because it learns from it.
 function WhoDoes({ t, title, at, day, facts, crew, may, box, busy, run, onClose, pic }: { t: CrewTask; title: string; at: string; day: string; facts: CrewFacts; crew: CrewDay[]; may: boolean; box: React.RefObject<HTMLElement | null>; busy: boolean; run: ReturnType<typeof useRun>['run']; onClose: () => void; pic: React.ReactNode }) {
-  const [want, setWant] = useState<Worker | null>(null), [opts, setOpts] = useState<RecOption[] | null>(null), asked = useRef(false);
-  if (!asked.current) { asked.current = true; void loadOptions(t.steps[0].step_id).then(setOpts, () => setOpts([])); }
+  const [want, setWant] = useState<Worker | null>(null), [opts, setOpts] = useState<RecOption[] | null>(null), step = t.steps[0].step_id;
+  useEffect(() => { let on = true; void loadOptions(step).then((o) => { if (on) setOpts(o); }, () => { if (on) setOpts([]); }); return () => { on = false; }; }, [step]);
   const best = opts?.find((o) => o.eligible) ?? null, who = facts.workers.find((w) => w.id === t.operator), m = methodName(t.method);
   const give = (w: Worker, why = '') => void run(() => each(t.steps, (q) => assign(q, w.id, best?.operator_id ?? null, why)), `${title} given to ${first(w.name)}`, () => () => each(t.steps, (q) => assign(q, t.operator, null))).then((ok) => ok && onClose());
   const people = [...facts.workers].sort((a, b) => Number(b.id === best?.operator_id) - Number(a.id === best?.operator_id));
