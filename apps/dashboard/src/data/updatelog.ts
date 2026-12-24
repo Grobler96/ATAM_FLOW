@@ -16,11 +16,11 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v134', date: '2026-12-24', status: 'built', pr: 188, areas: ['Everywhere', 'Exceptions', 'How-to videos'], title: 'Four small display faults fixed',
+  { v: 'v134', date: '2026-12-24', status: 'live', pr: 188, areas: ['Everywhere', 'Exceptions', 'How-to videos'], title: 'Four small display faults fixed',
     summary: 'The top bar now fits every screen, and three smaller things look the way they should.',
     changes: ['The top bar no longer runs off the right-hand side on laptops and tablets, so the bell and your account button are always there and the page does not slide sideways.', 'To make room, the search box gets shorter and the sync wording becomes a coloured dot. On tablets, Scan and Quick actions show as icons.', 'Issues in "Needs a person" on the full Exceptions list no longer sit on grey blocks.', 'The search box on How-to videos now matches the others. The videos and their steps are the same.', 'Bold words in message boxes stay in their sentence instead of dropping onto a line of their own.'],
     watch: 'Open Flow on your smallest laptop or tablet and check you can see your account button at the top right.' },
-  { v: 'v133', date: '2026-12-23', status: 'built', pr: 187, areas: ['How-to videos'], title: 'How-to videos: all remade for the new pages',
+  { v: 'v133', date: '2026-12-23', status: 'live', pr: 187, areas: ['How-to videos'], title: 'How-to videos: all remade for the new pages',
     summary: 'Every how-to video now shows Flow as it looks today. The pages that changed the most have new scripts, so the words match what you see and press.',
     changes: ['All 30 videos have new footage of the current pages.', 'New scripts for the Command Centre, orders, purchasing, goods in, stock, designs, exceptions, the holding pen, suppliers, Making today and My machine, Pack and send, With decorators and Bins.', 'New video: "Crew: give each job a person".', '"Raise and approve a purchase order" is gone, because a purchase order now goes live as soon as you raise it. "Raise a purchase order" replaces it.', 'Getting ready, DTF prints, the full production board, machine downtime and the wall screen are on the list for later.'],
     watch: 'Open a few videos and check they play and match the page. The videos use made-up orders and customers.' },
