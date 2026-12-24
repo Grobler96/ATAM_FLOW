@@ -1,5 +1,5 @@
 import { opsAction } from './orderChanges';
-import { barcodeSvg, LABEL_CSS, qrDataUrl } from './labelPrint';
+import { barcodeSvg, LABEL_CSS, PRINT_CSS, qrDataUrl } from './labelPrint';
 import type { PrintFormat } from './warehouse';
 import type { ActionResult } from '../types';
 
@@ -46,7 +46,7 @@ ${coll ? `<div class="big">COLLECTION</div><div class="to"><b>${esc(p.customer_n
 <footer>${bar}<span class="code">${esc(p.label_code)}</span></footer></section>`;
 }
 
-const DSP_CSS = `.dsp .to{font-size:15pt;font-weight:700;line-height:1.2;flex:1;min-height:0;overflow:hidden}.dsp .to .first{font-size:17pt;font-weight:800}.dsp .big{font-size:26pt;font-weight:800}.dsp .body{flex:none}`;
+const DSP_CSS = `section.dsp .to{font-size:15pt;font-weight:700;line-height:1.2;flex:1;min-height:0;overflow:hidden}section.dsp .to .first{font-size:17pt;font-weight:800}section.dsp .big{font-size:26pt;font-weight:800}section.dsp .body{flex:none}`;
 
 // Opens the browser print dialog with the parcel labels. Returns false if the browser blocked the window.
 export async function printParcelLabels(parcels: ParcelRow[], format: PrintFormat): Promise<boolean> {
@@ -54,6 +54,6 @@ export async function printParcelLabels(parcels: ParcelRow[], format: PrintForma
   const page = format === 'thermal' ? '@page{size:100mm 150mm;margin:0}' : '@page{size:A4;margin:8mm}';
   const body = format === 'A4' ? `<div style="display:grid;grid-template-columns:repeat(2,95mm);gap:4mm">${parts.join('')}</div>` : parts.join('');
   const w = window.open('', '_blank', 'width=900,height=700'); if (!w) return false;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>ATAM_FLOW courier labels</title><style>${page}${LABEL_CSS}${DSP_CSS}</style></head><body>${body}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250)}<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>ATAM_FLOW courier labels</title><style>${page}${PRINT_CSS}${LABEL_CSS}${DSP_CSS}</style></head><body>${body}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250)}<\/script></body></html>`);
   w.document.close(); return true;
 }
