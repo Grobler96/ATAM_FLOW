@@ -61,6 +61,7 @@ export interface SupplierPriceAgeRow { supplier_id: string; supplier: string; pr
 
 // A third-party DTF transfer with the decorator making it (public.ui_dtf_third_party).
 export interface DtfThirdPartyRow { id: string; order_id: string; order_ref: string; customer_name: string | null; due_date: string | null; deco_line_id: string; product_name: string | null; area: string; qty: number; status: 'required' | 'in_progress' | 'done';
-  producer_id: string | null; producer_name: string | null; artwork_id: string | null; thumbnail_url: string | null; file_format: string | null; storage_status: string | null; content_hash: string | null; status_by: string | null; status_at: string | null; updated_at: string }
+  producer_id: string | null; producer_name: string | null; artwork_id: string | null; thumbnail_url: string | null; file_format: string | null; storage_status: string | null; content_hash: string | null; status_by: string | null; status_at: string | null; updated_at: string;
+  width_mm?: number | null; height_mm?: number | null; storage_path?: string | null; ordered_at?: string | null; ordered_by?: string | null }
 export interface PriceChangeRow { id: string; sku: string; supplier: string | null; is_preferred: boolean; old_cost: number; new_cost: number; change: number; change_pct: number | null; changed_at: string }
 export interface PriceImpactRow { order_id: string; order_ref: string; customer_name: string | null; lines_hit: number; extra_cost: number | null; last_changed: string }
