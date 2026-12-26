@@ -16,6 +16,9 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v137', date: '2026-12-25', status: 'built', areas: ['Everywhere'], title: 'Behind the scenes: better monitoring',
+    summary: 'A new monitor checks that the background jobs behind Flow and GO are running and that the figures are arriving. No page in Flow changes.',
+    changes: ['Every five minutes the monitor checks that the background jobs ran when they should, and whether any failed.', 'It also checks that the work really arrived, for example that every open order in DecoNetwork is in Flow.', 'The monitor only looks. It cannot change orders, stock or invoices.'] },
   { v: 'v135', date: '2026-12-24', status: 'built', pr: 190, areas: ['Everywhere', 'Bins', 'Labels'], title: 'Three display faults fixed: message boxes, Bins and label previews',
     summary: 'Message boxes always open in the middle of the screen, Bins stays on the order you searched for, and looking at a label no longer changes the menu.',
     changes: ['Message boxes and side panels now open in view even if you have scrolled down the page. Before, some opened off-centre or off the top of the screen, such as "Add a routing rule" on Order rules.', 'On Bins, searching for an order and pressing Move it keeps that bin in the side panel. Before, it jumped to a different bin, although the right order was still moved.', 'Looking at a label on the Labels page no longer changes how the side menu looks. Printed labels are the same as before.'],
