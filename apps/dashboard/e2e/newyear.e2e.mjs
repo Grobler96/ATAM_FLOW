@@ -58,7 +58,9 @@ const parts = {
   },
   async 'an order goes out'() {
     const { page, ctx, st } = await open(browser, '2026-12-28T10:20:00Z', { sent: sent.slice(0, 3) }); await page.keyboard.press('Shift'); const n = () => page.evaluate(() => document.querySelectorAll('.ny-cloth canvas')[0].toDataURL()); await page.waitForTimeout(1200); const a = await n();
-    st.orders = [...st.orders, { ...sent[1], id: 'new-one', shipped_at: '2026-12-28T10:20:30Z' }]; for (let i = 0; i < 9; i++) { await page.clock.runFor(10_000); await page.keyboard.press('Shift'); } await page.waitForTimeout(2500); ok(a !== await n(), 'a new firework joins the sky when an order is sent'); await shot(page, 'ny-4-new-order'); await ctx.close();
+    st.orders = [...st.orders, { ...sent[1], id: 'new-one', shipped_at: '2026-12-28T10:20:30Z' }]; for (let i = 0; i < 9; i++) { await page.clock.runFor(10_000); await page.keyboard.press('Shift'); }
+    // A key now and then keeps the rest of the sky still. Otherwise the picture can be taken just as the new firework is unpicked to be sewn again, when it looks as if it never came.
+    let joined = false; for (let i = 0; i < 20 && !joined; i++) { await page.keyboard.press('Shift'); await page.waitForTimeout(500); joined = a !== await n(); } ok(joined, 'a new firework joins the sky when an order is sent'); await shot(page, 'ny-4-new-order'); await ctx.close();
   },
   async 'midnight'() {
     const { page, ctx, errors } = await open(browser, '2026-12-31T23:58:20Z', { hash: '#/production' }); ok(/^00:01:\d\d$/.test((await page.locator('.ny-clock span').textContent()).trim()), 'the last day counts in seconds'); const show = page.getByRole('dialog', { name: 'New Year' });
