@@ -16,6 +16,9 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v138', date: '2026-12-26', status: 'built', areas: ['Everywhere'], title: 'Christmas theme taken down',
+    summary: 'Christmas is over, so the red banner, snow, penguins and Santa have gone from every page.',
+    changes: ['The banner and its countdown are gone, so every page starts a little higher up the screen.', 'The Christmas On / Off button has gone from the top bar.', 'Nothing else changes.'] },
   { v: 'v137', date: '2026-12-25', status: 'built', areas: ['Everywhere'], title: 'Behind the scenes: better monitoring',
     summary: 'A new monitor checks that the background jobs behind Flow and GO are running and that the figures are arriving. No page in Flow changes.',
     changes: ['Every five minutes the monitor checks that the background jobs ran when they should, and whether any failed.', 'It also checks that the work really arrived, for example that every open order in DecoNetwork is in Flow.', 'The monitor only looks. It cannot change orders, stock or invoices.'] },
