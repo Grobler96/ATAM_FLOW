@@ -41,6 +41,7 @@ jobs:
       - run: npm run e2e
       - run: npm run e2e:portal
       - run: npm run e2e:root
+      - run: npm run e2e:newyear
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: e2e-screenshots, path: '${{ runner.temp }}/e2e-shots', if-no-files-found: ignore }
