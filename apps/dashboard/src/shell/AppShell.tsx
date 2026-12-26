@@ -47,7 +47,6 @@ import { WastePage } from '../pages/Waste';
 import { CrewPage } from '../pages/Crew';
 import { MyMachinePage } from '../pages/MyMachine';
 import { WallPage } from '../pages/WallScreen';
-import { XmasBanner, Santa, Snowfall } from '../components/Xmas';
 import '../shell/shell.css';
 
 // Opens the purchase order dialog for part of what is needed: one supplier, certain items, or less than the full amount.
@@ -90,7 +89,6 @@ function Frame() {
     <div className={`app ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`}>
       <Sidebar route={route} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className="main">
-        <XmasBanner />
         <TopBar onMenu={() => setMobileOpen((o) => !o)} onCollapse={() => setCollapsed((c) => !c)} onSearch={() => setPalette(true)} onCreatePo={() => { setPoPreset([]); setPoOpen(true); }} onGenerateLabels={() => setLabelDlg({})} onNewMovement={() => setMoveDlg({})} onRun={(d) => void runner.run(d)} running={runner.running} canRun={runner.can} email={email} />
         <main className="content page-in" id="main" key={page}>
           <RoleBanner />
@@ -104,8 +102,6 @@ function Frame() {
       </div>
       {palette && <CommandPalette onClose={closePalette} onRun={(d) => void runner.run(d)} canRun={runner.can} onCreatePo={() => setPoOpen(true)} />}
       <ScanHost />
-      <Snowfall />
-      <Santa />
       <DanbotPanel />
       {poOpen && <CreatePoDialog open onClose={() => { setPoOpen(false); setPoPreset([]); setPoPicks({}); setPoOnly({}); }} presetOrders={poPreset} presetPicks={poPicks} onlySupplier={poOnly.supplier} onlySkus={poOnly.skus} leaveOut={poOnly.leaveOut} />}
       {qcDlg && <RecordCheckDialog orderId={qcDlg.orderId} onClose={() => setQcDlg(null)} />}

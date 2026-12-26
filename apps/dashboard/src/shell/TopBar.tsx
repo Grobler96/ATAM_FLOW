@@ -8,7 +8,6 @@ import { WORKFLOWS, type WorkflowDef } from '../lib/workflows';
 import { navigate } from '../router';
 import { dateTime, minutesSince } from '../lib/format';
 import type { NotificationRow, SyncRunRow } from '../data/types';
-import { XmasToggle } from '../components/Xmas';
 
 const WINDOWS: Record<string, number> = { sync_orders: 150, sync_stock: 400, sync_purchase_orders: 400 };
 const NAMES: Record<string, string> = { sync_orders: 'Orders', sync_stock: 'Stock', sync_purchase_orders: 'Purchase orders' };
@@ -35,7 +34,6 @@ export function TopBar({ onMenu, onCollapse, onSearch, onCreatePo, onGenerateLab
       <Button variant="ghost" icon="panel" onClick={onCollapse} aria-label="Collapse sidebar" className="hide-m" />
       <button className="cmd" onClick={onSearch} aria-label="Search everything (press / or Ctrl+K)"><Icon name="search" size={15} /><span className="grow">Search orders, SKUs, POs, bins, producers…</span><span className="kbds"><kbd>/</kbd> <kbd>⌘K</kbd></span></button>
       <span className="grow" />
-      <XmasToggle />
       <Button icon="labels" onClick={() => window.dispatchEvent(new CustomEvent('atamflow:scan'))} aria-label="Scan a label" title="Scan a label"><span className="hide-m tb-word">Scan</span></Button>
       <div className="hide-m"><Segmented label="Time range" value={range} options={RANGES} onChange={setRange} /></div>
       <div style={{ position: 'relative' }}>
