@@ -18,7 +18,7 @@ import { OrderRulesPage } from '../pages/OrderRules';
 import { GettingReadyPage } from '../pages/GettingReady';
 import { EmbroideryPage } from '../pages/Embroidery';
 import { DtfPrintsPage } from '../pages/DtfPrints';
-import { DtfThirdPartyPage } from '../pages/DtfThirdParty';
+import { DecoratorPrintsPage } from '../pages/DecoratorPrints';
 import { UpdateLogPage } from '../pages/UpdateLog';
 import { HowToPage } from '../pages/HowTo';
 import { SuppliersPage } from '../pages/Suppliers';
@@ -34,7 +34,7 @@ import { BinsPage } from '../pages/Bins';
 import { ArtworkPage } from '../pages/Artwork';
 import { ExceptionsPage } from '../pages/Exceptions';
 import { CreateMovementDialog } from '../components/MovementDialogs';
-import { QualityPage } from '../pages/Quality';
+import { QualityHome } from '../pages/QualityCheck';
 import { RecordCheckDialog } from '../components/QualityDialogs';
 import { GoodsInPage } from '../pages/GoodsIn';
 import { GenerateLabelsDialog } from '../components/GenerateLabelsDialog';
@@ -44,7 +44,7 @@ import { AnalyticsPage } from '../pages/Analytics';
 import { SettingsPage } from '../pages/Settings';
 import { ControlPage } from '../pages/Control';
 import { WastePage } from '../pages/Waste';
-import { CrewPage } from '../pages/Crew';
+import { CrewHome } from '../pages/CrewBoard';
 import { MyMachinePage } from '../pages/MyMachine';
 import { WallPage } from '../pages/WallScreen';
 import { XmasBanner, Santa, Snowfall } from '../components/Xmas';
@@ -95,9 +95,9 @@ function Frame() {
         <main className="content page-in" id="main" key={page}>
           <RoleBanner />
           <CutOffBanner />
-          {page === 'home' && <Home />}{page === 'orders' && <OrdersPage route={route} />}{page === 'ih-orders' && <OrdersPage route={route} mode="ih" />}{page === 'tp-orders' && <OrdersPage route={route} mode="tp" />}{page === 'pen' && <PenPage route={route} />}{page === 'rules' && <OrderRulesPage route={route} />}{page === 'preprod' && <GettingReadyPage route={route} />}{page === 'embroidery' && <EmbroideryPage route={route} />}{page === 'dtf-prints' && <DtfPrintsPage route={route} />}{page === 'dtf-3pd' && <DtfThirdPartyPage route={route} />}{page === 'howto' && <HowToPage route={route} />}{page === 'update-log' && <UpdateLogPage route={route} />}{page === 'suppliers' && <SuppliersPage />}{page === 'production' && <MakingPage route={route} />}{page === 'stock' && <StockPage route={route} />}
-          {page === 'purchasing' && <PurchasingPage route={route} onCreatePo={() => setPoOpen(true)} />}{page === 'catalogue' && <CataloguePage route={route} />}{page === 'producers' && <DecoratorsPage route={route} />}{page === 'warehouse' && <BinsPage route={route} />}{page === 'dispatch' && <SendingPage route={route} />}{page === 'stocktake' && <StockTakesPage route={route} />}{(page === 'goods-in' || page === 'ih-goods-in') && <GoodsInPage key={route.path[1] ?? ''} startPo={route.path[1]} />}{page === 'quality' && <QualityPage route={route} />}
-          {page === 'wall' && <WallPage route={route} />}{page === 'artwork' && <ArtworkPage route={route} />}{page === 'exceptions' && <ExceptionsPage route={route} />}{page === 'labels' && <LabelsPage route={route} />}{page === 'analytics' && <AnalyticsPage />}{page === 'control' && <ControlPage />}{page === 'waste' && <WastePage />}{page === 'crew' && <CrewPage />}{page === 'floor' && <MyMachinePage route={route} />}{page === 'settings' && <SettingsPage />}
+          {page === 'home' && <Home />}{page === 'orders' && <OrdersPage route={route} />}{page === 'ih-orders' && <OrdersPage route={route} mode="ih" />}{page === 'tp-orders' && <OrdersPage route={route} mode="tp" />}{page === 'pen' && <PenPage route={route} />}{page === 'rules' && <OrderRulesPage route={route} />}{page === 'preprod' && <GettingReadyPage route={route} />}{page === 'embroidery' && <EmbroideryPage route={route} />}{page === 'dtf-prints' && <DtfPrintsPage route={route} />}{page === 'dtf-3pd' && <DecoratorPrintsPage route={route} />}{page === 'howto' && <HowToPage route={route} />}{page === 'update-log' && <UpdateLogPage route={route} />}{page === 'suppliers' && <SuppliersPage />}{page === 'production' && <MakingPage route={route} />}{page === 'stock' && <StockPage route={route} />}
+          {page === 'purchasing' && <PurchasingPage route={route} onCreatePo={() => setPoOpen(true)} />}{page === 'catalogue' && <CataloguePage route={route} />}{page === 'producers' && <DecoratorsPage route={route} />}{page === 'warehouse' && <BinsPage route={route} />}{page === 'dispatch' && <SendingPage route={route} />}{page === 'stocktake' && <StockTakesPage route={route} />}{(page === 'goods-in' || page === 'ih-goods-in') && <GoodsInPage key={route.path[1] ?? ''} startPo={route.path[1]} />}{page === 'quality' && <QualityHome route={route} />}
+          {page === 'wall' && <WallPage route={route} />}{page === 'artwork' && <ArtworkPage route={route} />}{page === 'exceptions' && <ExceptionsPage route={route} />}{page === 'labels' && <LabelsPage route={route} />}{page === 'analytics' && <AnalyticsPage />}{page === 'control' && <ControlPage />}{page === 'waste' && <WastePage />}{page === 'crew' && <CrewHome route={route} />}{page === 'floor' && <MyMachinePage route={route} />}{page === 'settings' && <SettingsPage />}
           {!NAV.some((n) => n.id === page) && <div className="state"><h3>Page not found</h3><a href="#/">Back to the Command Centre</a></div>}
         </main>
         <StatusBar />

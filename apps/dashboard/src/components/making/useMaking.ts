@@ -24,7 +24,7 @@ export function useMaking() {
 }
 export type Making = ReturnType<typeof useMaking>;
 export interface Look { garments: Garments[]; designs: Design[] }
-const many = (n: number, name: string) => (n === 1 ? `1 ${name}` : /(shirt|polo|hoodie|jacket|cap|bag|vest|tee|beanie|apron|fleece|gilet|softshell|coat|tabard|sweater|jumper)$/i.test(name) ? `${n} ${name}s` : `${n} × ${name}`);
+export const many = (n: number, name: string) => (n === 1 ? `1 ${name}` : /(shirt|polo|hoodie|jacket|cap|bag|vest|tee|beanie|apron|fleece|gilet|softshell|coat|tabard|sweater|jumper)$/i.test(name) ? `${n} ${name}s` : `${n} × ${name}`);
 // "22 T-shirts": one style by its name, otherwise just how many garments.
 export const jobWords = (j: Job, look: Look | undefined): string => { const g = look?.garments ?? []; return g.length === 1 ? many(j.n, g[0].name) : `${j.n} ${j.n === 1 ? 'garment' : 'garments'}`; };
 export const placeWords = (look: Look | undefined): string => { const ds = look?.designs ?? [], areas = [...new Set(ds.map((d) => d.area).filter(Boolean))], d = ds[0]; return ds.length === 0 ? '' : areas.length > 1 ? areas.join(' and ') : `${areas[0] ?? 'Logo'}${d.width && d.height ? `, ${Math.round(d.width)} × ${Math.round(d.height)} mm` : ''}`; };
