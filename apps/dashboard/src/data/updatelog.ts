@@ -16,7 +16,13 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v138', date: '2026-12-26', status: 'built', areas: ['Everywhere'], title: 'Christmas theme taken down',
+  {
+    v: 'v139', date: '2026-12-26', status: 'built', areas: ['Look and feel'], title: 'New Year countdown, sewn in thread',
+    summary: 'The Command Centre greeting now sits on a night sky with embroidered fireworks and a gold countdown to 2027. It takes itself down after 5 January.',
+    changes: ['Each firework is one of the last orders you sent. A bigger order makes a bigger firework, and a new one is sewn in when another order goes out.', 'One firework at a time comes unstitched and is sewn again. On the hour they all go off together, and every quarter of an hour on New Year\'s Eve.', 'The top bar has a small gold firework button, with the countdown beside it on wide screens. Press it to see the countdown full size, or to turn the whole look off on that device.', 'Pressing a button gives a few small gold stitches, and a quick pointer leaves a gold thread.', 'At midnight the last ten seconds and the fireworks open by themselves, but only on a screen nobody has touched for a minute. Any key closes them.', 'On New Year\'s Eve and New Year\'s Day the wall screen shows the countdown too.', 'On 4 and 5 January, 2026 in stitches shows how many garments went out each month. It opens by itself once on each device.', 'It never takes a click. It holds still while you type or have a window open, and it goes still by itself on a computer that struggles. Tablets and the outside portals do not have it.'],
+    watch: 'If a computer feels slower, press the gold firework in the top bar and choose Turn this off on this device, then say which computer it was.'
+  },
+  { v: 'v138', date: '2026-12-26', status: 'live', pr: 193, areas: ['Everywhere'], title: 'Christmas theme taken down',
     summary: 'Christmas is over, so the red banner, snow, penguins and Santa have gone from every page.',
     changes: ['The banner and its countdown are gone, so every page starts a little higher up the screen.', 'The Christmas On / Off button has gone from the top bar.', 'Nothing else changes.'] },
   { v: 'v137', date: '2026-12-25', status: 'built', areas: ['Everywhere'], title: 'Behind the scenes: better monitoring',
