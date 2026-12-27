@@ -28,7 +28,7 @@ writeFileSync(path.join(E2E, '_capture_harness.gen.mjs'), lines.slice(0, cut).jo
 const { newPage: rawPage, signIn, settle, goto, APP, PORT, af, dq, dp, SW } = await import(path.join(E2E, '_capture_harness.gen.mjs'));
 // Every capture: no seasonal theme, and give up on a missing element after a few seconds instead of half a minute.
 const newPage = async (b, o) => { const r = await rawPage(b, { stockDefault: true, ordersDefault: true, ...o });   // the layouts people see first: order cards, stock by size
-  await r.ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } }); await r.ctx.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '.content.page-in { animation: none !important; }'; document.head.append(e); }));   // the finished fade-in keeps dialogs pinned to the page instead of the window; without it they open where they are meant to
+  await r.ctx.addInitScript(() => { try { localStorage.setItem('atamflow.newyear', 'off'); } catch { /* none */ } }); await r.ctx.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '.content.page-in { animation: none !important; }'; document.head.append(e); }));   // the finished fade-in keeps dialogs pinned to the page instead of the window; without it they open where they are meant to
   // a design has a picture: the mocked storage answers with a red dot, so draw a small logo instead
   const art = (route) => { const q = route.request(), u = q.url(); return q.method() === 'GET' && !u.includes('download=') ? route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'image/svg+xml' }, body: logo(/back|star/.test(u) ? 'star' : 'anchor') }) : route.fallback(); };
   if (o.short) await r.page.route('**/rpc/ui_shortage_advice', (route) => { const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); return route.request().method() === 'OPTIONS' ? route.fallback() : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ ok: true, units_short: 60, orders_affected: 2, earliest_due: day(3), days_to_due: 3, on_hand: 36, on_order: 60, incoming: [], alternatives: [], offers: [], recommendation: { action: 'wait', text: 'Wait: 60 are on order and due before the first order needs them.' } }) }); });
@@ -466,7 +466,7 @@ const SCENES = {
     const OPS = [{ id: 'op1', name: 'Gill Pick', is_active: true, notes: null, history_name: 'Gill Pick' }, { id: 'op2', name: 'Sam Trew', is_active: true, notes: null, history_name: 'Sam Trew' }, { id: 'op3', name: 'Beth Harman', is_active: true, notes: null, history_name: null }];
     const waiting = F.orders.find((o) => o.order_status === 'awaiting_stock');
     const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, focusDefault: false, views: { ui_operators: OPS, ui_scope_switches: [] } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('atamflow.newyear', 'off'); } catch { /* none */ } });
     await signIn(page);
     await goto(page, '#/orders/' + waiting.order_ref.replace('#', '')); const rb = page.getByRole('button', { name: /Release to production/ }); await rb.waitFor(); await rb.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(900);
     await snap(page, 'pj-release', { release: rb, more: [page.getByRole('button', { name: 'Order details' }), page.getByRole('button', { name: 'Print labels' })] });
@@ -546,7 +546,7 @@ const SCENES = {
       { id: 'c3', supplier_id: 'sp2', supplier: 'Portwest Clothing Ltd', item_code: 'PW-JKT-L', cost: 22, is_preferred: true, updated_at: '2026-12-10T00:00:00Z', product_name: 'Jacket', title: null, min_qty: null, stock_available: 120, supplier_sku: null },
       { id: 'c4', supplier_id: 'sp1', supplier: 'Ralawise', item_code: 'PW-JKT-L', cost: 20.5, is_preferred: false, updated_at: '2026-12-10T00:00:00Z', product_name: 'Jacket', title: null, min_qty: null, stock_available: 3, supplier_sku: null }];
     const { page, ctx } = await newPage(browser, { role: 'manager', dsf: 2, views: { ui_catalogue: CAT } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('atamflow.xmas', 'off'); } catch { /* none */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('atamflow.newyear', 'off'); } catch { /* none */ } });
     await signIn(page); await goto(page, '#/purchasing'); await page.getByRole('region', { name: 'What still needs buying' }).waitFor(); await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Create PO' }).click(); const dlg = page.getByRole('dialog'); await dlg.waitFor(); await page.waitForTimeout(900);
     const groups = () => page.locator('section[aria-label^="Purchase order to"]');
