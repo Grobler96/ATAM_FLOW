@@ -11,6 +11,7 @@ import { useFocus } from '../data/focus';
 import { FocusBar } from '../components/FocusBar';
 import { OrderLine } from '../components/command/OrderLine';
 import { ComingUp } from '../components/command/ComingUp';
+import { TimesToAgree } from '../components/ready/DesignTime';
 import { useBoard } from '../components/orders/useBoard';
 import { chaseList } from '../lib/chaseNote';
 import { dueDays, jobOf, jobsFor, LENSES, newsOf, putOff, visit, type Job, type JobId, type Lens, type Visit } from '../lib/commandCentre';
@@ -105,6 +106,7 @@ export function Home() {
             <div className="row wrap"><Button variant={i === 0 ? '' : 'primary'} onClick={() => run(j)}>{looks(j) ? 'See the orders' : j.button}</Button>{i === 0 && j.at && !looks(j) && <Button onClick={() => show(j.at)}>See the orders</Button>}<Button variant="ghost" onClick={() => setOff([...off, j.id])}>Not today</Button></div></article>)}</section>
           : <section className="cc-clear" data-testid="cc-first"><h2>{later.length ? 'Nothing else today' : 'Nothing left that needs you'}</h2><p>{lens ? 'That is everything for this part of the shop. Choose Everything to see the rest.' : later.length ? 'What you put off is below, and comes back tomorrow.' : 'Every open order is waiting on a delivery or being made.'}</p></section>}
 
+      <TimesToAgree />
       <FocusBar focus={focus} hidden={[{ n: hiddenOrders, noun: 'order' }, { n: hiddenExc, noun: 'exception' }]} />
 
       <div ref={lineTop} className="cc-anchor">{loading ? <Skeleton h={330} r={14} /> : rows.length > 0 && <OrderLine rows={rows} jobs={jobs} run={run} day={pickedDay} at={at} setAt={setAt} sentToday={sentToday} open={openOrder} />}</div>

@@ -12,6 +12,8 @@ import { ArtworkDrawer } from '../components/ArtworkDrawer';
 import { DesignPic, OnGarment } from '../components/ready/DesignPic';
 import { useReady } from '../components/ready/useDesigns';
 import { EmbroideryDialog } from '../components/EmbroideryDialog';
+import { DesignThreads, DesignTime } from '../components/ready/DesignTime';
+import { nameOf, type DesignRepeatRow } from '../lib/designTimes';
 
 // Designs: every design once, however many orders use it. One answer here covers all of them. Nothing is sent to a customer from this page.
 const AFTER: Record<Choice['answer'], DesignState> = { approve: 'ok', swatch: 'swatch', customer: 'customer', change: 'change', again: 'new' };
@@ -19,7 +21,7 @@ const MORE: [string, string][] = [['Order by order', 'artwork/orders'], ['Custom
 const KINDS: ('all' | Kind)[] = ['all', 'emb', 'print', 'badge'];
 
 export function DesignsPage({ route }: { route: Route }) {
-  const b = useReady(), drive = useView<DriveFileRow>('ui_drive_files'), lines = useView<OrderLineRow>('ui_order_lines'), { role } = useCtx(), toast = useToast(), may = ['admin', 'manager', 'production'].includes(role ?? '');
+  const b = useReady(), drive = useView<DriveFileRow>('ui_drive_files'), lines = useView<OrderLineRow>('ui_order_lines'), repeats = useView<DesignRepeatRow>('ui_design_repeats'), { role } = useCtx(), toast = useToast(), may = ['admin', 'manager', 'production'].includes(role ?? '');
   const [kind, setKind] = useState<'all' | Kind>('all'), [now, setNow] = useState<Record<string, DesignState>>({}), [busy, setBusy] = useState(false), [why, setWhy] = useState<Choice | null>(null), [note, setNote] = useState(''), [zoom, setZoom] = useState(false), [swatch, setSwatch] = useState<string | null>(null), [more, setMore] = useState<Partial<Record<DesignState, boolean>>>({});
   const card = useRef<HTMLElement>(null), panel = route.path[1], order = route.query.get('order'), asked = route.query.get('d'), firstOnly = route.query.get('next') === 'first';
   const all = useMemo(() => b.designs.map((d) => (now[d.key] ? { ...d, state: now[d.key] } : d)), [b.designs, now]), inKind = (d: Design) => kind === 'all' || d.kind === kind, left = all.filter((d) => d.state === 'new');
@@ -45,6 +47,7 @@ export function DesignsPage({ route }: { route: Route }) {
     if (r.ok !== false) { show(key); await refreshAll(); }
   }
   const line = cur && b.files.rows.find((f) => f.id === cur.artworkId), garment = cur && line && line.deco_line_id ? garmentsOf(lines.rows.filter((l) => l.order_id === line.order_id && l.deco_line_id === line.deco_line_id), true)[0] : undefined;
+  const said = cur && b.answers.find((a) => a.design_key === cur.key && a.answer === 'approve'), again = cur ? [...new Set(repeats.rows.filter((r) => r.design_key === cur.key).map((r) => r.order_ref.replace('#', '')))] : [];
   const failed = drive.rows.filter((f) => f.status === 'failed'), skipped = drive.rows.filter((f) => f.status === 'ignored').length, area = b.areas.find((a) => a.artwork_id === swatch), files = b.designs.reduce((n, d) => n + d.times, 0), dealt = all.length - left.length;
   if (b.error) return <ErrorState message={b.error} onRetry={() => void b.files.refresh()} />;
   return (
@@ -60,10 +63,12 @@ export function DesignsPage({ route }: { route: Route }) {
         <section ref={card} className="dsg-one" aria-label="Check this design">
           <p className="dsg-step">{cur.state === 'new' ? `${KIND_WORDS[cur.kind]}, ${left.length} to check` : STATE_NAME[cur.state]}{order ? ` · from order ${order}` : ''}</p>
           <div className="dsg-stage"><OnGarment design={cur} garment={garment} /><button type="button" className="dsg-close" aria-label="Look at it bigger" onClick={() => setZoom(true)}><DesignPic path={cur.path} thumb={cur.thumb} /></button></div>
-          <div><h2>{question(cur)}</h2><p style={{ marginTop: 6 }}>{factsOf(cur)}{cur.state === 'new' && cur.seen ? ' You have said yes to this before.' : ''}{!cur.stored ? ' Flow does not hold the real file yet.' : ''}</p>{cur.note && cur.state === 'change' && <p style={{ marginTop: 6 }}>What is wrong: {cur.note}</p>}</div>
+          <div><h2>{question(cur)}</h2><p style={{ marginTop: 6 }}>{factsOf(cur)}{cur.state === 'new' && cur.seen ? ' You have said yes to this before.' : ''}{!cur.stored ? ' Flow does not hold the real file yet.' : ''}</p>{cur.note && cur.state === 'change' && <p style={{ marginTop: 6 }}>What is wrong: {cur.note}</p>}
+            {cur.state === 'ok' && said && <p style={{ marginTop: 6 }} data-testid="approved-by">{nameOf(said.actor)} approved it on {new Date(said.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. {again.length > 0 ? `${again.length === 1 ? `Order ${again[0]} has` : `${again.length} orders have`} used it since and ${again.length === 1 ? 'was' : 'were'} approved automatically.` : 'New orders with exactly this file are approved automatically.'}</p>}</div>
           {!may ? <p>You can look at designs. A manager, admin or production planner checks them.</p> : why ? <form className="dsg-acts" onSubmit={(e) => { e.preventDefault(); if (note.trim() && !busy) void save(cur, why, note.trim()); }}><label htmlFor="dsg-why"><b>What is wrong with it?</b></label><textarea id="dsg-why" className="textarea" autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: the small text will not sew" /><Button className="btn white" disabled={busy || !note.trim()}>{busy ? 'Saving…' : 'Save'}</Button><Button type="button" className="btn line" onClick={() => setWhy(null)}>Back</Button></form>
             : <div className="dsg-acts">{choices(cur).map((c, i) => <Button key={c.label} className={`btn ${i ? 'line' : 'white'}`} disabled={busy} onClick={() => (c.answer === 'change' ? setWhy(c) : void save(cur, c))}>{c.label}</Button>)}
               {cur.kind === 'emb' && ['swatch', 'customer', 'change'].includes(cur.state) && <Button variant="ghost" onClick={() => setSwatch(cur.artworkId)}>Swatch photo, email and history</Button>}</div>}
+          <DesignTime key={cur.key} d={cur} /><DesignThreads d={cur} files={b.files.rows} />
           <div className="dsg-orders"><span>{cur.orders.length === 1 ? 'Order' : 'Orders'}</span>{cur.orders.slice(0, 12).map((o) => <a key={o.id} href={href('artwork/' + o.ref.replace('#', ''))} title="Opens this order's artwork: upload, replace, download or make a proof">{o.ref.replace('#', '')}</a>)}{cur.orders.length > 12 && <span>and {cur.orders.length - 12} more</span>}</div>
         </section>
       </div>}

@@ -6,7 +6,7 @@ import { plural } from './domain';
 // customer with the same logo are one job. The database works out the same minutes when the plan is saved (flow.make_minutes).
 export interface MakeMachine { id: string; code: string; name: string; method_code: string; heads: number; is_active: boolean; status: string }
 export interface MakePlanRow { day: string; set_by: string; set_at: string }
-export interface Job { key: string; steps: QueueRow[]; n: number; made: number; method: string; stitches: number | null; est: number; customer: string | null; due: string | null; machine: string | null; done: boolean; started: boolean; running: QueueRow | null; blocked: string | null }
+export interface Job { key: string; steps: QueueRow[]; n: number; made: number; method: string; stitches: number | null; est: number; set?: number | null; customer: string | null; due: string | null; machine: string | null; done: boolean; started: boolean; running: QueueRow | null; blocked: string | null }
 export interface Line { order_id: string; decoration_methods: readonly string[]; stitches_per_piece: number | null; qty_required: number }
 export type Lanes = Record<string, string[]>;
 
@@ -27,7 +27,7 @@ export function stitchesOf(lines: readonly Line[], method: string): number | nul
   return n ? s / n : null;
 }
 
-export function readJobs(queue: readonly QueueRow[], times: readonly TimeRow[], lines: ReadonlyMap<string, readonly Line[]>, designs: (orderId: string, method: string) => string, day: string): Job[] {
+export function readJobs(queue: readonly QueueRow[], times: readonly TimeRow[], lines: ReadonlyMap<string, readonly Line[]>, designs: (orderId: string, method: string) => string, day: string, own?: ReadonlyMap<string, number>): Job[] {
   const T = new Map(times.map((t) => [t.step_id, t])), m = new Map<string, QueueRow[]>();
   const mine = queue.filter((q) => (OPEN.includes(q.status) ? !!q.planned_start && localDay(q.planned_start) <= day : q.status === 'complete' && localDay(T.get(q.step_id)?.finished_at ?? null) === day));
   for (const q of [...mine].sort((a, b) => (a.planned_start ?? '').localeCompare(b.planned_start ?? '') || a.order_ref.localeCompare(b.order_ref))) {
@@ -39,14 +39,14 @@ export function readJobs(queue: readonly QueueRow[], times: readonly TimeRow[], 
   return [...m].map(([key, steps]) => {
     const n = steps.reduce((a, s) => a + s.units, 0), st = steps.map((s) => ({ s, v: stitchesOf(lines.get(s.order_id) ?? [], s.method_code) })), rank: Record<string, number> = { complete: 0, in_progress: 1 };
     const sorted = [...steps].sort((a, b) => (rank[a.status] ?? 2) - (rank[b.status] ?? 2));
-    return { key, steps: sorted, n, method: steps[0].method_code, stitches: st.every((x) => x.v != null) ? Math.max(...st.map((x) => x.v as number)) : null, est: steps.reduce((a, s) => a + (s.est_minutes ?? 0), 0), customer: steps[0].customer_name, due: steps.map((s) => s.due_date).filter(Boolean).sort()[0] ?? null,
+    return { key, steps: sorted, n, method: steps[0].method_code, stitches: st.every((x) => x.v != null) ? Math.max(...st.map((x) => x.v as number)) : null, est: steps.reduce((a, s) => a + (s.est_minutes ?? 0), 0), set: own && steps.every((s) => own.has(s.step_id)) ? steps.reduce((a, s) => a + own.get(s.step_id)!, 0) : null, customer: steps[0].customer_name, due: steps.map((s) => s.due_date).filter(Boolean).sort()[0] ?? null,
       made: steps.reduce((a, s) => a + (s.status === 'complete' ? T.get(s.step_id)?.units_done ?? s.units : T.get(s.step_id)?.units_done ?? 0), 0), machine: (sorted.find((s) => s.status === 'in_progress') ?? sorted[0]).machine_id,
       done: steps.every((s) => s.status === 'complete'), started: steps.some((s) => s.status === 'in_progress' || s.status === 'complete' || !!T.get(s.step_id)), running: steps.find((s) => s.status === 'in_progress') ?? null, blocked: steps.find((s) => s.blocked_reason && s.status !== 'complete')?.blocked_reason ?? null };
   });
 }
 
-// One load for each full set of heads, ten minutes a load, longer above 7,500 stitches. Anything that is not embroidery keeps its own estimate.
-export const minutesOn = (j: Pick<Job, 'method' | 'stitches' | 'n' | 'est'>, m: Pick<MakeMachine, 'heads'>): number => (j.method === 'embroidery' && j.stitches != null ? Math.ceil(j.n / Math.max(1, m.heads)) * Math.max(10, (10 * j.stitches) / 7500) : j.est);
+// The time of its designs when they have one (prints always do). Otherwise one load for each full set of heads, ten minutes a load, longer above 7,500 stitches; anything else keeps its own estimate.
+export const minutesOn = (j: Pick<Job, 'method' | 'stitches' | 'n' | 'est' | 'set'>, m: Pick<MakeMachine, 'heads'>): number => (j.set != null ? j.set : j.method === 'embroidery' && j.stitches != null ? Math.ceil(j.n / Math.max(1, m.heads)) * Math.max(10, (10 * j.stitches) / 7500) : j.est);
 export const leftOn = (j: Job, m: Pick<MakeMachine, 'heads'>): number => (j.done ? 0 : minutesOn(j, m) * (1 - Math.min(1, j.made / Math.max(1, j.n))));
 export const canGoOn = (j: Job, m: MakeMachine): boolean => m.is_active && m.method_code === j.method && ['operational', 'limited'].includes(m.status) && !j.started;
 
