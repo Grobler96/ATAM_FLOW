@@ -40,6 +40,7 @@ Dan asked for this: a product showed only the options that had been ordered, and
 - A Ralawise line is read as size, colour, style, name. If the style in the words is not the style in the code, the line is left out and counted.
 - Where a supplier's code is already one of our items, that whole colour takes our name for it, so the grid lines up.
 - `flow.range_link` links an item only when it has **no supplier at all** and one line of a supplier's range is that item: the same code, or the same style, colour and size with no second line that fits. It runs when an order line is added (a fault there never stops the order) and after a range is loaded. It never brings back a rejected match, and it is written to the history as "Flow" so it can be undone.
+- **Uneek** (migration 134): its whole list is already held as prices, so there is no range to load. `flow.price_list_lines` reads style, colour and size from the words of each line ("UC101 - Black - Small - ...") and `flow.range_link` uses them the same way. A line is only trusted when the words agree with the code: the style number is in it, its size ending is the same size, and most lines with that colour code are described as that colour. Checked against the live list on 28 Dec 2026: 6,832 of 7,060 lines can be matched. Shirts sized by collar are left for a person.
 - The page reads one style at a time (`ui_supplier_range`); the cards and the search use one line per style (`ui_supplier_range_styles`).
 - The colour and size rules exist twice, in `flow.range_colour_key` / `flow.range_size_key` and in `rangeColour` / `rangeSize`. Change both together.
 
@@ -47,4 +48,4 @@ Tested with made-up lines in each supplier's layout only: no real price file was
 
 Prices are read through `useSupplierPrices` (`data/catalogue.ts`), which has room for 30,000 rows. The general limit of 5,000 was cutting off Create PO and Cheapest supplier.
 
-Tests: `supabase/tests/catalogue_page_test.sql`, `supabase/tests/supplier_range_test.sql`, `lib/supplierRange.test.ts`, `lib/catalogueBrowse.test.ts`, `lib/catalogueOwn.test.ts`, the browser test section "the Catalogue page".
+Tests: `supabase/tests/catalogue_page_test.sql`, `supabase/tests/supplier_range_test.sql`, `supabase/tests/price_list_codes_test.sql`, `lib/supplierRange.test.ts`, `lib/catalogueBrowse.test.ts`, `lib/catalogueOwn.test.ts`, the browser test section "the Catalogue page".
