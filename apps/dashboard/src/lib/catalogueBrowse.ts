@@ -111,14 +111,17 @@ const SIZE_WORDS = new Set([...ORDER, 'small', 'medium', 'large', 'xxl', 'xxxl',
 export function matchesSearch(i: CatItem, words: readonly string[]): boolean { return words.every((w) => (SIZE_WORDS.has(w) ? normSize(i.size) === normSize(w) || i.sku.toLowerCase() === w : i.text.includes(w))); }
 export const searchWords = (q: string): string[] => q.toLowerCase().trim().split(/\s+/).filter(Boolean);
 
-export interface Found { style: CatStyle; items: CatItem[] }
-export function findProducts(styles: readonly CatStyle[], f: Filters): Found[] {
+// `wider`: nothing we have ordered matches, but the suppliers list it for this style.
+export interface Found { style: CatStyle; items: CatItem[]; wider?: boolean }
+export function findProducts(styles: readonly CatStyle[], f: Filters, range?: ReadonlyMap<string, { colours: string[]; sizes: string[] }>): Found[] {
   const words = searchWords(f.q), fam = FAMILIES.find((x) => x.id === f.family), out: Found[] = [];
   for (const style of styles) {
     if (f.type && style.type !== f.type) continue;
     const items = style.items.filter((i) => i.hidden === (f.show === 'hidden') && (!f.supplier || i.offers.some((o) => o.supplier_id === f.supplier)) && (!fam || fam.test.test(i.colour)) && matchesSearch(i, words)
       && (f.show === '' || f.show === 'hidden' || (f.show === 'shared' ? i.offers.length > 1 : f.show === 'orders' ? i.onOrders > 0 : f.show === 'own' ? i.own : itemState(i) === f.show)));
-    if (items.length) out.push({ style, items });
+    if (items.length) { out.push({ style, items }); continue; }
+    const more = words.length && f.show === '' && !f.supplier && style.code ? range?.get(normText(style.code)) : undefined, seen = more && style.items.filter((i) => !i.hidden);
+    if (more && seen?.length && more.colours.some((c) => { const t = `${style.name} ${style.code} ${c}`.toLowerCase(); return (!fam || fam.test.test(c)) && words.every((w) => (SIZE_WORDS.has(w) ? more.sizes.some((s) => normSize(s) === normSize(w)) : t.includes(w))); })) out.push({ style, items: seen, wider: true });
   }
   const exact = normText(f.q);
   return out.sort((a, b) => Number(normText(b.style.code) === exact && exact !== '') - Number(normText(a.style.code) === exact && exact !== '') || b.style.stuck - a.style.stuck || b.style.onOrders - a.style.onOrders || a.style.name.localeCompare(b.style.name) || a.style.key.localeCompare(b.style.key));

@@ -1,5 +1,6 @@
 import { isDecoNumber, type CatItem, type CatStyle } from './catalogueBrowse';
 import { normSize, normText } from './itemsToSetUp';
+import { rangeColour, rangeSize, type RangeRow } from './supplierRange';
 
 // Who sells this item? Looks only at items of the same style, and says why. Never links anything by itself.
 //   exact: the supplier's own item has the same style, colour and size
@@ -40,7 +41,7 @@ export function learnSpelling(styles: readonly CatStyle[]): Spelling {
   return new Map([...count].map(([k, m]) => [k, new Map([...m].map(([z, f]) => [z, top(f)]))]));
 }
 
-export function findMatches(item: CatItem, style: CatStyle | undefined, rejected: ReadonlySet<string>, spelling?: Spelling): Match[] {
+export function findMatches(item: CatItem, style: CatStyle | undefined, rejected: ReadonlySet<string>, spelling?: Spelling, range: readonly RangeRow[] = []): Match[] {
   if (!style || !item.style) return [];
   const colour = normText(item.colour), size = normSize(item.size), seen = new Map<string, Match>(), rank = { exact: 0, close: 1, built: 2 };
   const add = (m: Match) => { if (!m.code || isDecoNumber(m.code) || rejected.has(rejectionKey(item.sku, m.supplierId, m.code))) return; const k = m.supplierId, old = seen.get(k); if (!old || rank[m.kind] < rank[old.kind] || (m.kind === old.kind && m.kind !== 'built' && (m.cost ?? 1e9) < (old.cost ?? 1e9))) seen.set(k, m); };
@@ -53,6 +54,11 @@ export function findMatches(item: CatItem, style: CatStyle | undefined, rejected
       if (normSize(o.size) === size && sizeKnown) add({ ...base, kind: same ? 'exact' : 'close', code });
       else if (same && !isDecoNumber(code)) { const c = codeForSize(code, o.size, item.size, new Map([...(spelling?.get(f.supplier_id) ?? []), ...(spelling?.get(`${f.supplier_id}|${style.key}`) ?? [])])); if (c) add({ ...base, kind: 'built', code: c, pricedFrom: o.size }); }
     }
+  }
+  // The suppliers' full lists: their real code for this size, even when nobody has ordered it before. Two lines that fit equally well are left out.
+  if (sizeKnown) for (const kind of ['exact', 'close'] as const) {
+    const fits = range.filter((r) => rangeSize(r.size) === rangeSize(item.size) && (rangeColour(r.colour) === rangeColour(item.colour)) === (kind === 'exact') && (kind === 'exact' || closeColour(r.colour, item.colour)));
+    for (const r of fits) if (item.colour && fits.filter((x) => x.supplier_id === r.supplier_id).length === 1) add({ kind, supplierId: r.supplier_id, supplier: r.supplier, code: r.code, cost: r.cost, colour: r.colour, like: r.size, pricedFrom: null });
   }
   return [...seen.values()].sort((a, b) => rank[a.kind] - rank[b.kind] || (a.cost ?? 1e9) - (b.cost ?? 1e9) || a.supplier.localeCompare(b.supplier));
 }
