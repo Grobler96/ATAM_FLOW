@@ -11,7 +11,7 @@ const FAM_COLOUR: Record<string, string> = { Black: '#17181d', Navy: '#1d2b52', 
 const SHOW: { id: Filters['show']; label: string }[] = [{ id: '', label: 'Everything' }, { id: 'needed', label: 'Needs a supplier now' }, { id: 'none', label: 'No supplier, not on orders' }, { id: 'dear', label: 'Cheaper elsewhere' }, { id: 'shared', label: 'Sold by two or more' }, { id: 'orders', label: 'On open orders' }, { id: 'own', label: 'Our own products' }, { id: 'hidden', label: 'Hidden' }];
 const flag = (s: CatStyle): [string, 'critical' | 'high' | 'low' | 'good'] => s.needed ? [`${s.needed} need${s.needed === 1 ? 's' : ''} a supplier`, 'critical'] : s.dear ? [`${s.dear} cheaper elsewhere`, 'high'] : s.none === s.items.length ? ['No supplier', 'low'] : s.none ? [`${s.none} with no supplier`, 'low'] : ['Linked', 'good'];
 
-const Card = memo(function Card({ found, onOpen }: { found: Found; onOpen: () => void }) {
+const Card = memo(function Card({ found, options, onOpen }: { found: Found; options: number; onOpen: () => void }) {
   const { style: s, items } = found; const [hover, setHover] = useState('');
   const match = [...new Set(items.map((i) => i.colour))], first = items.find((i) => itemState(i) === 'needed')?.colour ?? match[0] ?? '', colour = hover || first, [words, tone] = flag(s);
   const colours = [...match, ...s.colours.filter((c) => !match.includes(c))], shown = colours.slice(0, 9);
@@ -23,14 +23,15 @@ const Card = memo(function Card({ found, onOpen }: { found: Found; onOpen: () =>
         <div className="grow"><button className="cat-name" onClick={open}>{s.name}</button><div className="dim" style={{ fontSize: 12.5, marginTop: 2 }}>{s.code ? <span className="mono">{s.code}</span> : 'No style code'}{colour && ` · ${colour}`}</div></div>
         <div className="cat-sws">{s.colours.some(Boolean) && shown.map((c) => <button key={c} aria-label={`Show ${c || 'no colour'}`} title={c} aria-pressed={c === colour} onClick={() => setHover(c)} onMouseEnter={() => setHover(c)}><span className="cat-dot" style={{ background: swatch(c) }} /></button>)}{colours.length > 9 && <span className="dim" style={{ fontSize: 12, marginLeft: 4 }}>+{colours.length - 9}</span>}</div>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}><span className="dim" style={{ fontSize: 12.5 }}>{s.suppliers.join(', ') || 'No supplier yet'}</span><span className="cat-price num">{s.from === null ? <span className="dim" style={{ fontSize: 13 }}>No price</span> : `from ${money(s.from, 2)}`}</span></div>
+        {options > 0 && <div className="dim" style={{ fontSize: 12.5 }}>{found.wider ? 'Suppliers list this, not ordered yet' : `${options.toLocaleString('en-GB')} colours and sizes available`}</div>}
         {s.onOrders > 0 && <div className="warn" style={{ fontSize: 12.5 }}>{plural(s.onOrders, 'unit')} on open orders</div>}
       </div>
     </article>
   );
 });
 
-export function Browse({ found, total, types, suppliers, filters, setFilters, table, setTable, count, setCount, onOpen, onAdd, hiddenCount }: { found: Found[]; total: number; types: string[]; suppliers: SupplierOption[]; filters: Filters; setFilters: (f: Filters) => void; table: boolean; setTable: (t: boolean) => void; count: number; setCount: (n: number) => void; onOpen: () => void; onAdd?: () => void; hiddenCount: number }) {
-  const set = (o: Partial<Filters>) => setFilters({ ...filters, ...o }), active = Object.values(filters).some(Boolean), items = found.reduce((n, f) => n + f.items.length, 0), shown = found.slice(0, count);
+export function Browse({ found, total, types, suppliers, filters, setFilters, table, setTable, count, setCount, onOpen, onAdd, hiddenCount, options }: { options: (s: CatStyle) => number; found: Found[]; total: number; types: string[]; suppliers: SupplierOption[]; filters: Filters; setFilters: (f: Filters) => void; table: boolean; setTable: (t: boolean) => void; count: number; setCount: (n: number) => void; onOpen: () => void; onAdd?: () => void; hiddenCount: number }) {
+  const set = (o: Partial<Filters>) => setFilters({ ...filters, ...o }), active = Object.values(filters).some(Boolean), items = found.reduce((n, f) => n + (f.wider ? 0 : f.items.length), 0), shown = found.slice(0, count);
   return (<>
     <div className="stack" style={{ gap: 12 }}>
       <div className="row wrap cat-bar" style={{ gap: 10 }}>
@@ -46,7 +47,7 @@ export function Browse({ found, total, types, suppliers, filters, setFilters, ta
     {found.length === 0 ? <EmptyState icon="search" title="Nothing matches that" action={onAdd && <Button variant="primary" onClick={onAdd}>Add a product</Button>}>Try fewer words, or add it as our own product.</EmptyState>
       : table ? <div className="panel" style={{ overflowX: 'auto' }}><table className="cat-table"><thead><tr>{['Product', 'Style', 'Type', 'Colours', 'Items', 'Suppliers', 'From', 'On orders', 'Status'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{shown.map(({ style: s, items: m }) => { const [w, tone] = flag(s); return <tr key={s.key}><th scope="row"><a href={styleHref(s.key, m[0]?.sku)} onClick={onOpen}>{s.name}</a></th><td className="mono">{s.code ?? '—'}</td><td>{s.type}</td><td className="num">{s.colours.length}</td><td className="num">{s.items.length}</td><td>{s.suppliers.join(', ') || '—'}</td><td className="num">{s.from === null ? '—' : money(s.from, 2)}</td><td className="num">{s.onOrders || '—'}</td><td><Status tone={tone}>{w}</Status></td></tr>; })}</tbody></table></div>
-        : <div className="cat-grid">{shown.map((f) => <Card key={f.style.key} found={f} onOpen={onOpen} />)}</div>}
+        : <div className="cat-grid">{shown.map((f) => <Card key={f.style.key} found={f} options={options(f.style)} onOpen={onOpen} />)}</div>}
     {shown.length < found.length && <div className="row" style={{ justifyContent: 'center' }}><Button onClick={() => setCount(count + 48)}>Show {Math.min(48, found.length - shown.length)} more of {found.length}</Button></div>}
   </>);
 }
