@@ -112,3 +112,5 @@ run "env PSQL='$PSQL -d flowtest' ROOT='$ROOT' WORK='$WORK' NODE='$NODE' FIXED_T
 run "env ROOT='$ROOT' $PSQL -d flowtest -f $ROOT/supabase/tests/tutorials_bucket_test.sql"   # reads the migration file itself, to run its storage rules against a stand-in
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/year_in_stitches_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/supplier_range_test.sql"
+run "$PSQL -d flowtest -f $ROOT/supabase/tests/design_repeats_test.sql"
+run "$PSQL -d flowtest -f $ROOT/supabase/tests/price_list_codes_test.sql"
