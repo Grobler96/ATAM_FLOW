@@ -4,7 +4,8 @@ import { money } from '../../lib/domain';
 import { normText } from '../../lib/itemsToSetUp';
 import { GARMENT_TYPES, itemState, lowest, usualOf, worstState, type CatItem, type CatStyle } from '../../lib/catalogueBrowse';
 import { findMatches, rejectionKey, type Rejection, type Spelling } from '../../lib/catalogueMatch';
-import { useCatalogueHistory } from '../../data/catalogue';
+import { rangeGrid, type RangeCell } from '../../lib/supplierRange';
+import { useCatalogueHistory, useRange } from '../../data/catalogue';
 import { useView } from '../../data/store';
 import { useCtx } from '../../data/context';
 import type { BuyLineRow } from '../../data/types';
@@ -19,7 +20,8 @@ export function ProductView({ style, item, suppliers, rejections, spelling, onMo
   const { senior, canAct } = useCtx(); const { busy, run, undo } = useChange(); const history = useCatalogueHistory(), buy = useView<BuyLineRow>('ui_order_buy_lines');
   const cell = (i: CatItem) => style.items.filter((x) => normText(x.colour) === normText(i.colour) && x.size === i.size).map((x) => x.sku);
   const start = () => { const i = style.items.find((x) => x.sku === item) ?? style.items.find((x) => itemState(x) === 'needed') ?? style.items[0]; return cell(i); };
-  const [sel, setSel] = useState<string[]>(start); useEffect(() => { setSel(start()); }, [style.key, item]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const range = useRange(style.code), grid = useMemo(() => rangeGrid(style, range.rows), [style, range.rows]); const [full, setFull] = useState(true), [option, setOption] = useState<RangeCell | null>(null);
+  const [sel, setSelNow] = useState<string[]>(start), setSel = (s: string[]) => { setOption(null); setSelNow(s); }; useEffect(() => { setSel(start()); }, [style.key, item]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [draft, setDraft] = useState<LinkDraft>(EMPTY_LINK); const [err, setErr] = useState(''); const [editing, setEditing] = useState(false);
   const picked = style.items.filter((i) => sel.includes(i.sku)), first = picked[0] ?? style.items[0], one = picked.length === 1;
   const cells = useMemo(() => { const m = new Map<string, CatItem[]>(); for (const i of style.items) { const k = normText(i.colour) + '|' + i.size, l = m.get(k); if (l) l.push(i); else m.set(k, [i]); } return m; }, [style.items]);
@@ -30,12 +32,13 @@ export function ProductView({ style, item, suppliers, rejections, spelling, onMo
   const offers = useMemo(() => { const all = picked.flatMap((i) => i.offers.map((o) => ({ i, o }))), ids = [...new Set(all.map((x) => x.o.supplier_id))], top = Math.max(...all.map((x) => x.o.cost ?? 0), 0.01), low = lowest(all.map((x) => x.o));
     return ids.map((id) => { const mine = all.filter((x) => x.o.supplier_id === id), costs = mine.map((x) => x.o.cost).filter((c): c is number => c !== null); return { id, name: mine[0].o.supplier, mine, lo: costs.length ? Math.min(...costs) : null, hi: costs.length ? Math.max(...costs) : null, top, cheap: costs.length > 0 && low !== null && Math.min(...costs) <= low + 0.004, usual: mine.every((x) => x.o.is_preferred) }; }).sort((a, b) => (a.lo ?? 1e9) - (b.lo ?? 1e9)); }, [picked]);
   // Picked items with no supplier, where a supplier plainly sells the same style, colour and size.
-  const matched = useMemo(() => { const no = new Set(rejections.map((r) => rejectionKey(r.sku, r.supplier_id, r.code))); return picked.filter((i) => i.offers.length === 0).flatMap((i) => { const m = findMatches(i, style, no, spelling)[0]; return m?.kind === 'exact' ? [{ i, m }] : []; }); }, [picked, style, rejections, spelling]);
+  const matched = useMemo(() => { const no = new Set(rejections.map((r) => rejectionKey(r.sku, r.supplier_id, r.code))); return picked.filter((i) => i.offers.length === 0).flatMap((i) => { const m = findMatches(i, style, no, spelling, range.rows)[0]; return m?.kind === 'exact' ? [{ i, m }] : []; }); }, [picked, style, rejections, spelling, range.rows]);
   const waiting = useMemo(() => { const s = new Set(sel); return buy.rows.filter((b) => s.has(b.sku) && b.qty_needed > 0); }, [buy.rows, sel]);
   const orderIds = [...new Set(waiting.map((w) => w.order_id))], refs = [...new Set(waiting.map((w) => w.order_ref))];
   const changes = useMemo(() => { const mine = new Set(style.items.map((i) => i.sku)), seen = new Set<string>(); return [...history.rows].sort((a, b) => b.id - a.id).map((h) => { const latest = !h.skus.some((s) => seen.has(s)); h.skus.forEach((s) => seen.add(s)); return { h, latest }; }).filter((x) => x.h.skus.some((s) => mine.has(s))).slice(0, 12); }, [history.rows, style.items]);
 
-  const [multi, setMulti] = useState(false);
+  const [multi, setMulti] = useState(false); const wide = full && grid.count > 0, colours = wide ? grid.colours : style.colours, sizes = wide ? grid.sizes : style.sizes;
+  const listed = style.suppliers.filter((s) => /ralawise|prestige|pencarrie/i.test(s));
   // One click picks one size. With "Pick several" on, clicks add and take away.
   const toggle = (its: CatItem[]) => { const ks = its.map((i) => i.sku); if (!multi) return setSel(ks); const on = ks.every((k) => sel.includes(k)), next = on ? sel.filter((k) => !ks.includes(k)) : [...new Set([...sel, ...ks])]; if (next.length) setSel(next); };
   async function save() { const r = linkRows(draft, picked); setErr(r.error); if (r.error) return; const name = suppliers.find((s) => s.id === draft.supplier)?.name ?? 'Supplier'; if (await run('catalogue_link', { p_rows: r.rows, p_make_usual: draft.usual }, sel, `${name} saved for ${what}`)) setDraft(EMPTY_LINK); }
@@ -47,10 +50,10 @@ export function ProductView({ style, item, suppliers, rejections, spelling, onMo
     {editing && senior && <EditDetails key={sel.join()} style={style} picked={picked} busy={busy} onClose={() => setEditing(false)} onSave={async (rows, sku) => { if (await run('catalogue_save_items', { p_rows: rows, p_new: false }, rows.map((r) => String(r.sku)), 'Details saved')) { setEditing(false); onMoved(sku); } }} />}
     <div className="cat-two">
       <div className="cat-col"><section className="panel" style={{ overflow: 'hidden' }}>
-        <div className="cat-stage" style={{ padding: 16 }}><Garment shape={style.shape} colour={first.colour} height={250} label={`${style.type}, ${first.colour || 'colour not known'}`} /></div>
+        <div className="cat-stage" style={{ padding: 16 }}><Garment shape={style.shape} colour={option?.colour ?? first.colour} height={250} label={`${style.type}, ${(option?.colour ?? first.colour) || 'colour not known'}`} /></div>
         <div className="stack" style={{ padding: 16, gap: 10 }}>
           <div><h2 style={{ fontSize: 20, lineHeight: 1.25 }}>{style.name}</h2><div className="dim" style={{ marginTop: 4 }}>{style.code ? <span className="mono">{style.code}</span> : 'No style code'} · {style.type}</div></div>
-          <div className="row wrap" style={{ gap: 8 }}><Dot colour={first.colour} /><b>{first.colour || 'Colour not known'}</b>{first.own && <Status tone="info">Our own product</Status>}{allHidden && <Status>Hidden</Status>}</div>
+          <div className="row wrap" style={{ gap: 8 }}><Dot colour={option?.colour ?? first.colour} /><b>{(option?.colour ?? first.colour) || 'Colour not known'}</b>{first.own && <Status tone="info">Our own product</Status>}{allHidden && <Status>Hidden</Status>}</div>
           <p className={style.onOrders ? 'warn' : 'dim'} style={{ margin: 0 }}>{style.onOrders ? `${plural(style.onOrders, 'unit')} on open orders` : 'None on open orders right now'}</p>
           {senior && <div className="row wrap"><Button onClick={() => setEditing(!editing)} aria-expanded={editing}>Edit details</Button><Button disabled={busy} onClick={() => void run('catalogue_hide', { p_skus: style.items.map((i) => i.sku), p_hidden: !allHidden }, style.items.map((i) => i.sku), allHidden ? `${style.name} is back in the catalogue` : `${style.name} hidden from the catalogue`)}>{allHidden ? 'Put back in the catalogue' : 'Hide, discontinued'}</Button></div>}
         </div>
@@ -58,14 +61,21 @@ export function ProductView({ style, item, suppliers, rejections, spelling, onMo
       <Panel title="Changes" className="cat-last"><div className="cat-hist">{changes.length === 0 ? <p className="dim" style={{ margin: 0 }}>Every link, price and detail changed on this page is listed here with who did it.</p> : changes.map(({ h, latest }) => <div key={h.id} className="row"><div className="grow">{h.note}<div className="dim" style={{ fontSize: 12.5 }}>{h.who || 'Flow'}, {when(h.at)}, {plural(h.skus.length, 'item')}</div></div>{senior && latest && <Button size="sm" disabled={busy} onClick={() => void undo(h.id, h.skus)}>Undo</Button>}</div>)}</div></Panel></div>
       <div className="cat-col"><Panel title="Colours and sizes" actions={senior ? <><label className="check"><input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} /> Pick several</label><Button size="sm" onClick={() => { setMulti(true); setSel(style.items.map((i) => i.sku)); }}>Pick all {style.items.length}</Button></> : undefined}>
         <div className="stack" style={{ gap: 10 }}>
-          <div className="row wrap" style={{ gap: '6px 16px' }}><span className="dim grow">Click a size to see who sells it, or a colour to pick every size in it.</span>{(['ok', 'dear', 'needed', 'none'] as const).map((s) => <span key={s} className="row dim" style={{ gap: 6, fontSize: 12.5 }}><span className={`cat-key cat-${s}`} />{STATE_WORDS[s]}</span>)}</div>
-          <div className="cat-matrix"><table><thead><tr><th scope="col">Colour</th>{style.sizes.map((z) => <th key={z} scope="col">{z || 'No size'}</th>)}</tr></thead>
-            <tbody>{style.colours.map((c) => <tr key={c}><th scope="row"><Button size="sm" onClick={() => { setMulti(true); setSel(rowsOf(c).map((i) => i.sku)); }}><Dot colour={c} />{c || 'No colour'}</Button></th>
-              {style.sizes.map((z) => { const its = cells.get(normText(c) + '|' + z) ?? []; if (its.length === 0) return <td key={z} />; const st = worstState(its), best = its.find((i) => i.offers.length > 0), u = best && usualOf(best);
-                return <td key={z}><button className={`cat-cell cat-${st}`} aria-pressed={its.every((i) => sel.includes(i.sku))} aria-label={`${c} ${z}: ${STATE_WORDS[st]}${u ? `, ${u.supplier}${u.cost !== null ? ` ${money(u.cost, 2)}` : ''}` : ''}`} title={its.length > 1 ? `${its.length} item codes` : its[0].sku} onClick={() => toggle(its)}>{st === 'needed' ? 'Link' : u ? (u.cost === null ? 'No price' : money(u.cost, 2)) : 'None'}</button></td>; })}</tr>)}</tbody></table></div>
+          <div className="row wrap" style={{ gap: '6px 16px' }}><span className="dim grow">Click a size to see who sells it, or a colour to pick every size in it.</span>{(['ok', 'dear', 'needed', 'none'] as const).map((s) => <span key={s} className="row dim" style={{ gap: 6, fontSize: 12.5 }}><span className={`cat-key cat-${s}`} />{STATE_WORDS[s]}</span>)}{wide && <span className="row dim" style={{ gap: 6, fontSize: 12.5 }}><span className="cat-key cat-option" />Not ordered yet</span>}</div>
+          {grid.count > 0 ? <label className="check"><input type="checkbox" checked={full} onChange={(e) => { setFull(e.target.checked); setOption(null); }} /> Show the {plural(grid.count, 'colour and size', 'colours and sizes')} we have not ordered yet</label>
+            : range.error ? <p className="dim" style={{ margin: 0 }}>The full range could not be loaded, so only what has been ordered shows here.</p>
+              : !range.loading && range.rows.length === 0 && listed.length > 0 && <p className="dim" style={{ margin: 0 }} data-testid="range-missing">Only what has been on an order or in stock shows here. {senior ? <>Load the latest {listed.join(' or ')} price file in <a href="#/catalogue/files">Price files</a> to see every colour and size.</> : 'The rest shows once the latest price file is loaded.'}</p>}
+          <div className="cat-matrix"><table><thead><tr><th scope="col">Colour</th>{sizes.map((z) => <th key={z} scope="col">{z || 'No size'}</th>)}</tr></thead>
+            <tbody>{colours.map((c) => <tr key={c}><th scope="row"><Button size="sm" disabled={!style.colours.includes(c)} onClick={() => { setMulti(true); setSel(rowsOf(c).map((i) => i.sku)); }}><Dot colour={c} />{c || 'No colour'}</Button></th>
+              {sizes.map((z) => { const its = cells.get(normText(c) + '|' + z) ?? [], o = wide ? grid.cells.get(normText(c) + '|' + z) : undefined;
+                if (its.length === 0) return o ? <td key={z}><button className="cat-cell cat-option" aria-pressed={option === o} aria-label={`${c} ${z}: Not ordered yet, ${o.rows[0].supplier} ${money(o.rows[0].cost, 2)}`} title={o.rows[0].code} onClick={() => setOption(o)}>{money(o.rows[0].cost, 2)}</button></td> : <td key={z} />; const st = worstState(its), best = its.find((i) => i.offers.length > 0), u = best && usualOf(best);
+                return <td key={z}><button className={`cat-cell cat-${st}`} aria-pressed={!option && its.every((i) => sel.includes(i.sku))} aria-label={`${c} ${z}: ${STATE_WORDS[st]}${u ? `, ${u.supplier}${u.cost !== null ? ` ${money(u.cost, 2)}` : ''}` : ''}`} title={its.length > 1 ? `${its.length} item codes` : its[0].sku} onClick={() => toggle(its)}>{st === 'needed' ? 'Link' : u ? (u.cost === null ? 'No price' : money(u.cost, 2)) : 'None'}</button></td>; })}</tr>)}</tbody></table></div>
         </div>
       </Panel>
-      <Panel title={one ? sizeWords(first) : `${picked.length} items picked`} actions={<><Button variant="primary" disabled={!canAct || orderIds.length === 0} title={orderIds.length ? '' : 'No order needs this right now'} onClick={() => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: orderIds }))}>Start a PO</Button>{senior && !allHidden && picked.length < style.items.length && <Button size="sm" disabled={busy} onClick={() => void run('catalogue_hide', { p_skus: sel, p_hidden: !someHidden }, sel, someHidden ? `${what} put back` : `${what} hidden`)}>{someHidden ? 'Put back' : 'Hide these'}</Button>}</>}>
+      {option ? <Panel title={[option.colour, option.size].filter(Boolean).join(', ')}><div className="stack" data-testid="catalogue-option">
+        <div><b>Not ordered yet.</b> <span className="dim">Nothing to buy or set up. When an order needs this size, Flow links the supplier and price below by itself, as long as the colour and size match exactly.</span></div>
+        {option.rows.map((r) => <div key={r.supplier_id + r.code} className="cat-offer"><div className="grow"><b>{r.supplier}</b><div className="dim" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}><span className="mono">{r.code}</span> · price from {new Date(r.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div></div><b className="num" style={{ fontSize: 17 }}>{money(r.cost, 2)}</b></div>)}
+      </div></Panel> : <Panel title={one ? sizeWords(first) : `${picked.length} items picked`} actions={<><Button variant="primary" disabled={!canAct || orderIds.length === 0} title={orderIds.length ? '' : 'No order needs this right now'} onClick={() => window.dispatchEvent(new CustomEvent('atamflow:create-po', { detail: orderIds }))}>Start a PO</Button>{senior && !allHidden && picked.length < style.items.length && <Button size="sm" disabled={busy} onClick={() => void run('catalogue_hide', { p_skus: sel, p_hidden: !someHidden }, sel, someHidden ? `${what} put back` : `${what} hidden`)}>{someHidden ? 'Put back' : 'Hide these'}</Button>}</>}>
         <div className="stack" data-testid="catalogue-suppliers">
           {one ? <div className="dim mono" style={{ overflowWrap: 'anywhere', fontSize: 12.5 }}>{sel[0]}</div> : <div className="row wrap" style={{ gap: 6 }}>{picked.slice(0, 6).map((i) => <button key={i.sku} className="chip mono" title="Look at this item code only" onClick={() => setSel([i.sku])}>{i.sku}</button>)}{picked.length > 6 && <span className="dim">and {picked.length - 6} more</span>}</div>}
           {refs.length > 0 && <div className="row wrap"><span className="warn">{plural(waiting.reduce((n, w) => n + w.qty_needed, 0), 'unit')} still to buy for</span><OrderTags refs={refs} max={6} /></div>}
@@ -90,7 +100,7 @@ export function ProductView({ style, item, suppliers, rejections, spelling, onMo
             {err && <p className="bad" role="alert" style={{ margin: 0 }}>{err}</p>}
           </form>}
         </div>
-      </Panel>
+      </Panel>}
     </div></div>
   </>);
 }

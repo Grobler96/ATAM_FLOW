@@ -3,6 +3,7 @@ import { Button, EmptyState, Field, Panel, Progress } from '../../ui/primitives'
 import { money } from '../../lib/domain';
 import { itemState, type CatItem, type CatStyle } from '../../lib/catalogueBrowse';
 import { findMatches, rejectionKey, type Match, type Rejection, type Spelling } from '../../lib/catalogueMatch';
+import { useRange } from '../../data/catalogue';
 import type { SetUpItem } from '../../lib/itemsToSetUp';
 import { useCtx } from '../../data/context';
 import { OrderTags } from '../common';
@@ -21,13 +22,16 @@ function reasons(r: Row, m: Match): [string, boolean, string][] {
 export function MatchView({ styles, waiting, rejections, spelling, suppliers }: { styles: CatStyle[]; waiting: SetUpItem[]; rejections: Rejection[]; spelling: Spelling; suppliers: SupplierOption[] }) {
   const { senior } = useCtx(); const { busy, run } = useChange();
   const [all, setAll] = useState(false); const [skipped, setSkipped] = useState<Set<string>>(new Set()); const [cur, setCur] = useState(''); const [draft, setDraft] = useState<LinkDraft>(EMPTY_LINK); const [err, setErr] = useState(''); const [done, setDone] = useState(0);
-  const queue = useMemo<Row[]>(() => {
+  const known = useMemo<Row[]>(() => {
     const no = new Set(rejections.map((r) => rejectionKey(r.sku, r.supplier_id, r.code))), out: Row[] = [];
     for (const style of styles) for (const item of style.items) { const s = itemState(item); if (item.hidden || !(s === 'needed' || (all && s === 'none'))) continue; out.push({ item, style, matches: findMatches(item, style, no, spelling) }); }
     const urgent = new Map<string, number>(); for (const r of out) urgent.set(r.style.key, (urgent.get(r.style.key) ?? 0) + r.item.needed);
     return out.sort((a, b) => Number(skipped.has(a.item.sku)) - Number(skipped.has(b.item.sku)) || (urgent.get(b.style.key) ?? 0) - (urgent.get(a.style.key) ?? 0) || a.style.key.localeCompare(b.style.key) || b.item.needed - a.item.needed || a.item.sku.localeCompare(b.item.sku));
   }, [styles, rejections, spelling, all, skipped]);
   const extra = useMemo(() => styles.reduce((n, s) => n + s.items.filter((i) => !i.hidden && itemState(i) === 'none').length, 0), [styles]);
+  // The product being looked at is checked against the suppliers' full lists as well.
+  const nowStyle = (known.find((r) => r.item.sku === cur) ?? known[0])?.style, range = useRange(nowStyle?.code).rows;
+  const queue = useMemo<Row[]>(() => { if (!nowStyle || range.length === 0) return known; const no = new Set(rejections.map((r) => rejectionKey(r.sku, r.supplier_id, r.code))); return known.map((r) => (r.style.key === nowStyle.key ? { ...r, matches: findMatches(r.item, r.style, no, spelling, range) } : r)); }, [known, nowStyle, range, rejections, spelling]);
   const at = Math.max(0, queue.findIndex((r) => r.item.sku === cur)), row = queue[at] as Row | undefined, best = row?.matches[0], others = row?.matches.slice(1) ?? [];
   const refs = row ? waiting.find((w) => w.sku === row.item.sku)?.order_refs ?? [] : [];
   useEffect(() => { setDraft(EMPTY_LINK); setErr(''); }, [row?.item.sku]);
