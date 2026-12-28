@@ -14,6 +14,8 @@ import { ComingUp } from '../components/command/ComingUp';
 import { useBoard } from '../components/orders/useBoard';
 import { chaseList } from '../lib/chaseNote';
 import { dueDays, jobOf, jobsFor, LENSES, newsOf, putOff, visit, type Job, type JobId, type Lens, type Visit } from '../lib/commandCentre';
+import { NewYearSky, useLastSent } from '../newyear/NewYear';
+import { useNewYearOn } from '../newyear/season';
 import type { StepId } from '../lib/orderBoard';
 import type { PenRow } from '../lib/pen';
 import type { ExceptionRow } from '../types';
@@ -84,12 +86,12 @@ export function Home() {
   const making = queue.rows.filter((q) => q.status === 'in_progress').length, lateBack = moves.rows.filter((m) => m.is_overdue && !['closed', 'cancelled', 'draft', 'checked'].includes(m.status)).length;
   const go = (path: string, q?: Record<string, string>) => () => navigate(path, q);
   const checked = exStatus.rows[0]?.last_detection_at, rangeWords = RANGES.find((r) => r.id === range)?.label.toLowerCase();
-  const first = todo[0];
+  const first = todo[0], newYear = useNewYearOn(), lastOnes = useLastSent(orders.rows, orders.loading);
 
   if (orders.error && ordersAll.rows.length === 0) return <ErrorState message={orders.error} onRetry={() => void orders.refresh()} />;
   return (
     <div className="stack cc">
-      <div className="page-head"><div><h1 className="eyebrow">Command Centre</h1><p className="greet">{greeting()}{firstName(email) && <>, <em className="gold">{firstName(email)}</em></>}</p>
+      <div className={newYear ? 'page-head ny-sky' : 'page-head'}>{newYear && <NewYearSky sent={lastOnes} />}<div><h1 className="eyebrow">Command Centre</h1><p className="greet">{greeting()}{firstName(email) && <>, <em className="gold">{firstName(email)}</em></>}</p>
         <p className="cc-brief" data-testid="cc-brief">{loading ? 'Working out what needs you…' : rows.length === 0 ? 'No open orders to show.' : <>{need === 0 ? `None of your ${plural(rows.length, 'open order')} are waiting for anyone.` : `${need} of your ${plural(rows.length, 'open order')} ${need === 1 ? 'is' : 'are'} waiting for someone.`} {late === 0 ? 'None are late' : late === 1 ? '1 is late' : `${late} are late`}{nextWords ? `, and the next is due ${nextWords}` : ''}.</>}</p></div>
         <Segmented<Lens> label="Show jobs for" value={lens} onChange={setLens} options={LENSES} /></div>
 
