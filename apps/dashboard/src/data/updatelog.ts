@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v141', date: '2026-12-28', status: 'built', areas: ['Designs', 'Making', 'Command Centre'], title: 'Designs approved once stay approved, and each has a time',
+    summary: 'A design that has been approved is approved by itself when a new order brings exactly the same file. Every design now has a time for each garment, and a manager agrees any change to it.',
+    changes: ['A repeat design no longer comes back to To check. The design says who approved it, when, and how many orders have used it since. A changed file, or a design marked as wrong, still waits for a person. Check it again stops it.', 'Every print is allowed 1 minute a garment unless you set a different time on the design. Embroidery still goes by its stitches unless you set a time.', 'When a job finishes on My machine, Flow says how long it took against the time allowed, with a button to update the time.', 'If somebody other than a manager changes a time, it does not count until a manager agrees it. The Command Centre shows who asked, the old and new time, and what the clock on the job really said.', 'Embroidered designs show their thread colours on the Designs page, from the DecoNetwork production sheet. If a logo is sewn in different colours on different orders, each set is listed.'],
+    watch: 'Job times need in-house production switched on, so until then only the times set on the Designs page can be changed. If a design is approved that should not have been, open it and press Check it again.' },
   {
     v: 'v139', date: '2026-12-26', status: 'live', pr: 194, areas: ['Look and feel'], title: 'New Year countdown, sewn in thread',
     summary: 'The Command Centre greeting now sits on a night sky with embroidered fireworks and a gold countdown to 2027. It takes itself down after 5 January.',
