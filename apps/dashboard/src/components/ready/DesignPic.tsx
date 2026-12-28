@@ -18,7 +18,7 @@ export function DesignPic({ path, thumb }: { path: string | null | undefined; th
   const p = usePic(path, thumb);
   return <span ref={p.box} className="art-pic">{p.src ? <img src={p.src} alt="" onError={p.lost} /> : p.done ? 'No picture' : ''}</span>;
 }
-export function OnGarment({ design, garment }: { design: Design; garment: Garments | undefined }) {
-  const p = usePic(design.path, design.thumb);
-  return <span ref={p.box} className="dsg-on"><Garment shape={garment?.shape ?? 'tee'} colour={garment?.colour || 'Navy'} height={250} />{p.src && <img className={spot(design.area)} src={p.src} alt="" onError={p.lost} />}</span>;
+export function OnGarment({ design, garment, height = 250 }: { design?: Pick<Design, 'path' | 'thumb' | 'area'>; garment: Garments | undefined; height?: number }) {
+  const p = usePic(design?.path, design?.thumb);
+  return <span ref={p.box} className="dsg-on" style={height === 250 ? undefined : { height }}><Garment shape={garment?.shape ?? 'tee'} colour={garment?.colour || 'Navy'} height={height} back={!!design && spot(design.area) === 'back'} />{p.src && design && <img className={spot(design.area)} src={p.src} alt="" onError={p.lost} />}</span>;
 }

@@ -25,11 +25,16 @@ const ART: Record<Shape, Art> = {
 };
 const BAND = 'M47 112 H153 L152 126 H48Z M49 144 H151 V158 H49Z M60 30 L76 23 L84 48 L82 112 H66 L70 60Z M140 30 L124 23 L116 48 L118 112 H134 L130 60Z';
 
-export function Garment({ shape, colour, height = 168, label }: { shape: Shape; colour: string; height?: number; label?: string }) {
-  const [a, b] = colourPair(colour), dark = isDark(a), g = ART[shape];
+// The back of a top: no zip, buttons, pockets or open neck, so a print on the back is shown where it really goes.
+const BACK: Partial<Record<Shape, Pick<Art, 'a' | 'l'>>> = Object.fromEntries((['tee', 'long', 'polo', 'shirt', 'jacket', 'gilet'] as const).map((k) => [k, { a: 'M74 27 Q100 36 126 27 L123 20 Q100 28 77 20Z', l: k === 'gilet' ? 'M58 76 H142' : 'M56 98 L60 70 M144 98 L140 70' }]));
+const NAPE = 'M66 36 L76 22 Q100 31 124 22 L134 36 Q100 62 66 36Z';
+
+export function Garment({ shape, colour, height = 168, label, back }: { shape: Shape; colour: string; height?: number; label?: string; back?: boolean }) {
+  const [a, b] = colourPair(colour), dark = isDark(a), rear = back ? BACK[shape] : undefined, g = { ...ART[shape], ...rear };
   return (
     <svg className="garment" viewBox="0 0 200 196" style={{ height }} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <path d={g.b} fill={a} stroke="rgba(255,255,255,.4)" strokeWidth="1.4" strokeLinejoin="round" />
+      {rear && <path d={NAPE} fill={a} />}
       <path d={g.band ? BAND : g.a} fill={g.band ? '#d5dade' : b ?? (dark ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.14)')} />
       <path d={g.l} fill="none" stroke={dark ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.38)'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
