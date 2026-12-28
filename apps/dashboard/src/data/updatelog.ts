@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v140', date: '2026-12-28', status: 'built', areas: ['Purchasing'], title: 'The Catalogue shows the full range',
+  { v: 'v140', date: '2026-12-28', status: 'live', pr: 196, areas: ['Purchasing'], title: 'The Catalogue shows the full range',
     summary: 'A product used to show only the colours and sizes that had been on an order or in stock. Once a supplier\'s latest price file is loaded, it shows every colour and size they make in the styles we sell.',
     changes: ['Colours and sizes nobody has ordered yet show paler, with their price. Click one to see who sells it and for how much. Untick the box above the grid to hide them.', 'Searching for a colour we have never ordered still finds the product.', 'When an order brings in a new size, Flow links the supplier and price by itself, but only when the item code, or the style, colour and size, match one line exactly. Anything less certain still waits in Match items. Each link is listed under Changes and can be undone.', 'Loading a price file says how many colours and sizes it will keep before you save.', 'The extra range is kept apart: it does not change stock, purchase orders or any price already held.', 'This works for Ralawise, Prestige and PenCarrie, whose files list every colour and size. Portwest and ORN only send a price for each style, so they stay as they were.'],
     watch: 'Load the latest Ralawise, Prestige and PenCarrie price files to fill it in. Then open a style you know well and check a few of the paler colours, sizes and prices against the supplier\'s own site.' },
