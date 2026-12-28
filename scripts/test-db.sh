@@ -113,3 +113,4 @@ run "env ROOT='$ROOT' $PSQL -d flowtest -f $ROOT/supabase/tests/tutorials_bucket
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/year_in_stitches_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/supplier_range_test.sql"
 run "$PSQL -d flowtest -f $ROOT/supabase/tests/design_repeats_test.sql"
+run "$PSQL -d flowtest -f $ROOT/supabase/tests/price_list_codes_test.sql"
