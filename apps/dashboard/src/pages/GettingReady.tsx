@@ -12,7 +12,7 @@ import { PreproductionList } from './Preproduction';
 // Getting ready: which orders can be made now, and the one thing each of the others is waiting for. It only reads; the buttons open the screen that does the job.
 type Row = ReturnType<typeof useReady>['rows'][number];
 const LANES: { id: Lane; title: string; sub: string; none: string }[] = [
-  { id: 'ready', title: 'Ready to make', sub: 'Stock in, design checked', none: 'Nothing is ready yet.' }, { id: 'design', title: 'Design to check', sub: 'Stock is in', none: 'None. Every order with its stock here has its design checked.' }, { id: 'print', title: 'Prints to order', sub: 'Stock is in', none: 'None.' }];
+  { id: 'ready', title: 'Ready to make', sub: 'Stock in, design checked', none: 'Nothing is ready yet.' }, { id: 'design', title: 'Ready, design not checked', sub: 'These can be made now', none: 'None. Every order with its stock here has its design checked.' }, { id: 'print', title: 'Prints to order', sub: 'Stock is in', none: 'None.' }];
 const ref = (r: Row) => r.o.order_ref.replace('#', '');
 const what = (r: Row) => { const g = r.garments; return g.length === 0 ? plural(r.o.total_units, 'item') : `${g[0].name}${g.length > 1 ? ' and more' : ''}, ${plural(r.o.total_units, 'item')}`; };
 const todo = (r: Row) => r.designs.filter((d) => d.state !== 'ok');
@@ -31,10 +31,10 @@ function Board() {
   if (b.error) return <ErrorState message={b.error} onRetry={() => void b.orders.refresh()} />;
   return (
     <div className="rdy">
-      <div className="page-head"><div><h1>Getting ready</h1><p className="rdy-brief" role="status">{b.loading ? 'Working out what can be made…' : b.rows.length === 0 ? 'No open orders yet.' : `${plural(b.rows.length, 'open order')}. ${L.ready.length === 1 ? '1 is' : `${L.ready.length} are`} ready to make.`}</p></div><Button onClick={() => navigate('preprod/list')}>See them in a list</Button></div>
+      <div className="page-head"><div><h1>Getting ready</h1><p className="rdy-brief" role="status">{b.loading ? 'Working out what can be made…' : b.rows.length === 0 ? 'No open orders yet.' : `${plural(b.rows.length, 'open order')}. ${L.ready.length + L.design.length === 1 ? '1 is' : `${L.ready.length + L.design.length} are`} ready to make.`}</p></div><Button onClick={() => navigate('preprod/list')}>See them in a list</Button></div>
       <FocusBar focus={b.focus} hidden={[{ n: b.hidden, noun: 'order' }]} />
       {b.loading ? <Skeleton h={210} r={16} /> : b.rows.length > 0 && <section className={`rdy-hero${first.length ? '' : ' done'}`} aria-label="Do this first">
-        <div>{first.length > 0 ? <><h2>Check {plural(first.length, 'design')}{freed > 0 ? ` and ${plural(freed, 'order')} can move on` : ''}</h2><p>{freed === 1 ? 'Its stock is here. The design is the only thing left.' : 'Their stock is here. The design is the only thing left.'}</p></>
+        <div>{first.length > 0 ? <><h2>Check {plural(first.length, 'design')}{freed > 0 ? ` on ${plural(freed, 'order')}` : ''}</h2><p>{L.design.length === 1 ? 'Its stock is here, so it can be made now. Nobody has checked its design yet.' : 'Their stock is here, so they can be made now. Nobody has checked their designs yet.'}</p></>
           : <><h2>{L.design.length ? `${plural(L.design.length, 'order')} waiting on a swatch, a customer or a file` : L.ready.length ? `${plural(L.ready.length, 'order')} ready to make` : 'Every order with its stock here is moving'}</h2><p>{left > 0 ? `Keep going with the other ${plural(left, 'design')}, so they are done before their stock lands.` : 'Every design has been looked at.'}</p></>}
           <div className="row"><Button className="btn white" onClick={() => navigate('artwork', first.length ? { next: 'first' } : {})}>{first.length ? 'Check the designs' : left > 0 ? 'Carry on with designs' : 'See the designs'}</Button></div></div>
         {tiles.length > 0 && <div className="rdy-six">{tiles.map((d) => <button key={d.key} type="button" aria-label={`${d.area} design, on ${plural(d.orders.length, 'order')}, not checked yet`} onClick={() => navigate('artwork', { d: d.key, next: first.length ? 'first' : undefined })}><DesignPic path={d.path} thumb={d.thumb} /></button>)}</div>}

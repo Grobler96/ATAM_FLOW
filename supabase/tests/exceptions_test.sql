@@ -48,6 +48,7 @@ select pg_temp.assert((flow.order_completion_check(:'e2')->>'can_complete')::boo
 
 -- ---- 4. artwork exception appears for an order due soon and clears when fixed ----
 select pg_temp.assert((select (x).type_code = 'artwork_blocked' and (x).severity = 'critical' from (select pg_temp.exc('artwork:' || :'e1') x) q), 'E1 (due tomorrow, no artwork) -> critical artwork exception');
+select pg_temp.assert((select (x).blocks = '{}' from (select pg_temp.exc('artwork:' || :'e1') x) q), 'artwork is flagged but blocks nothing');
 select flow.artwork_upsert(jsonb_build_array(jsonb_build_object('order_id', :'e1', 'deco_line_id', 'EDL1', 'area', 'Left chest', 'process', 'embroidery', 'production_url', 'https://x.test/a.dst',
    'stitch_count', 5000, 'file_format', 'DST', 'approval_status', 'approved')));
 select flow.artwork_mark_stored((select id from flow.artwork_files where order_id = :'e1' and is_current), 'artwork/e1.dst', 'h', true);
@@ -125,7 +126,7 @@ select pg_temp.assert((select status = 'resolved' from flow.exceptions where ded
 -- ---- 11. orders at risk, and completed-with-open-issue ----
 select pg_temp.assert((select (x).type_code = 'order_at_risk' and (x).severity = 'critical' and (x).financial_impact = 500 from (select pg_temp.exc('risk:' || :'e3') x) q), 'overdue order E3 -> critical, £500 revenue at risk');
 select pg_temp.assert((select count(*) from flow.exceptions where dedupe_key = 'int_order:' || :'e3') = 0, 'order with a due date raises no integrity exception');
-select flow.exc_raise('artwork_blocked', 'artwork:forced', null, 'forced blocking exception for test', jsonb_build_array(jsonb_build_object('type', 'order', 'id', :'e2')), '{}'::jsonb);
+select flow.exc_raise('artwork_blocked', 'artwork:forced', null, 'forced blocking exception for test', jsonb_build_array(jsonb_build_object('type', 'order', 'id', :'e2')), '{"blocks":["completion"]}'::jsonb);
 update flow.orders set order_status = 'dispatched' where id = :'e2';
 select flow.exceptions_detect_all();
 select pg_temp.assert((select (x).type_code = 'completed_with_open_exception' and (x).severity = 'critical' from (select pg_temp.exc('completed_open:' || :'e2') x) q), 'order shipped while a blocking exception is open -> critical exception');

@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v143', date: '2026-12-29', status: 'built', areas: ['Orders', 'Making', 'Pack and send'], title: 'Artwork no longer stops an order',
+    summary: 'Daniel asked for this. An order with artwork missing or not approved can now be made, packed and sent. Flow still says the artwork needs a look.',
+    changes: ['Pack and send no longer says an order can\'t go because its artwork is not approved, as it did on 637158.', 'An order with its stock and prints here says Ready to make, with a note if its artwork is not approved yet.', 'On Getting ready, orders whose design has not been checked are listed as ready, and it says so.', 'Prints that have not been made, a swatch that is out, and everything else that stops an order work as before.'],
+    watch: 'Orders going out to a decorator still need an up-to-date job pack with the artwork in it, because the decorator works from the file.' },
   { v: 'v142', date: '2026-12-28', status: 'live', pr: 200, areas: ['Purchasing'], title: 'Uneek garments find their own code',
     summary: 'DecoNetwork sends a Uneek garment with its own number instead of Uneek\'s code, so it arrived with no supplier or price. Flow now finds the right Uneek code from the style, colour and size.',
     changes: ['When an order brings in a Uneek garment, Flow links it to Uneek\'s code and price by itself, but only when one line of Uneek\'s list fits.', 'Uneek\'s list has a few mistakes, such as a red jacket described as navy. Where the code and the description disagree, Flow leaves the item in Match items for a person.', 'The black UC101 polo on order 637124, which Daniel reported, is linked to 101BKSM.', 'Each link is listed under Changes on the Catalogue page and can be undone. Nothing is ordered by itself.'],

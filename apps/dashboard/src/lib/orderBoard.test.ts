@@ -32,11 +32,15 @@ describe('the five steps and the next thing to do', () => {
     expect(stepsFor(o({ units_needed: 0, units_short: 0 }), f({ buying: undefined }))[0].state).toBe('wait');
     expect(stepsFor(o({ units_short: 3 }), f({ buying: undefined }))[0]).toMatchObject({ state: 'you', sub: '3 items to buy' });
   });
-  it('is ready to make only when stock, artwork and logos are finished', () => {
+  it('is ready to make when its stock and prints are here, and artwork nobody has approved does not stop it', () => {
     const r = o({ order_status: 'ready_for_production' });
     expect(nextFor(r, f())).toMatchObject({ at: 'make', bucket: 'go', title: 'Ready to make', act: 'production' });
     expect(nextFor(r, f({ scope: 'third_party' }))).toMatchObject({ title: 'Ready for a decorator', act: 'send' });
-    expect(nextFor(r, f({ art: art(1, 'not_approved'), prep: prep('amber'), logosToReview: 1 }))).toMatchObject({ at: 'artwork', bucket: 'you', others: 1 });
+    expect(nextFor(r, f({ art: art(1, 'not_approved'), prep: prep('amber'), logosToReview: 1 }))).toMatchObject({ at: 'make', bucket: 'go', title: 'Ready to make', sub: 'Its artwork is not approved yet', others: 2 });
+    expect(nextFor(r, f({ art: art(1, 'missing_artwork'), prep: prep('amber') }))).toMatchObject({ at: 'make', bucket: 'go', others: 2 });
+    expect(nextFor(r, f({ art: undefined, prep: prep('amber') }))).toMatchObject({ at: 'make', bucket: 'go' });
+    expect(nextFor(r, f({ art: art(1, 'not_approved'), prep: prep('amber', 'red') })).bucket).toBe('you');   // prints that are not made still do
+    expect(nextFor(r, f({ art: art(1, 'not_approved'), prep: prep('amber'), swatchesOut: 1 })).at).not.toBe('make');   // and so does a swatch that is out
   });
   it('follows prints and swatches', () => {
     const r = o({ order_status: 'ready_for_production', decoration_methods: ['dtf'] });
