@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v143', date: '2026-12-29', status: 'built', areas: ['Orders', 'Making', 'Pack and send'], title: 'Artwork no longer stops an order',
+  { v: 'v143', date: '2026-12-29', status: 'live', pr: 201, areas: ['Orders', 'Making', 'Pack and send'], title: 'Artwork no longer stops an order',
     summary: 'Daniel asked for this. An order with artwork missing or not approved can now be made, packed and sent. Flow still says the artwork needs a look.',
     changes: ['Pack and send no longer says an order can\'t go because its artwork is not approved, as it did on 637158.', 'An order with its stock and prints here says Ready to make, with a note if its artwork is not approved yet.', 'On Getting ready, orders whose design has not been checked are listed as ready, and it says so.', 'Prints that have not been made, a swatch that is out, and everything else that stops an order work as before.'],
     watch: 'Orders going out to a decorator still need an up-to-date job pack with the artwork in it, because the decorator works from the file.' },
