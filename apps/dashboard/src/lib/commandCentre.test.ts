@@ -30,9 +30,9 @@ describe('what to do first', () => {
     const [j] = jobsFor([], { ...none, exceptions: [exc('integrity_custody', 'critical')] }); expect(j.id).toBe('issues'); expect(j.go).toEqual({ to: 'exceptions/EXC-integrity_custody' });
   });
   it('says how many are late', () => { const why = (l: boolean[]) => jobsFor(l.map((is_overdue) => row('dispatch', 'go', { is_overdue })), none)[0].why; expect(why([true, false])).toMatch(/^One is already late/); expect(why([true])).toMatch(/^It is already late/); expect(why([true, true])).toMatch(/^They are all already late/); expect(why([false])).not.toMatch(/late/); });
-  it('only says artwork is the one thing stopping them when it is', () => {
+  it('never says artwork is stopping an order', () => {
     const art = (others: number, stock: 'done' | 'wait') => jobsFor([row('artwork', 'you', {}, { title: 'Artwork not approved', others }, stock)], none)[0].why;
-    expect(art(0, 'done')).toContain('only thing'); expect(art(1, 'done')).not.toContain('only thing'); expect(art(0, 'wait')).not.toContain('stock is here');
+    for (const w of [art(0, 'done'), art(1, 'done'), art(0, 'wait')]) { expect(w).toContain('can carry on'); expect(w).not.toMatch(/stopping|cannot/); } expect(art(0, 'wait')).not.toContain('stock is here');
   });
   it('hands the picked orders to the box that raises purchase orders', () => { const r = row('po', 'you'); const [j] = jobsFor([r], none); expect(j.go).toEqual({ say: 'create-po', detail: [r.o.id] }); expect(j.acts).toBe(true); });
   it('says matching frees up the most only when it does', () => { expect(jobsFor([row('match', 'you', { order_value: 500 }), row('po', 'you')], { ...none, unmatched: 3 })[0]).toMatchObject({ title: 'Match 3 items to a supplier', why: expect.stringContaining('the most work: 1 order worth £500') }); expect(jobsFor([row('match', 'you'), row('po', 'you', { order_value: 500 })], none)[0].why).not.toContain('the most'); });

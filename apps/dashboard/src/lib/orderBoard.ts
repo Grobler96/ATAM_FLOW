@@ -9,7 +9,8 @@ export type StepId = 'stock' | 'artwork' | 'prep' | 'make' | 'send';
 // you = someone here has to act; wait = it is with a supplier, printer, machine or decorator; go = everything before it is finished; todo = not yet; skip = this order does not need it
 export type StepState = 'done' | 'you' | 'wait' | 'go' | 'todo' | 'skip';
 export type Act = 'match' | 'po' | 'bookin' | 'release' | 'artwork' | 'logo' | 'prints' | 'production' | 'send' | 'movements' | 'qc' | 'dispatch' | 'pen' | 'open';
-export interface Step { id: StepId; state: StepState; title: string; sub: string; act: Act }
+// soft = worth doing, but the order can be made without it
+export interface Step { id: StepId; state: StepState; title: string; sub: string; act: Act; soft?: boolean }
 export interface Next { at: StepId; bucket: 'you' | 'wait' | 'go'; title: string; sub: string; act: Act; others: number }
 
 export const STEPS: { id: StepId; label: string }[] = [{ id: 'stock', label: 'Stock' }, { id: 'artwork', label: 'Artwork' }, { id: 'prep', label: 'Logo prep' }, { id: 'make', label: 'Make' }, { id: 'send', label: 'Send' }];
@@ -43,8 +44,8 @@ function artwork(o: BoardOrder, f: OrderFacts): Omit<Step, 'id'> {
   const a = f.art, p = f.prep, ok: Omit<Step, 'id'> = { state: 'done', title: 'Artwork is ready', sub: a ? `${a.approved} of ${a.areas} approved` : '', act: 'artwork' };
   if (BEING_MADE.includes(o.order_status) || (a && a.blocking_issues === 0)) return ok;
   if (p && (p.prints === 'green' || p.prints === 'none') && (p.embroidery === 'green' || p.embroidery === 'none') && !(p.prints === 'none' && p.embroidery === 'none')) return ok;   // the prints are made and the stitching has been checked
-  if (!a) return { state: 'you', title: 'No artwork yet', sub: 'Nothing has come from DecoNetwork', act: 'artwork' };
-  return { state: 'you', title: (a.issue_types ?? '').includes('missing') ? 'Artwork missing' : 'Artwork not approved', sub: `${a.approved} of ${plural(a.areas, 'logo position')} approved`, act: 'artwork' };
+  if (!a) return { state: 'you', title: 'No artwork yet', sub: 'Nothing has come from DecoNetwork', act: 'artwork', soft: true };
+  return { state: 'you', title: (a.issue_types ?? '').includes('missing') ? 'Artwork missing' : 'Artwork not approved', sub: `${a.approved} of ${plural(a.areas, 'logo position')} approved`, act: 'artwork', soft: true };
 }
 function prep(o: BoardOrder, f: OrderFacts): Omit<Step, 'id'> {
   const p = f.prep;
@@ -53,14 +54,14 @@ function prep(o: BoardOrder, f: OrderFacts): Omit<Step, 'id'> {
   if (!p) return { state: 'todo', title: 'Not worked out yet', sub: '', act: 'open' };
   const jobs: Omit<Step, 'id'>[] = [];
   if (p.embroidery === 'red' || p.embroidery === 'amber') jobs.push(
-    f.logosToReview > 0 ? { state: 'you', title: 'Is this logo new?', sub: 'A new logo needs a swatch first', act: 'logo' }
+    f.logosToReview > 0 ? { state: 'you', title: 'Is this logo new?', sub: 'A new logo needs a swatch first', act: 'logo', soft: true }
       : f.swatchesOut > 0 ? { state: 'wait', title: 'Swatch on its way', sub: 'Waiting for it to be signed off', act: 'logo' }
-        : { state: 'you', title: 'Embroidery not checked', sub: `${p.embroidery_approved} of ${p.embroidery_areas} approved`, act: 'open' });
+        : { state: 'you', title: 'Embroidery not checked', sub: `${p.embroidery_approved} of ${p.embroidery_areas} approved`, act: 'open', soft: true });
   const made = `${p.prints_done} of ${plural(p.prints_items, 'print')} done`;
   if (p.prints === 'red') jobs.push({ state: 'you', title: 'Prints not started', sub: made, act: 'prints' }); else if (p.prints === 'amber') jobs.push({ state: 'wait', title: 'Prints being made', sub: made, act: 'prints' });
-  return jobs.find((j) => j.state === 'you') ?? jobs[0] ?? { state: 'done', title: 'Logos are ready', sub: '', act: 'open' };
+  return jobs.find((j) => j.state === 'you' && !j.soft) ?? jobs.find((j) => j.state === 'wait') ?? jobs[0] ?? { state: 'done', title: 'Logos are ready', sub: '', act: 'open' };
 }
-function make(o: BoardOrder, f: OrderFacts, before: boolean): Omit<Step, 'id'> {
+function make(o: BoardOrder, f: OrderFacts, before: boolean, unchecked: boolean): Omit<Step, 'id'> {
   const t = f.tp, s = t?.tp_status ?? '', who = t?.producer_name ?? 'the decorator', third = f.scope === 'third_party';
   if (['ready_for_dispatch', 'dispatched'].includes(o.order_status)) return { state: 'done', title: 'Made', sub: '', act: 'open' };
   if (o.order_status === 'quality_check') return { state: 'you', title: 'Quality check', sub: 'Made, and waiting to be checked', act: 'qc' };
@@ -72,13 +73,13 @@ function make(o: BoardOrder, f: OrderFacts, before: boolean): Omit<Step, 'id'> {
   }
   if (o.order_status === 'in_production') return { state: 'wait', title: 'Being made', sub: 'On the floor', act: 'production' };
   if (o.decoration_methods.length === 0) return { state: 'skip', title: 'Nothing to make', sub: '', act: 'open' };
-  if (before) return { state: 'go', title: third ? 'Ready for a decorator' : 'Ready to make', sub: 'Stock and logos are here', act: third ? 'send' : 'production' };
+  if (before) return { state: 'go', title: third ? 'Ready for a decorator' : 'Ready to make', sub: unchecked ? 'Its artwork is not approved yet' : 'Stock and logos are here', act: third ? 'send' : 'production' };
   return { state: 'todo', title: third ? 'Not sent yet' : 'Not started', sub: '', act: third ? 'send' : 'production' };
 }
 
 export function stepsFor(o: BoardOrder, f: OrderFacts): Step[] {
-  const over = (s: StepState) => s === 'done' || s === 'skip';
-  const a = stock(o, f), b = artwork(o, f), c = prep(o, f), d = make(o, f, over(a.state) && over(b.state) && over(c.state));
+  const over = (s: Omit<Step, 'id'>) => s.state === 'done' || s.state === 'skip' || s.soft === true;   // artwork nobody has approved never holds an order up
+  const a = stock(o, f), b = artwork(o, f), c = prep(o, f), d = make(o, f, over(a) && over(b) && over(c), b.soft === true || c.soft === true);
   const ready = o.order_status === 'ready_for_dispatch', plain = d.state === 'skip' && a.state === 'done';
   const e: Omit<Step, 'id'> = ready ? { state: 'go', title: 'Ready to send', sub: 'Pack it and print the label', act: 'dispatch' } : o.order_status === 'dispatched' ? { state: 'done', title: 'Sent', sub: '', act: 'open' }
     : plain ? { state: 'go', title: 'Nothing to make', sub: 'It can go straight to packing', act: 'open' } : { state: 'todo', title: 'Not yet', sub: '', act: 'dispatch' };
@@ -93,7 +94,7 @@ export function nextFor(o: BoardOrder, f: OrderFacts, steps: Step[] = stepsFor(o
   if (o.order_status === 'on_hold' || o.order_status === 'blocked') return { at: 'stock', bucket: 'you', title: o.order_status === 'on_hold' ? 'On hold' : 'Blocked', sub: o.status_reason ?? 'No reason is recorded', act: 'open', others: 0 };
   const send = steps[4], made = steps[3];
   if (o.order_status === 'ready_for_dispatch') return say(send);
-  if (made.state === 'you' || made.state === 'wait' || (made.state === 'go' && f.tp?.tp_status)) return say(made);
+  if (made.state === 'you' || made.state === 'wait' || made.state === 'go') return say(made);
   const s = mine[0] ?? steps.find((x) => x.state === 'go') ?? steps.find((x) => x.state === 'wait');
   return s ? say(s) : { at: 'stock', bucket: 'wait', title: 'Nothing to do yet', sub: '', act: 'open', others: 0 };
 }
