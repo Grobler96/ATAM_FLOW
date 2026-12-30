@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v144', date: '2026-12-30', status: 'built', areas: ['Making', 'Pack and send'], title: 'Finished orders go to packing',
+  { v: 'v144', date: '2026-12-30', status: 'built', pr: 203, areas: ['Making', 'Pack and send'], title: 'Finished orders go to packing',
     summary: 'Daniel found this. Pressing Finished on a job saved it as made, but the order never reached Pack and send. Now it does.',
     changes: ['When the last job on an order is finished in Flow, the order goes to Pack and send straight away.', 'An order with another job still to do waits until that is finished too.', 'Orders that are packed by person go to that step first.', 'If fewer were made than ordered, the order shows under Can\'t go yet with how many were made and why. A manager can still send it.', 'A made order stays in packing if its status changes in DecoNetwork afterwards.'],
     watch: 'Only press Finished when the garments are really made. DecoNetwork still needs to be marked as shipped by hand.' },
