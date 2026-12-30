@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderLineRow } from '../data/types';
 import { allIn, boxGap, boxLines, boxList, boxTiles, fewer, share, step, type Boxed, type DeliveryFacts } from './boxes';
-import { brandOf, deliveryNoteHtml, noteRows, type NoteOrder } from './deliveryNote';
+import { deliveryNoteHtml, isHhGlobal, noteRows, type NoteOrder } from './deliveryNote';
 import { parcelLabelHtml, type ParcelRow } from './dispatch';
 
 const line = (id: string, o: Partial<OrderLineRow> = {}): OrderLineRow => ({ id, order_id: 'o', sku: 'COAT-L', product_name: 'Winter coat', colour: 'Navy', size: 'L', qty_required: 10, qty_produced: 0, qty_shipped: 0, decoration_methods: [], decoration_placement: null, stitches_per_piece: null, deco_line_id: 'd' + id, qty_allocated_on_hand: 0, qty_allocated_incoming: 0, qty_shortage: 0, ...o });
@@ -47,11 +47,17 @@ describe('the label and the delivery note', () => {
     expect(h).not.toContain('PO number'); expect(h).toContain('&lt;i&gt;Job&lt;/i&gt;'); expect(h.split('Bill Co')).toHaveLength(3); expect(deliveryNoteHtml({ ...order, customer_po: 'PO-7' }, [], [], f)).toContain('PO-7');
     expect(deliveryNoteHtml(order, [line('a')], [parcel(1, 1)], null)).not.toContain('Billing address');
   });
-  it('uses the right name for each store, and nobody’s for HH Global', () => {
-    expect([brandOf('Johnstones Decorating Centre', 'jdc.cpiworkwear.co.uk'), brandOf('CPI - PPG Promo Gift Portal', 'opppg.cpi.co.uk'), brandOf('CPI Corporate Solutions', 'hhg.cpiworkwear.co.uk'), brandOf('HH Global Uniform Portal', null), brandOf('Atam Workwear Order Portal', 'op.atamworkwear.co.uk'), brandOf('Bill Plant Shop', 'billplantshop.co.uk'), brandOf('Johnstones Decorating Centre', null), brandOf(null, null)]).toEqual(['cpi', 'cpi', 'none', 'none', 'atam', 'atam', 'cpi', 'atam']);
-    const h = deliveryNoteHtml(order, [line('a')], [parcel(1, 1)], { seller: { store: 'CPI Corporate Solutions', domain: 'hhg.cpiworkwear.co.uk', company: 'CPI Corporate Solutions', street: '1 First Avenue' } }); expect(h).not.toMatch(/CPI|cpi|First Avenue|<img/);
-    const atam = { store: 'Atam Workwear', domain: 'atamworkwear.co.uk', company: 'CPI ta Atam Workwear', street: '1 First Avenue' };   // the same customer ordering on the main store
-    for (const [customer_name, billing] of [['HH Associates Ltd', null], ['Dev', { company: 'HH Associates Ltd' }], ['Dev', { email: 'dev@hhglobal.com' }]] as const) expect(deliveryNoteHtml({ ...order, customer_name }, [line('a')], [parcel(1, 1)], { seller: atam, billing })).not.toMatch(/atam|CPI|First Avenue|<img/i);
-    expect(brandOf('Atam Workwear', 'atamworkwear.co.uk', 'HHH Builders', 'Acme')).toBe('atam');
+  it('is the atam note for every store', () => {
+    for (const seller of [{ store: 'Johnstones Decorating Centre', domain: 'jdc.cpiworkwear.co.uk', company: 'CPI Corporate Solutions' }, { store: 'CPI - PPG Promo Gift Portal', domain: 'opppg.cpi.co.uk' }, { store: 'Bill Plant Shop', domain: 'billplantshop.co.uk' }, null]) {
+      const h = deliveryNoteHtml(order, [line('a')], [parcel(1, 1)], { seller, billing: { company: 'Bill Co' } }); expect(h).toContain('alt="atam Workwear"'); expect(h).toContain('CPI Trading As Atam Workwear'); expect(h).toContain('atamworkwear.co.uk'); expect(h).toContain('Billing address'); expect(h).not.toMatch(/CPI Corporate|cpiworkwear|billplantshop/);
+    }
+    expect(isHhGlobal('Atam Workwear', 'atamworkwear.co.uk', 'HHH Builders', 'Acme')).toBe(false);
+  });
+  it('has nothing of ours and no billing address for HH Global, whichever store it came from', () => {
+    const own = { store: 'CPI Corporate Solutions', domain: 'hhg.cpiworkwear.co.uk', company: 'CPI Corporate Solutions', street: '1 First Avenue' }, main = { store: 'Atam Workwear', domain: 'atamworkwear.co.uk', company: 'CPI ta Atam Workwear', street: '1 First Avenue' }, addr = { name: 'Pat Payer', street: '9 Bill Street', phone: '01977 000000' };
+    for (const [customer_name, seller, billing] of [['Dev', own, addr], ['HH Associates Ltd', main, addr], ['Dev', main, { ...addr, company: 'HH Associates Ltd' }], ['Dev', main, { ...addr, email: 'dev@hhglobal.com' }], ['HH Global', null, addr]] as const) {
+      const h = deliveryNoteHtml({ ...order, customer_name }, [line('a')], [parcel(1, 1)], { seller, billing }); expect(h).not.toMatch(/atam|CPI|First Avenue|<img|Billing|Pat Payer|Bill Street|01977|hhglobal/i); expect(h).toContain('Delivery address'); expect(h).toContain('Leeds');
+      expect(deliveryNoteHtml({ ...order, customer_name }, [line('a')], [parcel(1, 1, { ship_to: null })], { seller, billing })).toContain('No address: check the order');
+    }
   });
 });
