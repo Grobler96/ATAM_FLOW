@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v146', date: '2026-12-30', status: 'built', areas: ['Pack and send'], title: 'Choose what goes in each box, and print a delivery note',
+  { v: 'v146', date: '2026-12-30', status: 'built', pr: 207, areas: ['Pack and send'], title: 'Choose what goes in each box, and print a delivery note',
     summary: 'Daniel asked for this. An order can go in as many boxes as it needs, each label says what is in its box, and there is a delivery note to put in with it.',
     changes: ['Say how many boxes there are, then tap the box each item goes in.', 'An item can be split. Ten coats can go five in box 1 and five in box 2.', 'You cannot finish while an item has no box or a box is empty. It says which.', 'Each label says Box 1 of 2 and lists what is in that box.', 'Print the delivery note shows once an order is packed. It is laid out like the DecoNetwork one, with a column for the box.', 'The delivery address is always on it, even when it is the same as the billing address. The PO number is left off when there is none.', 'The logo and address follow the store the order came from. HH Global orders have none.', 'If only part of an order can go, you choose how many of each are going, and the note says it is part of the order.', 'After packing, the page stays on that order.'],
     watch: 'Orders packed before this, or packed from the list, have no box contents saved, so the box column is blank to fill in by hand. Please print one label and one note on the real printers and check them.' },
