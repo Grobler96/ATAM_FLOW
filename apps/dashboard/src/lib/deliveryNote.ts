@@ -15,11 +15,13 @@ export interface NoteRow { sku: string; product: string; size: string; colour: s
 const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const day = (iso: string | null | undefined) => { const d = iso ? new Date(iso) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }) : ''; };
 
-// Whose name goes on it. HH Global orders go out with nobody's: no logo, name, address or web address.
+// Whose name goes on it. HH Global orders go out with nobody's: no logo, name, address or web address (Daniel, 30 December).
+// They mostly come from HH's own store, but some are placed on the main atam one, so who is paying counts too.
 export type Brand = 'atam' | 'cpi' | 'none';
-export function brandOf(store: string | null | undefined, domain: string | null | undefined): Brand {
+const isHh = (who: string | null | undefined) => /^\s*hh (global|associates)\b|@hhglobal\./i.test(who ?? '');
+export function brandOf(store: string | null | undefined, domain: string | null | undefined, ...payers: (string | null | undefined)[]): Brand {
   const s = (store ?? '').toLowerCase(), d = (domain ?? '').toLowerCase();
-  if (/^hhg\./.test(d) || /\bhh global\b/.test(s)) return 'none';
+  if (payers.some(isHh) || /^hhg\./.test(d) || /\bhh global\b/.test(s)) return 'none';
   if (d) return /(^|\.)cpi(workwear)?\./.test(d) ? 'cpi' : 'atam';
   return /\bcpi\b|johnstone/.test(s) ? 'cpi' : 'atam';
 }
@@ -39,7 +41,7 @@ export function noteRows(lines: readonly OrderLineRow[], parcels: readonly Parce
 }
 
 export function deliveryNoteHtml(o: NoteOrder, lines: readonly OrderLineRow[], parcels: readonly ParcelRow[], facts: DeliveryFacts | null, logos = { atam, cpi, portal }): string {
-  const s = facts?.seller, brand = brandOf(s?.store ?? o.store_name, s?.domain), rows = noteRows(lines, parcels, facts), total = rows.reduce((n, r) => n + r.qty, 0), ordered = lines.reduce((n, l) => n + l.qty_required, 0), boxes = parcels.length;
+  const s = facts?.seller, brand = brandOf(s?.store ?? o.store_name, s?.domain, o.customer_name, facts?.billing?.company, facts?.billing?.email), rows = noteRows(lines, parcels, facts), total = rows.reduce((n, r) => n + r.qty, 0), ordered = lines.reduce((n, l) => n + l.qty_required, 0), boxes = parcels.length;
   const ours = brand === 'none' ? [] : [s?.company || (brand === 'cpi' ? 'CPI Corporate Solutions' : 'CPI Trading As Atam Workwear'), ...(s?.street ? partyLines({ ...s, name: null, company: null }) : ['1 First Avenue', 'Sherburn Industrial Park', 'Leeds', 'LS25 6PD', 'United Kingdom']), ...(s?.domain ? [s.domain] : [])];
   const coll = parcels[0]?.kind === 'collection', bill = partyLines(facts?.billing), to = addressLines(parcels[0]?.ship_to), ship = to.length ? to : partyLines(facts?.shipping).length ? partyLines(facts?.shipping) : bill;
   const meta: [string, string | null | undefined][] = [['PO number', parcels[0]?.customer_po ?? o.customer_po], ['Date', day(o.order_date)], ['Dispatch by', day(o.due_date)], ['Delivery', parcels[0]?.shipping_method ?? o.shipping_method], ['Job name', facts?.job]];

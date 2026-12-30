@@ -50,5 +50,8 @@ describe('the label and the delivery note', () => {
   it('uses the right name for each store, and nobody’s for HH Global', () => {
     expect([brandOf('Johnstones Decorating Centre', 'jdc.cpiworkwear.co.uk'), brandOf('CPI - PPG Promo Gift Portal', 'opppg.cpi.co.uk'), brandOf('CPI Corporate Solutions', 'hhg.cpiworkwear.co.uk'), brandOf('HH Global Uniform Portal', null), brandOf('Atam Workwear Order Portal', 'op.atamworkwear.co.uk'), brandOf('Bill Plant Shop', 'billplantshop.co.uk'), brandOf('Johnstones Decorating Centre', null), brandOf(null, null)]).toEqual(['cpi', 'cpi', 'none', 'none', 'atam', 'atam', 'cpi', 'atam']);
     const h = deliveryNoteHtml(order, [line('a')], [parcel(1, 1)], { seller: { store: 'CPI Corporate Solutions', domain: 'hhg.cpiworkwear.co.uk', company: 'CPI Corporate Solutions', street: '1 First Avenue' } }); expect(h).not.toMatch(/CPI|cpi|First Avenue|<img/);
+    const atam = { store: 'Atam Workwear', domain: 'atamworkwear.co.uk', company: 'CPI ta Atam Workwear', street: '1 First Avenue' };   // the same customer ordering on the main store
+    for (const [customer_name, billing] of [['HH Associates Ltd', null], ['Dev', { company: 'HH Associates Ltd' }], ['Dev', { email: 'dev@hhglobal.com' }]] as const) expect(deliveryNoteHtml({ ...order, customer_name }, [line('a')], [parcel(1, 1)], { seller: atam, billing })).not.toMatch(/atam|CPI|First Avenue|<img/i);
+    expect(brandOf('Atam Workwear', 'atamworkwear.co.uk', 'HHH Builders', 'Acme')).toBe('atam');
   });
 });

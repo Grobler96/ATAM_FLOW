@@ -59,6 +59,6 @@ export async function printParcelLabels(parcels: ParcelRow[], format: PrintForma
   const page = format === 'thermal' ? '@page{size:100mm 150mm;margin:0}' : '@page{size:A4;margin:8mm}';
   const body = format === 'A4' ? `<div style="display:grid;grid-template-columns:repeat(2,95mm);gap:4mm">${parts.join('')}</div>` : parts.join('');
   const w = window.open('', '_blank', 'width=900,height=700'); if (!w) return false;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>ATAM_FLOW courier labels</title><style>${page}${PRINT_CSS}${LABEL_CSS}${DSP_CSS}</style></head><body>${body}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250)}<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Labels</title><style>${page}${PRINT_CSS}${LABEL_CSS}${DSP_CSS}</style></head><body>${body}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250)}<\/script></body></html>`);
   w.document.close(); return true;
 }
