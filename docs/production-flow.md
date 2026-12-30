@@ -11,7 +11,7 @@ Built 3 Dec 2026 from Daniel's "Flow Production Question". The database change i
 | In progress | A job on the order is running (a decorator pressed Start), or the order is in production at a third-party producer. Flow does not change the order's own status when an in-house job starts; only the job changes |
 | Quality check | A quality check is pending |
 | Person packing | **New.** Finished, needs person packing, not yet packed |
-| Dispatch | **Renamed from Complete.** Finished and ready to go out: DecoNetwork says production is complete (status 2, "Ready for shipping"), or a third-party order has come back and been checked. This is the same state the Dispatch page works from |
+| Dispatch | **Renamed from Complete.** Finished and ready to go out: DecoNetwork says production is complete (status 2, "Ready for shipping"), every job on it has been finished in Flow, or a third-party order has come back and been checked. This is the same state the Dispatch page works from |
 
 ## Person packing
 - Which orders need it is decided by the existing order tag **Requires person packing** (the "Uniform For" field has names on it; the tag carries the number of names). Nothing new to set up. Last checked on the live data (21 Nov): 92 of 256 orders carried it, so most name-personalised orders will pass through this step.

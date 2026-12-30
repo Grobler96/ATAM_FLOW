@@ -16,6 +16,10 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
+  { v: 'v144', date: '2026-12-30', status: 'built', areas: ['Making', 'Pack and send'], title: 'Finished orders go to packing',
+    summary: 'Daniel found this. Pressing Finished on a job saved it as made, but the order never reached Pack and send. Now it does.',
+    changes: ['When the last job on an order is finished in Flow, the order goes to Pack and send straight away.', 'An order with another job still to do waits until that is finished too.', 'Orders that are packed by person go to that step first.', 'If fewer were made than ordered, the order shows under Can\'t go yet with how many were made and why. A manager can still send it.', 'A made order stays in packing if its status changes in DecoNetwork afterwards.'],
+    watch: 'Only press Finished when the garments are really made. DecoNetwork still needs to be marked as shipped by hand.' },
   { v: 'v143', date: '2026-12-29', status: 'live', pr: 201, areas: ['Orders', 'Making', 'Pack and send'], title: 'Artwork no longer stops an order',
     summary: 'Daniel asked for this. An order with artwork missing or not approved can now be made, packed and sent. Flow still says the artwork needs a look.',
     changes: ['Pack and send no longer says an order can\'t go because its artwork is not approved, as it did on 637158.', 'An order with its stock and prints here says Ready to make, with a note if its artwork is not approved yet.', 'On Getting ready, orders whose design has not been checked are listed as ready, and it says so.', 'Prints that have not been made, a swatch that is out, and everything else that stops an order work as before.'],
