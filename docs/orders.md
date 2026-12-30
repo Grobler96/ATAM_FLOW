@@ -21,6 +21,8 @@ Each step is done, needs a person, waiting, ready, not yet, or not needed.
 
 The one thing shown is, in order: in the holding pen; on hold or blocked; ready to send; being made, checked or with a decorator; the first step that needs a person; what can start; what we are waiting for. Once an order is being made, its earlier steps count as finished whatever their records say.
 
+A packed order says so, and what it is waiting for; once it has left it says it has gone until DecoNetwork marks it shipped. This comes from `ui_dispatch_queue`.
+
 The buttons only open the screen that already does the job. Someone whose role cannot do it gets "Open order".
 
 ## The picture

@@ -61,6 +61,15 @@ describe('the five steps and the next thing to do', () => {
     const r = o({ order_status: 'ready_for_dispatch' }), x = f({ art: art(3, 'not_approved'), prep: prep('amber', 'red') });
     expect(states(r, x)).toBe('done done done done go'); expect(nextFor(r, x)).toMatchObject({ at: 'send', bucket: 'go', act: 'dispatch', others: 0 });
   });
+  it('says when it is packed, and when it has gone', () => {
+    const r = o({ order_status: 'ready_for_dispatch' }), s = (stage: 'ready' | 'packed' | 'with_courier', shipping_method: string, parcels = 1, parcels_printed = parcels) => f({ sending: { stage, is_collection: false, shipping_method, parcels, parcels_printed } });
+    expect(nextFor(r, s('ready', 'DPD Next Working Day Delivery'))).toMatchObject({ title: 'Ready to send', act: 'dispatch' });
+    expect(nextFor(r, s('packed', 'Collect From Us', 1, 0))).toMatchObject({ at: 'send', bucket: 'wait', title: 'Packed, waiting for collection', sub: 'Its label is not printed yet', act: 'packed' });
+    expect(nextFor(r, s('packed', 'DPD Next Working Day Delivery', 3, 1))).toMatchObject({ title: 'Packed, waiting for the courier', sub: '2 of 3 labels are not printed yet' });
+    expect(nextFor(r, s('packed', 'Collated Delivery'))).toMatchObject({ title: 'Packed, waiting to be sent', sub: '' });
+    expect(nextFor(r, s('with_courier', 'Collect From Us'))).toMatchObject({ bucket: 'wait', title: 'Gone, the customer has it', sub: 'Mark it as shipped in DecoNetwork' });
+    expect(nextFor(o({ order_status: 'on_hold', status_reason: 'Customer rang' }), s('packed', 'Collect From Us')).title).toBe('On hold');
+  });
   it('skips what an undecorated order does not need', () => {
     expect(states(o({ decoration_methods: [], order_status: 'ready_for_production' }), f({ art: undefined, prep: null }))).toBe('done skip skip skip go');
     expect(states(o({ decoration_methods: [] }), f({ art: undefined, prep: null }))).toBe('you skip skip skip todo');

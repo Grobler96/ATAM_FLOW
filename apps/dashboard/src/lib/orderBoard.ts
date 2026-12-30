@@ -2,24 +2,27 @@ import type { ArtworkStatusRow, OrderLineRow, OrderRow, TpOrderRow } from '../da
 import type { BuyingRow } from './buying';
 import type { PreprodRow } from './preproduction';
 import { compareSizes, kindOf, readTitle, sizeLabel, type Shape } from './catalogueBrowse';
+import type { QueueRow } from './dispatch';
 import { plural } from './domain';
+import { wayOf, type Way } from './sending';
 
 // Where each open order has got to, in five steps, and the one thing to do next. Worked out from what Flow already holds; nothing here changes an order.
 export type StepId = 'stock' | 'artwork' | 'prep' | 'make' | 'send';
 // you = someone here has to act; wait = it is with a supplier, printer, machine or decorator; go = everything before it is finished; todo = not yet; skip = this order does not need it
 export type StepState = 'done' | 'you' | 'wait' | 'go' | 'todo' | 'skip';
-export type Act = 'match' | 'po' | 'bookin' | 'release' | 'artwork' | 'logo' | 'prints' | 'production' | 'send' | 'movements' | 'qc' | 'dispatch' | 'pen' | 'open';
+export type Act = 'match' | 'po' | 'bookin' | 'release' | 'artwork' | 'logo' | 'prints' | 'production' | 'send' | 'movements' | 'qc' | 'dispatch' | 'packed' | 'pen' | 'open';
 // soft = worth doing, but the order can be made without it
 export interface Step { id: StepId; state: StepState; title: string; sub: string; act: Act; soft?: boolean }
 export interface Next { at: StepId; bucket: 'you' | 'wait' | 'go'; title: string; sub: string; act: Act; others: number }
 
 export const STEPS: { id: StepId; label: string }[] = [{ id: 'stock', label: 'Stock' }, { id: 'artwork', label: 'Artwork' }, { id: 'prep', label: 'Logo prep' }, { id: 'make', label: 'Make' }, { id: 'send', label: 'Send' }];
 export const STATE_WORDS: Record<StepState, string> = { done: 'done', you: 'needs you', wait: 'waiting', go: 'ready', todo: 'not yet', skip: 'not needed' };
-export const ACT_LABEL: Record<Act, string> = { match: 'Link supplier', po: 'Create PO', bookin: 'Book in', release: 'Open order', artwork: 'Check artwork', logo: 'Check the logo', prints: 'Open prints', production: 'Open production', send: 'Send to decorator', movements: 'Open consignment', qc: 'Record the check', dispatch: 'Pack', pen: 'See why', open: 'Open order' };
+export const ACT_LABEL: Record<Act, string> = { match: 'Link supplier', po: 'Create PO', bookin: 'Book in', release: 'Open order', artwork: 'Check artwork', logo: 'Check the logo', prints: 'Open prints', production: 'Open production', send: 'Send to decorator', movements: 'Open consignment', qc: 'Record the check', dispatch: 'Pack', packed: 'See where it is', pen: 'See why', open: 'Open order' };
 
 export interface OrderFacts {
   scope: string; buying?: BuyingRow; noSupplier: number; po?: { expected: string | null; late: boolean } | null;
   art?: ArtworkStatusRow; prep?: PreprodRow | null; logosToReview: number; swatchesOut: number; tp?: TpOrderRow | null; inPen: boolean;
+  sending?: Pick<QueueRow, 'stage' | 'is_collection' | 'shipping_method' | 'parcels' | 'parcels_printed'>;
 }
 export type BoardOrder = Pick<OrderRow, 'order_status' | 'decoration_methods' | 'units_needed' | 'units_short' | 'status_reason'>;
 
@@ -77,11 +80,19 @@ function make(o: BoardOrder, f: OrderFacts, before: boolean, unchecked: boolean)
   return { state: 'todo', title: third ? 'Not sent yet' : 'Not started', sub: '', act: third ? 'send' : 'production' };
 }
 
+// An order that has been packed, and one that has left but is not marked as shipped in DecoNetwork yet.
+const PACKED: Record<Way, string> = { collection: 'Packed, waiting for collection', courier: 'Packed, waiting for the courier', local: 'Packed, waiting for delivery', collated: 'Packed, waiting to be sent' };
+const LEFT: Record<Way, string> = { collection: 'Gone, the customer has it', courier: 'Gone with the courier', local: 'Gone out for delivery', collated: 'Gone, it has been sent' };
+function packed(s: OrderFacts['sending']): Omit<Step, 'id'> | null {
+  if (s?.stage === 'with_courier') return { state: 'wait', title: LEFT[wayOf(s)], sub: 'Mark it as shipped in DecoNetwork', act: 'packed' };
+  if (s?.stage !== 'packed') return null;
+  const left = s.parcels - s.parcels_printed; return { state: 'wait', title: PACKED[wayOf(s)], sub: left > 0 ? (s.parcels === 1 ? 'Its label is not printed yet' : `${left} of ${s.parcels} labels are not printed yet`) : '', act: 'packed' };
+}
 export function stepsFor(o: BoardOrder, f: OrderFacts): Step[] {
   const over = (s: Omit<Step, 'id'>) => s.state === 'done' || s.state === 'skip' || s.soft === true;   // artwork nobody has approved never holds an order up
   const a = stock(o, f), b = artwork(o, f), c = prep(o, f), d = make(o, f, over(a) && over(b) && over(c), b.soft === true || c.soft === true);
   const ready = o.order_status === 'ready_for_dispatch', plain = d.state === 'skip' && a.state === 'done';
-  const e: Omit<Step, 'id'> = ready ? { state: 'go', title: 'Ready to send', sub: 'Pack it and print the label', act: 'dispatch' } : o.order_status === 'dispatched' ? { state: 'done', title: 'Sent', sub: '', act: 'open' }
+  const e: Omit<Step, 'id'> = ready ? packed(f.sending) ?? { state: 'go', title: 'Ready to send', sub: 'Pack it and print the label', act: 'dispatch' } : o.order_status === 'dispatched' ? { state: 'done', title: 'Sent', sub: '', act: 'open' }
     : plain ? { state: 'go', title: 'Nothing to make', sub: 'It can go straight to packing', act: 'open' } : { state: 'todo', title: 'Not yet', sub: '', act: 'dispatch' };
   return [{ id: 'stock', ...a }, { id: 'artwork', ...b }, { id: 'prep', ...c }, { id: 'make', ...d }, { id: 'send', ...e }];
 }
