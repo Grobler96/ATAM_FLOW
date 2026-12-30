@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v147', date: '2026-12-30', status: 'built', pr: 209, areas: ['Pack and send'], title: 'One delivery note for everyone, and a plain one for HH Global',
+  { v: 'v147', date: '2026-12-30', status: 'live', pr: 209, areas: ['Pack and send'], title: 'One delivery note for everyone, and a plain one for HH Global',
     summary: 'Every delivery note is now the atam one, whichever store the order came from. HH Global is the exception: nothing of ours on it at all.',
     changes: ['Orders from the CPI stores get the atam delivery note, with the atam logo, address and web address. There is no separate CPI one any more.', 'HH Global notes have no logo, name or address of ours and no billing address. They still show the delivery address, PO number and items.', 'This works even when an HH Global order is placed on the main Atam Workwear store, like 636935.', 'The label print window no longer has our name in its title, which some browsers print at the top of the page.'] },
   { v: 'v146', date: '2026-12-30', status: 'live', pr: 207, areas: ['Pack and send'], title: 'Choose what goes in each box, and print a delivery note',
