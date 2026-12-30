@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v147', date: '2026-12-30', status: 'built', areas: ['Pack and send'], title: 'HH Global never sees our name on a delivery note',
+  { v: 'v147', date: '2026-12-30', status: 'built', pr: 209, areas: ['Pack and send'], title: 'HH Global never sees our name on a delivery note',
     summary: 'Daniel confirmed HH Global orders go out with no logo and no mention of us. That already worked for orders from their own store. Now it works wherever the order was placed.',
     changes: ['An HH Global order placed on the main Atam Workwear store, like 636935, has no logo, name or address of ours on its delivery note.', 'The label print window no longer has our name in its title, which some browsers print at the top of the page.'] },
   { v: 'v146', date: '2026-12-30', status: 'live', pr: 207, areas: ['Pack and send'], title: 'Choose what goes in each box, and print a delivery note',
