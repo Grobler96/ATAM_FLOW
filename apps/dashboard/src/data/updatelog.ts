@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v145', date: '2026-12-30', status: 'built', areas: ['Orders', 'Command Centre'], title: 'Orders says when an order is packed and when it has gone',
+  { v: 'v145', date: '2026-12-30', status: 'built', pr: 205, areas: ['Orders', 'Command Centre'], title: 'Orders says when an order is packed and when it has gone',
     summary: 'Daniel packed an order and could not tell where it went. Orders still said to pack it. Now it says what has happened to it.',
     changes: ['A packed order says Packed, and what it is waiting for: collection, the courier, delivery or to be sent.', 'It says if its label is not printed yet.', 'Once it has left it says Gone, with a reminder to mark it as shipped in DecoNetwork.', 'The button opens the order on Pack and send.', 'The Command Centre no longer lists a packed order as one to pack.'] },
   { v: 'v144', date: '2026-12-30', status: 'live', pr: 203, areas: ['Making', 'Pack and send'], title: 'Finished orders go to packing',
