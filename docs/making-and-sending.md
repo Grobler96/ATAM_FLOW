@@ -22,7 +22,7 @@ Links to one decorator (`#/producers/<id>`) and one consignment (`#/producers/mo
 - **Counting** (`make_count`) shares the total across the orders in the job in turn, finishes each order when its last piece is made and starts the next. Finishing with fewer needs a reason.
 - **Finishing the last job moves the order to packing** (`flow.order_made_move`, run by a trigger on `flow.job_steps`). Every method on the order must have a finished job, and none of it may be out with a decorator. An order finished short appears under "Can't go yet" with the numbers and the reason; a manager can still send it. A later status change in DecoNetwork does not put a made order back in the queue. DecoNetwork saying production is complete moves an order too, as before.
 - **One person, two machines**: somebody running an embroidery machine can start a job on another embroidery machine. A machine still does one job at a time, and nobody can press and embroider at once.
-- **Packing** needs every size ticked. The ticks are not stored. Parcels, labels and hand-over use the same actions as before, so all their checks still apply.
+- **Packing** needs every size ticked, or a box for every item when there is more than one box (see `dispatch.md`). The ticks are not stored; what is in each box is. Parcels, labels and hand-over use the same actions as before, so all their checks still apply.
 - **Leave by** is the due date, less the decorator's days, less one day to get there, moved back to a working day.
 - **Presses**: one minute a print, only as a guide to what is coming.
 

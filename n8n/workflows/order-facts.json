@@ -1,0 +1,221 @@
+{
+  "name": "ATAM_FLOW · Order facts from DecoNetwork",
+  "nodes": [
+    {
+      "name": "Every hour (:55)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1,
+              "triggerAtMinute": 55
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pages to read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out = [];\nfor (let i = 0; i < 12; i++) out.push({ json: { offset: i * 100, limit: 100 } });\nreturn out;\n"
+      }
+    },
+    {
+      "name": "Read orders from DecoNetwork (read only)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://atamworkwear.co.uk/api/json/manage_orders/find",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "field",
+              "value": "5"
+            },
+            {
+              "name": "condition",
+              "value": "6"
+            },
+            {
+              "name": "date1",
+              "value": "={{ $now.minus({ days: 60 }).toFormat(\"yyyy-MM-dd'T'HH:mm:ss\") }}"
+            },
+            {
+              "name": "date2",
+              "value": "={{ $now.plus({ days: 30 }).toFormat(\"yyyy-MM-dd'T'HH:mm:ss\") }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.limit }}"
+            },
+            {
+              "name": "offset",
+              "value": "={{ $json.offset }}"
+            },
+            {
+              "name": "sortby",
+              "value": "5"
+            },
+            {
+              "name": "include_workflow_data",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Build order facts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out = [];\nconst seen = new Set();\nlet total = 0;\nconst text = (v, max = 300) => String(v === null || v === undefined ? '' : v).trim().slice(0, max);\nconst COUNTRY = { GB: 'United Kingdom', IE: 'Ireland' };\n// a name and address as the delivery note shows it\nconst party = (p) => (p ? { name: text([p.firstname, p.lastname].filter(Boolean).join(' ')), company: text(p.company), street: text(p.street), city: text(p.city), county: text(p.state), postcode: text(p.postcode), country: COUNTRY[p.country_code] || text(p.country_code), phone: text(p.ph_number), email: text(p.email) } : null);\nfor (const it of items) {\n  let p = it.json;\n  if (typeof p.data === 'string') { try { p = JSON.parse(p.data); } catch (e) { continue; } }\n  if (Number(p.total) > total) total = Number(p.total);\n  for (const o of (p.orders || [])) {\n    const id = String(o.order_id);\n    if (seen.has(id)) continue;\n    seen.add(id);\n    // a decoration is one process on one placement on one garment line, added up over the whole order;\n    // a placement with no process set yet still counts as one decoration\n    let decorations = 0;\n    const fields = {};\n    // DTF: one entry per placement that has a DTF process on a line, with the garments on the line that carry it.\n    // A placement repeated on the same line gets a number so the two are kept apart.\n    const dtf = [];\n    const seenKey = {};\n    // for the delivery note: the full title of each line, and who it is for\n    const lines = {};\n    for (const l of (o.order_lines || [])) {\n      const notes = [];\n      for (const v of (l.views || [])) for (const a of (v.areas || [])) {\n        decorations += Math.max(1, (a.processes || []).length);\n        if ((a.processes || []).some((pr) => String(pr.process).toUpperCase() === 'DTF')) {\n          const base = String(a.area_name || '').trim() || 'Placement';\n          const k = String(l.id) + '|' + base;\n          seenKey[k] = (seenKey[k] || 0) + 1;\n          dtf.push({ deco_line_id: String(l.id), area: seenKey[k] > 1 ? base + ' (' + seenKey[k] + ')' : base, qty: Number(l.qty) || 0 });\n        }\n      }\n      for (const f of (l.fields || [])) {\n        if (f.string_value === null || f.string_value === undefined) continue;\n        const val = String(f.string_value).trim();\n        const key = String(f.field_name || '').trim();\n        if (!val || !key) continue;\n        (fields[key] = fields[key] || []).push(val.slice(0, 200));\n        notes.push(key + ': ' + val.slice(0, 200));\n      }\n      if (Number(l.qty) > 0) lines[String(l.id)] = { title: text([l.product_code, l.decorated_product_name || l.product_name].filter(Boolean).join(' ')), note: notes.join(', ') };\n    }\n    const store = o.store || {};\n    const delivery = { job: text(o.job_name), billing: party(o.billing_details), shipping: party(o.shipping_details), seller: Object.assign({ store: text(store.name), domain: text(store.domain) }, party(store.owner), { name: null, email: null, phone: null }), lines };\n    out.push({ order_id: id, decoration_count: decorations, custom_fields: fields, dtf, delivery });\n  }\n}\nif (total > out.length) throw new Error('Read ' + out.length + ' of ' + total + ' orders: raise the number of pages so no order is missed.');\nreturn [{ json: { p_items: out, p_triggered_by: $execution.mode === 'production' ? 'schedule' : 'manual' } }];\n"
+      }
+    },
+    {
+      "name": "Save order facts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aobosyvlhgkxhjxkfzlz.supabase.co/rest/v1/rpc/flow_order_facts_ingest",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "name": "Fail loudly if not saved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = items[0] ? items[0].json : {};\nif (r.ok !== true) throw new Error('ATAM_FLOW order facts save failed: ' + (r.error || r.message || 'no detail'));\nreturn [{ json: { saved: r.saved, not_in_flow: r.not_in_flow, rejected: r.rejected } }];\n"
+      }
+    },
+    {
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every hour (:55)": {
+      "main": [
+        [
+          {
+            "node": "Pages to read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pages to read": {
+      "main": [
+        [
+          {
+            "node": "Read orders from DecoNetwork (read only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read orders from DecoNetwork (read only)": {
+      "main": [
+        [
+          {
+            "node": "Build order facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order facts": {
+      "main": [
+        [
+          {
+            "node": "Save order facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save order facts": {
+      "main": [
+        [
+          {
+            "node": "Fail loudly if not saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Pages to read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "VXZ5k3Gs17uVoJBS"
+  }
+}

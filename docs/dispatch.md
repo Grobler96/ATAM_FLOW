@@ -16,9 +16,19 @@ Readiness comes from the same completion check the rest of the system uses (`flo
 ## Packing and the courier label
 - **Pack and make labels:** number of parcels (1 to 20), optional weights, courier (defaults to the order's DecoNetwork shipping method), service, a note. Each parcel gets a label code like `DSP-636220-1of3`.
 - **Not ready?** Packing is refused with the reasons. A **manager or admin** can send it anyway with a written reason (5+ characters); that is audited (`dispatch_pack_override`) and shown on the parcel. Everyone else is told who can.
-- **The label** (thermal 100 × 150 mm or A4): the delivery address exactly as DecoNetwork has it, order number, customer PO, shipping method, weight, note, "Parcel 1 of 3", a Code 128 barcode and a QR code of the label code. A **collection** gets a big COLLECTION label with the customer's name and no address. Reprints say REPRINT.
+- **The label** (thermal 100 × 150 mm or A4): the delivery address exactly as DecoNetwork has it, order number, customer PO, shipping method, weight, note, "Box 1 of 3", what is in the box when that was recorded (up to nine rows, then "more. See the delivery note"), a Code 128 barcode and a QR code of the label code. A **collection** gets a big COLLECTION label with the customer's name and no address. Reprints say REPRINT.
 - **Printing:** after the print window, confirm "Yes, they printed". Printing again needs a reason. (Same rule as the warehouse labels.)
 - **Cancel packing** (reason required) before anything has left: the old labels become void, and a scan of one is refused ("This label was cancelled").
+
+## Boxes and the delivery note
+Asked for by Daniel, 30 December. On Pack and send (`#/dispatch`):
+- **One box:** tick each item, as before. Everything is saved as being in box 1.
+- **More than one box, or only part of the order can go:** each item gets a button per box, or a count per box when it is split. Items for different people stay separate, because the note says who each line is for. `public.dispatch_pack_boxes(order, boxes)` saves it: a list of boxes, each a list of `{line, qty}`. It checks the role (admin, manager, production, warehouse), that every line belongs to the order, that no box is empty and that the numbers add up, then calls `flow.dispatch_pack`, so every older check still applies. No override here: that stays on the list page.
+- `flow.dispatch_parcels.contents` keeps what was in the box when it was packed. It is null for parcels packed before this or from the list page.
+- **The delivery note** (`lib/deliveryNote.ts`, A4) prints separately from the labels because it is on different paper. When the boxes are known it lists only what is in them. Logo, name and address follow the DecoNetwork store: web addresses on cpiworkwear or cpi use CPI, HH Global (`hhg.`) has none, everything else is atam. The logos were taken from the two example notes.
+- Billing address, job name, full product titles, the store's own address and who each line is for come from `flow.delivery_facts` (view `ui_delivery_facts`, staff only), filled hourly by the Order facts job. Until that job has read an order, the note prints without them.
+- "Maximum delivery days" is on DecoNetwork's note but not in what DecoNetwork sends us, so it is left off.
+- Migration 137, tests `supabase/tests/boxes_test.sql`, `lib/boxes.test.ts` and the making and sending section of the e2e.
 
 ## Tracking
 Book the courier in the courier's own system, then type the tracking number against the order (every parcel, or one parcel). Stored per parcel; shown in the queue.
