@@ -14,7 +14,7 @@ export interface PenLogRow { id: number; at: string; case_key: string; order_ref
 // Same wording as flow.pen_defect_label in the database.
 export const DEFECT_LABEL: Record<string, string> = {
   no_address: 'No delivery address', no_due_date: 'No due date', no_shipping_method: 'No shipping method', no_lines: 'No order lines or units', no_decoration: 'Decoration process not recognised',
-  artwork: 'Artwork not ready', unknown_status: 'Unknown DecoNetwork status', not_synced: 'Not in ATAM_FLOW yet'
+  artwork: 'Artwork not ready', no_po: 'No PO number', unknown_status: 'Unknown DecoNetwork status', not_synced: 'Not in ATAM_FLOW yet'
 };
 export const defectLabel = (code: string) => DEFECT_LABEL[code] ?? code.replace(/_/g, ' ');
 
@@ -22,7 +22,7 @@ export const defectLabel = (code: string) => DEFECT_LABEL[code] ?? code.replace(
 export const DEFECT_FIX: Record<string, string> = {
   no_address: 'Add the delivery address on the order in DecoNetwork.', no_due_date: 'Set a due date on the order in DecoNetwork.', no_shipping_method: 'Choose a shipping method on the order in DecoNetwork.',
   no_lines: 'Check the order in DecoNetwork: it has no lines, or no units on its lines.', no_decoration: 'Fix the decoration process on the order lines in DecoNetwork.',
-  artwork: 'Get the artwork ready: see the Designs page.', unknown_status: 'DecoNetwork has a status ATAM_FLOW does not know yet. Tell an admin.', not_synced: 'It appears in ATAM_FLOW after the next order sync.'
+  artwork: 'Get the artwork ready: see the Designs page.', no_po: 'The customer must give a PO number. Type it in, write to them for it, or a manager can let the order go without one.', unknown_status: 'DecoNetwork has a status ATAM_FLOW does not know yet. Tell an admin.', not_synced: 'It appears in ATAM_FLOW after the next order sync.'
 };
 export const defectFix = (code: string) => DEFECT_FIX[code] ?? 'Check the order in DecoNetwork.';
 

@@ -6,15 +6,15 @@ import { money, plural } from './domain';
 // What the Command Centre says to do first. Every open order has one next thing (orderBoard.ts); orders with the same next thing make one job. Nothing here changes an order.
 export type Lens = '' | 'buy' | 'make' | 'send';
 export const LENSES: { id: Lens; label: string }[] = [{ id: '', label: 'Everything' }, { id: 'buy', label: 'Buying' }, { id: 'make', label: 'Making' }, { id: 'send', label: 'Sending' }];
-export type OrderJob = 'send' | 'plain' | 'qc' | 'problem' | 'collect' | 'out' | 'make' | 'art' | 'logo' | 'prints' | 'release' | 'match' | 'po' | 'hold';
-export type JobId = OrderJob | 'issues' | 'chase' | 'pen';
+export type OrderJob = 'send' | 'plain' | 'qc' | 'problem' | 'collect' | 'out' | 'shelf' | 'make' | 'art' | 'logo' | 'prints' | 'release' | 'match' | 'po' | 'hold';
+export type JobId = OrderJob | 'issues' | 'chase' | 'pen' | 'nopo';
 export type Go = { to: string; q?: Record<string, string> } | { say: string; detail: unknown } | 'look';
 export interface Job { id: JobId; lens: Lens; title: string; why: string; short: string; button: string; go: Go; acts: boolean; at: StepId | null; n: number }
 export interface CcRow { o: Pick<OrderRow, 'id' | 'order_ref' | 'is_overdue' | 'due_date' | 'total_units' | 'order_value' | 'status_reason'>; steps: { state: StepState }[]; next: Next }
 
 // Closest to out of the door first, then what frees up the most work.
-const ORDER: JobId[] = ['issues', 'send', 'plain', 'qc', 'problem', 'collect', 'out', 'make', 'art', 'logo', 'prints', 'release', 'match', 'po', 'chase', 'pen', 'hold'];
-const LENS_OF: Record<JobId, Lens> = { send: 'send', plain: 'send', qc: 'make', problem: 'make', collect: 'make', out: 'make', make: 'make', art: 'make', logo: 'make', prints: 'make', release: 'buy', match: 'buy', po: 'buy', chase: 'buy', hold: '', issues: '', pen: '' };
+const ORDER: JobId[] = ['issues', 'send', 'plain', 'qc', 'problem', 'collect', 'out', 'nopo', 'shelf', 'make', 'art', 'logo', 'prints', 'release', 'match', 'po', 'chase', 'pen', 'hold'];
+const LENS_OF: Record<JobId, Lens> = { send: 'send', plain: 'send', qc: 'make', problem: 'make', collect: 'make', out: 'make', shelf: 'make', make: 'make', art: 'make', logo: 'make', prints: 'make', release: 'buy', match: 'buy', po: 'buy', chase: 'buy', hold: '', issues: '', pen: '', nopo: '' };
 
 // Which job an order belongs to. Null when it is waiting on a delivery, a printer or a decorator, or is on hold for a reason somebody wrote down.
 export function jobOf(r: Pick<CcRow, 'next' | 'o'>): OrderJob | null {
@@ -22,7 +22,7 @@ export function jobOf(r: Pick<CcRow, 'next' | 'o'>): OrderJob | null {
   if (bucket === 'wait' || act === 'pen') return null;
   if (title === 'On hold' || title === 'Blocked') return r.o.status_reason ? null : 'hold';
   switch (act) {
-    case 'dispatch': return 'send'; case 'qc': return 'qc'; case 'match': return 'match'; case 'po': return 'po'; case 'release': return 'release'; case 'artwork': return 'art'; case 'prints': return 'prints'; case 'production': return 'make'; case 'send': return 'out';
+    case 'dispatch': return 'send'; case 'qc': return 'qc'; case 'match': return 'match'; case 'po': return 'po'; case 'release': return 'release'; case 'shelf': return 'shelf'; case 'artwork': return 'art'; case 'prints': return 'prints'; case 'production': return 'make'; case 'send': return 'out';
     case 'movements': return bucket === 'you' ? 'problem' : 'collect'; case 'logo': return 'logo';
     default: return at === 'prep' ? 'logo' : at === 'send' ? 'plain' : null;
   }
@@ -30,7 +30,7 @@ export function jobOf(r: Pick<CcRow, 'next' | 'o'>): OrderJob | null {
 
 // Problems the jobs already cover, so they are not counted twice.
 const COVERED = ['sync_stale', 'po_late', 'po_unacknowledged', 'order_hold_unexplained', 'order_at_risk', 'artwork_blocked', 'stock_shortage'];
-export interface Extra { exceptions: readonly ExceptionRow[]; latePos: number; pen: number; unmatched: number }
+export interface Extra { exceptions: readonly ExceptionRow[]; latePos: number; pen: number; noPo?: number; unmatched: number }
 
 export function jobsFor(rows: readonly CcRow[], x: Extra): Job[] {
   const by = new Map<OrderJob, CcRow[]>(); for (const r of rows) { const k = jobOf(r); if (k) by.set(k, [...(by.get(k) ?? []), r]); }
@@ -50,6 +50,7 @@ export function jobsFor(rows: readonly CcRow[], x: Extra): Job[] {
   add('problem', (n) => ({ title: `Sort a problem on ${n} at a decorator`, why: 'Something did not go to plan with the consignment.', short: 'Problem with the consignment', button: 'Open decorators', go: { to: 'producers' } }));
   add('collect', (n) => ({ title: `Send ${n} out to a decorator`, why: 'The consignment is made up. It only needs to leave.', short: 'Consignment is ready', button: 'Open decorators', go: { to: 'producers' } }));
   add('out', (n, l) => ({ title: `Book ${n} in with a decorator`, why: 'Everything it needs is here.', short: 'Ready to go out', button: 'Send to decorator', go: { say: 'send-to-producer', detail: { orders: l.map((r) => r.o.order_ref) } }, acts: true }));
+  add('shelf', (n, l) => ({ title: `Check the shelf for ${n}`, why: `DecoNetwork says ${it(l, 'its', 'their')} stock is in, so nothing was bought. Look before ${it(l, 'it is', 'they are')} made.`, short: 'In stock, says DecoNetwork', button: it(l, 'Open order', 'See the orders'), go: one(l, 'look') }));
   add('make', (n) => ({ title: `Start making ${n}`, why: 'Everything they need is here.', short: 'Ready to be made', button: 'Open production', go: { to: 'production' } }));
   add('art', (n, l) => { const stockIn = l.every((r) => r.steps[0].state === 'done'), approve = l.every((r) => r.next.title === 'Artwork not approved');
     return { title: `${approve ? 'Approve' : 'Sort'} the artwork on ${n}`, why: (stockIn ? `${it(l, 'Its', 'Their')} stock is here. ` : '') + `${it(l, 'It', 'They')} can carry on, but nobody has approved the artwork yet.`, short: stockIn ? 'Stock is already here' : 'It does not stop the order', button: 'Check artwork', go: l.length === 1 ? { to: 'artwork/' + l[0].o.order_ref.replace('#', '') } : { to: 'artwork' } }; });
@@ -59,6 +60,7 @@ export function jobsFor(rows: readonly CcRow[], x: Extra): Job[] {
   add('match', (n, l) => ({ title: x.unmatched ? `Match ${plural(x.unmatched, 'item')} to a supplier` : `Match the items on ${n}`, why: `${value(l) > 0 && value(l) === most ? 'This frees up the most work' : 'This frees up'}: ${n}${value(l) > 0 ? ` worth ${money(value(l))}` : ''}. Flow suggests a match for you to check.`, short: `Holding up ${n}${value(l) > 0 ? `, ${money(value(l))}` : ''}`, button: 'Match items', go: { to: 'catalogue/match' } }));
   add('po', (n, l) => ({ title: `Order the stock for ${n}`, why: `${plural(l.reduce((t, r) => t + r.o.total_units, 0), 'item')}${value(l) > 0 ? `, for ${money(value(l))} of work` : ''}. Every one has a supplier, so Flow can write the purchase orders for you to check.`, short: 'Every item has a supplier', button: 'Create POs', go: { say: 'create-po', detail: l.map((r) => r.o.id) }, acts: true }));
   if (x.latePos) out.push({ id: 'chase', lens: 'buy', title: `Chase ${plural(x.latePos, 'late delivery', 'late deliveries')}`, why: 'Flow writes the message. You read it and send it.', short: 'Flow writes the message, you send it', button: 'Read drafts', go: { to: 'purchasing', q: { view: 'late' } }, acts: false, at: null, n: x.latePos, urgent: false });
+  if (x.noPo) out.push({ id: 'nopo', lens: '', title: `Get a PO number for ${plural(x.noPo, 'order')}`, why: `${x.noPo === 1 ? 'It is' : 'They are'} in the holding pen until the customer gives one. Type it in, write to them for it, or let the order go.`, short: 'Held until the customer gives one', button: 'Open pen', go: { to: 'pen' }, acts: false, at: null, n: x.noPo, urgent: false });
   if (x.pen) out.push({ id: 'pen', lens: '', title: 'Sort the holding pen', why: `${plural(x.pen, 'order')} ${x.pen === 1 ? 'is' : 'are'} being kept back until the details are fixed.`, short: `${plural(x.pen, 'order')} kept back until fixed`, button: 'Open pen', go: { to: 'pen' }, acts: false, at: null, n: x.pen, urgent: false });
   const held = x.exceptions.find((e) => e.type_code === 'order_hold_unexplained');
   add('hold', (n, l) => ({ title: `Say why ${n} ${it(l, 'is', 'are')} on hold`, why: 'Nobody has written down the reason.', short: 'No reason written down', button: held ? 'Open the issue' : 'See the orders', go: held ? { to: 'exceptions/' + held.exc_ref } : one(l, 'look') }));

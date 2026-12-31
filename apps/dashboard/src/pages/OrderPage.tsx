@@ -1,4 +1,5 @@
 import { ReleaseToProduction } from '../components/ReleaseToProduction';
+import { ShelfButtons, ShelfNote } from '../components/ShelfCheck';
 import { whyStuck } from '../lib/whyStuck';
 import { DelayMessage } from '../components/DelayMessage';
 import { WorksheetButton } from '../components/WorksheetButton';
@@ -18,6 +19,8 @@ import { useCtx } from '../data/context';
 import { AssignDialog } from '../components/CrewParts';
 import { OrderChangesPanel } from '../components/OrderChangesPanel';
 import type { ChangeRow } from '../lib/orderChanges';
+import { MissingPo } from '../components/MissingPo';
+import { needsPo } from '../lib/poCheck';
 import { defectLabel, penCaseFor, sortedDefects, type PenRow } from '../lib/pen';
 import { href, navigate } from '../router';
 import { GarmentLogo } from '../components/orders/GarmentLogo';
@@ -93,7 +96,7 @@ export function OrderPage({ orderRef, onClose, list = [], onGo }: { orderRef: st
   if (!o || !d) return <section className="stack" style={{ gap: 16 }} data-testid="order-page" aria-label={`Order ${orderRef}`}>{bar}{orders.loading ? <div className="stack" role="status" aria-label="Loading"><Skeleton h={250} r={14} /><Skeleton h={76} r={14} /><Skeleton h={260} r={14} /></div> : orders.error ? <ErrorState message={orders.error} onRetry={() => void orders.refresh()} /> : <EmptyState icon="search" title="Order not found">It may be dispatched, cancelled or not synced yet.</EmptyState>}</section>;
   const ss = stockStatus(o), row = board.rows[0], main = row.garments[0], penCase = penCaseFor(pen.rows, o.id), section: Section = picked ?? row.next.at, dq = dispatchRows.rows.find((x) => x.order_id === o.id), third = row.facts.scope === 'third_party';
   const newChanges = chg.rows.filter((c) => c.order_id === o.id && c.status === 'new').length, methods = o.decoration_methods.map((m) => METHOD_LABEL[m] ?? m).join(', ') || 'None';
-  const why = penCase ? 'An order in the holding pen is left out of planning until it is put right.' : ['on_hold', 'blocked'].includes(o.order_status) ? 'Nothing else moves while the order is stopped.' : row.next.bucket === 'you' ? `Stock, artwork and logo prep can all happen at once. "${row.next.title}" is the first one waiting for a person, so it comes first.` : row.next.bucket === 'go' ? (row.next.others > 0 && row.next.at === 'make' ? 'It can go now. Its artwork has not been approved yet, but that does not stop it.' : 'Everything before this step is finished, so it can go now.') : row.next.others > 0 ? 'This is already under way. Other steps still need someone: they are marked in orange.' : 'Everything you can do is done. It is waiting on someone else.';
+  const why = penCase ? 'An order in the holding pen is left out of planning until it is put right.' : ['on_hold', 'blocked'].includes(o.order_status) ? 'Nothing else moves while the order is stopped.' : row.next.act === 'shelf' ? 'DecoNetwork already had this in stock, so Flow did not buy it. A look now saves finding out at the machine. It can still be made without an answer.' : row.next.bucket === 'you' ? `Stock, artwork and logo prep can all happen at once. "${row.next.title}" is the first one waiting for a person, so it comes first.` : row.next.bucket === 'go' ? (row.next.others > 0 && row.next.at === 'make' ? 'It can go now. Its artwork has not been approved yet, but that does not stop it.' : 'Everything before this step is finished, so it can go now.') : row.next.others > 0 ? 'This is already under way. Other steps still need someone: they are marked in orange.' : 'Everything you can do is done. It is waiting on someone else.';
   const go = (s: Section) => setPicked(s), more = (s: Section, label: string, n = 0) => <Button aria-pressed={section === s} onClick={() => go(s)}>{label}{n > 0 ? ` (${n})` : ''}</Button>;
 
   return (
@@ -105,10 +108,11 @@ export function OrderPage({ orderRef, onClose, list = [], onGo }: { orderRef: st
           <div><span className="row wrap" style={{ gap: 10 }}><span className="mono muted">{o.order_ref}</span><StatusCell s={o.order_status} />{o.is_overdue && <Status tone="critical">Overdue</Status>}{o.is_vip && <Status tone="info" plain>VIP</Status>}</span><h1>{o.customer_name ?? 'No customer'}</h1><b className={o.is_overdue ? 'bad' : ''}>{dueWords(o)}</b>{o.customer_po && <span className="muted"> · Their PO {o.customer_po}</span>}</div>
           <div className="ord-nums"><div><span>Items</span><b>{o.total_units.toLocaleString('en-GB')}</b></div><div><span>Value</span><b>{money(o.order_value)}</b></div><div><span>Decoration</span><b>{methods}</b></div><div><span>Route</span><b>{third ? 'Third-party' : 'In-house'}</b></div><div><span>Products</span><b>{row.garments.length}</b></div></div>
           {board.loading ? <Skeleton h={74} r={10} /> : <div className={'ord-next ' + row.next.bucket} role="status" data-testid="order-next"><div className="grow"><span className={'ord-say ' + row.next.bucket}>{row.next.title}</span><span className="muted">{row.next.sub}</span></div>
-            {act.opensOrder(row.next.act) ? (row.next.act === 'release' ? <ReleaseToProduction orderId={o.id} orderRef={o.order_ref} status={o.order_status} /> : o.order_status === 'on_hold' ? <Button variant="primary" onClick={() => go('changes')}>See the controls</Button> : null) : <Button variant={row.next.bucket === 'wait' ? '' : 'primary'} onClick={() => act.run(row, row.next.act)}>{act.label(row.next.act)}</Button>}</div>}
+            {act.opensOrder(row.next.act) ? (row.next.act === 'shelf' ? <ShelfButtons orderId={o.id} orderRef={o.order_ref} /> : row.next.act === 'release' ? <ReleaseToProduction orderId={o.id} orderRef={o.order_ref} status={o.order_status} /> : o.order_status === 'on_hold' ? <Button variant="primary" onClick={() => go('changes')}>See the controls</Button> : null) : <Button variant={row.next.bucket === 'wait' ? '' : 'primary'} onClick={() => act.run(row, row.next.act)}>{act.label(row.next.act)}</Button>}</div>}
         </div>
       </div>
-      {penCase && <div className="callout" role="status"><b>In the holding pen.</b> This order is left out of planning and cannot be dispatched or completed until it is put right: {sortedDefects(penCase).map((x) => defectLabel(x.code)).join(', ')}. <a href={href('pen/' + penCase.case_key)}>See why and how to fix it</a></div>}
+      <ShelfNote orderId={o.id} orderRef={o.order_ref} />
+      {penCase && <div className="callout" role="status"><b>In the holding pen.</b> This order is left out of planning and cannot be dispatched or completed until it is put right: {sortedDefects(penCase).map((x) => defectLabel(x.code)).join(', ')}. <a href={href('pen/' + penCase.case_key)}>See why and how to fix it</a>{needsPo(penCase) && <div style={{ marginTop: 10 }}><MissingPo key={o.id} orderId={o.id} orderRef={o.order_ref} /></div>}</div>}
       <div className="ord-steps" role="tablist" aria-label="Order steps">{row.steps.map((s, i) => <button key={s.id} role="tab" aria-selected={section === s.id} className={`ord-step ord-${s.state}`} onClick={() => go(s.id)}><i aria-hidden="true" /><b>{STEPS[i].label}</b><span>{s.title}</span><span className="sr-only">{STATE_WORDS[s.state]}</span></button>)}</div>
       <div className="ord-two">
         <div><Panel title={SECTION_TITLE[section]}>
@@ -195,14 +199,14 @@ export function OrderPage({ orderRef, onClose, list = [], onGo }: { orderRef: st
         <ul className="timeline">{hist.rows.map((h, i) => <li key={i} className={'k-' + h.kind}><b style={{ textTransform: 'capitalize' }}>{h.title}</b><span className="dim"> · {h.actor ?? 'system'} · {dateTime(h.at)}</span>{h.detail && <div className="muted">{h.detail}</div>}</li>)}</ul>}
         </Panel></div>
         <div>
-          <Panel title="Why Flow says this"><div className="stack"><p>{why}</p>{(() => { const st = whyStuck(o, d.lines, poLineRows.rows, pos.rows); return st ? <div className="callout" role="status" data-testid="why-stuck"><b className="callout-h">{st.title}</b><ul style={{ margin: '6px 0', paddingLeft: 18 }}>{st.points.map((x) => <li key={x}>{x}</li>)}</ul>{st.next && <span className="muted">Next: {st.next}</span>}</div> : null; })()}<div><Button size="sm" onClick={() => go('why')}>How Flow worked this out</Button></div></div></Panel>
+          <Panel title="Why Flow says this"><div className="stack"><p>{why}</p>{(() => { const st = row.facts.shelf === 'missing' ? null : whyStuck(o, d.lines, poLineRows.rows, pos.rows); return st ? <div className="callout" role="status" data-testid="why-stuck"><b className="callout-h">{st.title}</b><ul style={{ margin: '6px 0', paddingLeft: 18 }}>{st.points.map((x) => <li key={x}>{x}</li>)}</ul>{st.next && <span className="muted">Next: {st.next}</span>}</div> : null; })()}<div><Button size="sm" onClick={() => go('why')}>How Flow worked this out</Button></div></div></Panel>
           <DelayMessage key={o.id} o={o} />
           {d.ex.length > 0 && <Panel title={`${d.ex.length} open issue${d.ex.length === 1 ? '' : 's'}`}><div className="stack">{d.ex.slice(0, 3).map((e) => <div key={e.id}><a href={href('exceptions/' + e.exc_ref)}>{e.exc_ref}</a> {e.type_label}</div>)}<div><Button size="sm" onClick={() => go('issues')}>Open the issue list</Button></div></div></Panel>}
           <Panel title="What has happened"><div className="stack">{hist.loading ? <Skeleton h={40} /> : hist.rows.length === 0 ? <span className="dim">No history recorded yet.</span> : hist.rows.slice(0, 3).map((h, i) => <div key={i}><b style={{ textTransform: 'capitalize' }}>{h.title}</b><div className="dim">{h.actor ?? 'system'} · {dateTime(h.at)}</div></div>)}<div><Button size="sm" onClick={() => go('history')}>Full history</Button></div></div></Panel>
           <Panel title="More"><div className="ord-more">
             {more('details', 'Order details')}{more('changes', 'Changes and control', newChanges)}
             <WorksheetButton order={o} />
-            {row.next.act !== 'release' && <ReleaseToProduction orderId={o.id} orderRef={o.order_ref} status={o.order_status} />}
+            {row.next.act !== 'release' && row.facts.shelf !== 'missing' && <ReleaseToProduction orderId={o.id} orderRef={o.order_ref} status={o.order_status} />}
             <Button icon="artwork" onClick={() => navigate('artwork/' + o.order_ref.replace('#', ''))} title="Opens this order in Designs, where files are uploaded, approved and made into a job pack">Add artwork</Button>
             <Button icon="producers" disabled={!canAct} title={canAct ? 'Opens a new consignment with this order\'s lines ready to pick' : 'Your role cannot create consignments'} onClick={() => act.run(row, 'send')}>Send to a decorator</Button>
             <Button icon="labels" disabled={!canAct} title={canAct ? '' : 'Your role cannot generate labels'} onClick={() => window.dispatchEvent(new CustomEvent('atamflow:generate-labels', { detail: { type: 'order', refs: [o.order_ref] } }))}>Print labels</Button>

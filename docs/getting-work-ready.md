@@ -30,3 +30,11 @@ Old links still work: `#/artwork/<order>` opens the order's artwork, `#/pen/<cas
 Designs: admin, manager, production planner. Prints: the same. On hold list: admin, manager. Everyone can look.
 
 Database: migration 127, test `supabase/tests/getting_ready_test.sql`. Repeats and times: migration 133, test `design_repeats_test.sql`. Page logic: `lib/designs.ts`, `designTimes.ts`, `gettingReady.ts`, `penBoxes.ts`, `exceptionThings.ts`, tested in `gettingWorkReady.test.ts`.
+
+## Missing PO in the holding pen (migration 139)
+- The rules (which customers must give a PO) are on Order rules, from migration 115. In **live** mode a missing or placeholder PO is a pen problem, `no_po`, found by `flow.pen_refresh()` with every other problem: every half hour with issue detection, and before each planning run. In **shadow** mode nothing is held.
+- Never pulled back: an order past `ready_for_production`, or already on a consignment to a decorator (`flow.po_too_late`). It is only listed. Once held, an order stays held whatever its status does.
+- A held order is not planned, dispatched or completed (as with any pen problem), and also cannot be started (`fl_start`) or put on a consignment (`tp_movement_items_po`). Buying and DTF print orders are **not** stopped.
+- It leaves when a PO is typed in Flow, a PO arrives from DecoNetwork, or a manager or admin lets it go. An order on hold in DecoNetwork is not in the pen; it is checked when it comes off hold.
+- `public.po_ask_who` gives the buyer's name and email for the message, only for an order missing a PO and not to a view-only login. Nothing is sent.
+- Tests: `supabase/tests/po_rule_test.sql`, `poCheck.test.ts`, and "missing PO" in the browser suite.

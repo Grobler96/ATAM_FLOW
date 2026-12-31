@@ -39,3 +39,12 @@ Built from Daniel's "Production" email: an order that was ready to make still sa
 - **Put back:** `public.order_unrelease(order, reason)` (reason required), refused once any job step on the order has started.
 - **Not done:** nothing is written to DecoNetwork, so DecoNetwork still shows the order as waiting until someone changes it there. The screen reads `public.ui_order_release`. Test: `supabase/tests/release_to_production_test.sql`.
 - **How the next steps work:** Ready to produce means it can be made; planning it onto a machine makes it Queued; the operator then sees it on the Floor screen (pick your name, Start, Finished).
+
+## Check the shelf (31 Dec 2026)
+DecoNetwork takes stock for an order the moment it is placed if its own count says the garments are in, so the order arrives at status 1 and Flow never buys for it. If the count is wrong nobody finds out until the job reaches the machine.
+- **Who is asked about:** orders at DecoNetwork status 1 that never waited for stock (`orders.waited_for_stock_at` is empty), were not released by hand, and have nothing started, sent to a decorator or packed (`flow.shelf_open`). Read from `public.ui_shelf_check` (`check`, `found`, `missing`). Asking never stops the order being made.
+- **Answering:** `public.shelf_answer(order, there)` for warehouse, production, manager and admin. Audited as `shelf_found` / `shelf_missing`.
+- **It isn't there:** the order goes to Awaiting stock, its jobs are blocked, the planner holds it, and all of it is on the buying list. Trigger `flow.orders_shelf_keep` keeps that in place while DecoNetwork still says the stock is in. It is cleared when DecoNetwork says awaiting, or the order is made, sent or closed.
+- **Buying:** the allocation engine leaves these orders alone on purpose, because the count it would allocate from is the one that was wrong. A Flow purchase order raised for the order takes it off the buying list and still counts once received. A purchase order raised in DecoNetwork is not matched to it.
+- **It's here now:** a person says so; it goes back to Ready to produce and its jobs are freed.
+- **Not done:** nothing is written to DecoNetwork and nobody is notified. Test: `supabase/tests/shelf_check_test.sql`.
