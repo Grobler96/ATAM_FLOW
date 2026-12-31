@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v150', date: '2026-12-31', status: 'built', areas: ['Holidays', 'Command Centre', 'Crew'], title: 'Staff holidays, for the whole company in one place',
+  { v: 'v150', date: '2026-12-31', status: 'built', pr: 213, areas: ['Holidays', 'Command Centre', 'Crew'], title: 'Staff holidays, for the whole company in one place',
     summary: 'From Daniel\'s suggestion. Staff ask for days off in Flow, a manager says yes or no, and everybody shows on one calendar.',
     changes: ['There is a new Holidays page in the menu.', 'Staff pick their days, see how many they have left, and see if somebody in their team is already off.', 'A manager sees each request with a warning if too few people would be in, and how many orders are due out then.', 'New requests show as a job on the Command Centre and as a number in the menu.', 'Days to watch lists the next eight weeks of days with too few people.', 'When a production worker\'s holiday is agreed, Crew knows they are off and their jobs go back to be given out.', 'On People and days you add office and sales staff, set how many days each person gets, choose who says yes, and add shutdown days. Bank holidays for England are already in.', 'Colleagues see which days somebody is off, but not their note or how many days they have.'],
     watch: 'Nobody has a number of days until you fill it in, and nobody can ask for their own days until their login is linked. Flow does not email anybody about holidays. Days left over are not carried into the next year.' },
