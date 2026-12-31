@@ -13,5 +13,6 @@ import './design/buying.css';
 import './design/ready.css';
 import './design/making.css';
 import './design/crew.css';
+import './design/holidays.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
