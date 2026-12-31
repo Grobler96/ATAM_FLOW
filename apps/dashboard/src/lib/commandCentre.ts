@@ -6,15 +6,15 @@ import { money, plural } from './domain';
 // What the Command Centre says to do first. Every open order has one next thing (orderBoard.ts); orders with the same next thing make one job. Nothing here changes an order.
 export type Lens = '' | 'buy' | 'make' | 'send';
 export const LENSES: { id: Lens; label: string }[] = [{ id: '', label: 'Everything' }, { id: 'buy', label: 'Buying' }, { id: 'make', label: 'Making' }, { id: 'send', label: 'Sending' }];
-export type OrderJob = 'send' | 'plain' | 'qc' | 'problem' | 'collect' | 'out' | 'make' | 'art' | 'logo' | 'prints' | 'release' | 'match' | 'po' | 'hold';
+export type OrderJob = 'send' | 'plain' | 'qc' | 'problem' | 'collect' | 'out' | 'shelf' | 'make' | 'art' | 'logo' | 'prints' | 'release' | 'match' | 'po' | 'hold';
 export type JobId = OrderJob | 'issues' | 'chase' | 'pen';
 export type Go = { to: string; q?: Record<string, string> } | { say: string; detail: unknown } | 'look';
 export interface Job { id: JobId; lens: Lens; title: string; why: string; short: string; button: string; go: Go; acts: boolean; at: StepId | null; n: number }
 export interface CcRow { o: Pick<OrderRow, 'id' | 'order_ref' | 'is_overdue' | 'due_date' | 'total_units' | 'order_value' | 'status_reason'>; steps: { state: StepState }[]; next: Next }
 
 // Closest to out of the door first, then what frees up the most work.
-const ORDER: JobId[] = ['issues', 'send', 'plain', 'qc', 'problem', 'collect', 'out', 'make', 'art', 'logo', 'prints', 'release', 'match', 'po', 'chase', 'pen', 'hold'];
-const LENS_OF: Record<JobId, Lens> = { send: 'send', plain: 'send', qc: 'make', problem: 'make', collect: 'make', out: 'make', make: 'make', art: 'make', logo: 'make', prints: 'make', release: 'buy', match: 'buy', po: 'buy', chase: 'buy', hold: '', issues: '', pen: '' };
+const ORDER: JobId[] = ['issues', 'send', 'plain', 'qc', 'problem', 'collect', 'out', 'shelf', 'make', 'art', 'logo', 'prints', 'release', 'match', 'po', 'chase', 'pen', 'hold'];
+const LENS_OF: Record<JobId, Lens> = { send: 'send', plain: 'send', qc: 'make', problem: 'make', collect: 'make', out: 'make', shelf: 'make', make: 'make', art: 'make', logo: 'make', prints: 'make', release: 'buy', match: 'buy', po: 'buy', chase: 'buy', hold: '', issues: '', pen: '' };
 
 // Which job an order belongs to. Null when it is waiting on a delivery, a printer or a decorator, or is on hold for a reason somebody wrote down.
 export function jobOf(r: Pick<CcRow, 'next' | 'o'>): OrderJob | null {
@@ -22,7 +22,7 @@ export function jobOf(r: Pick<CcRow, 'next' | 'o'>): OrderJob | null {
   if (bucket === 'wait' || act === 'pen') return null;
   if (title === 'On hold' || title === 'Blocked') return r.o.status_reason ? null : 'hold';
   switch (act) {
-    case 'dispatch': return 'send'; case 'qc': return 'qc'; case 'match': return 'match'; case 'po': return 'po'; case 'release': return 'release'; case 'artwork': return 'art'; case 'prints': return 'prints'; case 'production': return 'make'; case 'send': return 'out';
+    case 'dispatch': return 'send'; case 'qc': return 'qc'; case 'match': return 'match'; case 'po': return 'po'; case 'release': return 'release'; case 'shelf': return 'shelf'; case 'artwork': return 'art'; case 'prints': return 'prints'; case 'production': return 'make'; case 'send': return 'out';
     case 'movements': return bucket === 'you' ? 'problem' : 'collect'; case 'logo': return 'logo';
     default: return at === 'prep' ? 'logo' : at === 'send' ? 'plain' : null;
   }
@@ -50,6 +50,7 @@ export function jobsFor(rows: readonly CcRow[], x: Extra): Job[] {
   add('problem', (n) => ({ title: `Sort a problem on ${n} at a decorator`, why: 'Something did not go to plan with the consignment.', short: 'Problem with the consignment', button: 'Open decorators', go: { to: 'producers' } }));
   add('collect', (n) => ({ title: `Send ${n} out to a decorator`, why: 'The consignment is made up. It only needs to leave.', short: 'Consignment is ready', button: 'Open decorators', go: { to: 'producers' } }));
   add('out', (n, l) => ({ title: `Book ${n} in with a decorator`, why: 'Everything it needs is here.', short: 'Ready to go out', button: 'Send to decorator', go: { say: 'send-to-producer', detail: { orders: l.map((r) => r.o.order_ref) } }, acts: true }));
+  add('shelf', (n, l) => ({ title: `Check the shelf for ${n}`, why: `DecoNetwork says ${it(l, 'its', 'their')} stock is in, so nothing was bought. Look before ${it(l, 'it is', 'they are')} made.`, short: 'In stock, says DecoNetwork', button: it(l, 'Open order', 'See the orders'), go: one(l, 'look') }));
   add('make', (n) => ({ title: `Start making ${n}`, why: 'Everything they need is here.', short: 'Ready to be made', button: 'Open production', go: { to: 'production' } }));
   add('art', (n, l) => { const stockIn = l.every((r) => r.steps[0].state === 'done'), approve = l.every((r) => r.next.title === 'Artwork not approved');
     return { title: `${approve ? 'Approve' : 'Sort'} the artwork on ${n}`, why: (stockIn ? `${it(l, 'Its', 'Their')} stock is here. ` : '') + `${it(l, 'It', 'They')} can carry on, but nobody has approved the artwork yet.`, short: stockIn ? 'Stock is already here' : 'It does not stop the order', button: 'Check artwork', go: l.length === 1 ? { to: 'artwork/' + l[0].o.order_ref.replace('#', '') } : { to: 'artwork' } }; });

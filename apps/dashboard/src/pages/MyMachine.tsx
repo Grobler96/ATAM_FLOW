@@ -3,6 +3,7 @@ import { Button, ErrorState, Skeleton } from '../ui/primitives';
 import { Modal, useToast } from '../ui/overlay';
 import { refreshAll } from '../data/store';
 import { useCtx } from '../data/context';
+import { ShelfAsk } from '../components/ShelfCheck';
 import { ScopeBanner } from '../components/ScopeBanner';
 import { ReportDowntimeDialog } from '../components/MachineDialogs';
 import { Garment } from '../components/catalogue/Garment';
@@ -92,6 +93,7 @@ function Current({ m, k, job, onEnd }: { m: Making; k: MakeMachine; job: Job; on
         {job.n <= 120 && <div className="mk-pips" role="img" aria-label={`${made} of ${job.n} made`}>{Array.from({ length: loads }, (_, l) => <span key={l} className={k.heads > 1 && l === next.no - 1 && made < job.n ? 'now' : ''}>{Array.from({ length: Math.min(k.heads, job.n - l * k.heads) }, (_, i) => { const at = l * k.heads + i; return <i key={i} className={at < made ? 'made' : at < next.to && job.running ? 'now' : ''} />; })}</span>)}</div>}
         <p className="mk-count" aria-live="polite">{made} made, {Math.max(0, job.n - made)} to go</p>
         {job.blocked && <div className="callout" role="alert">Held up: {job.blocked}</div>}
+        {!job.running && !job.blocked && <ShelfAsk orders={job.steps.map((s) => ({ id: s.order_id, ref: s.order_ref }))} />}
         {!canAct ? <div className="callout" role="status">Your login can look but not start jobs. Ask a manager.</div> : asking ? <div className="mk-ask"><h3>Who is making this?</h3><div>{crew.workers.map((w) => <Button key={w.id} disabled={busy || trained(crew.skills, w.id, k.method_code) === 'never'} onClick={() => void start(w.id)}>{w.name}</Button>)}<Button variant="ghost" onClick={() => setAsking(false)}>Never mind</Button></div></div>
           : !job.running ? <button type="button" className="btn primary mk-big" disabled={busy || !!job.blocked} onClick={() => (me ? void start(me.id) : setAsking(true))}>{busy ? 'Starting…' : made > 0 ? 'Carry on with this job' : 'Start this job'}</button>
             : <button type="button" className="btn primary mk-big" disabled={busy} onClick={() => void count(next.to)}>{next.label}</button>}

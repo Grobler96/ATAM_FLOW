@@ -8,7 +8,7 @@ import { plural } from './domain';
 export type Lane = 'ready' | 'design' | 'print' | 'stock' | 'held' | 'made';
 export interface ReadyRow { o: { id: string; order_ref: string; order_status: string; due_date: string | null; total_units?: number | null }; facts: OrderFacts; steps: Step[] }
 const MADE = ['in_production', 'quality_check', 'ready_for_dispatch', 'dispatched'];
-export const stockIn = (r: ReadyRow): boolean => r.steps[0].state === 'done' || r.steps[0].state === 'skip' || r.steps[0].act === 'release';
+export const stockIn = (r: ReadyRow): boolean => r.steps[0].state === 'done' || r.steps[0].state === 'skip' || ['release', 'shelf'].includes(r.steps[0].act);
 export const printsLeft = (r: ReadyRow): number => { const p = r.facts.prep; return r.facts.scope !== 'third_party' && p && (p.prints === 'red' || p.prints === 'amber') ? Math.max(1, p.prints_units) : 0; };   // a decorator buys their own
 export const designDone = (r: ReadyRow): boolean => (r.steps[1].state === 'done' || r.steps[1].state === 'skip') && !['red', 'amber'].includes(r.facts.prep?.embroidery ?? 'none');
 export function laneOf(r: ReadyRow): Lane {
