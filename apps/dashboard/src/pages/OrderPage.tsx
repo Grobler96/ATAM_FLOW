@@ -18,6 +18,8 @@ import { useCtx } from '../data/context';
 import { AssignDialog } from '../components/CrewParts';
 import { OrderChangesPanel } from '../components/OrderChangesPanel';
 import type { ChangeRow } from '../lib/orderChanges';
+import { MissingPo } from '../components/MissingPo';
+import { needsPo } from '../lib/poCheck';
 import { defectLabel, penCaseFor, sortedDefects, type PenRow } from '../lib/pen';
 import { href, navigate } from '../router';
 import { GarmentLogo } from '../components/orders/GarmentLogo';
@@ -108,7 +110,7 @@ export function OrderPage({ orderRef, onClose, list = [], onGo }: { orderRef: st
             {act.opensOrder(row.next.act) ? (row.next.act === 'release' ? <ReleaseToProduction orderId={o.id} orderRef={o.order_ref} status={o.order_status} /> : o.order_status === 'on_hold' ? <Button variant="primary" onClick={() => go('changes')}>See the controls</Button> : null) : <Button variant={row.next.bucket === 'wait' ? '' : 'primary'} onClick={() => act.run(row, row.next.act)}>{act.label(row.next.act)}</Button>}</div>}
         </div>
       </div>
-      {penCase && <div className="callout" role="status"><b>In the holding pen.</b> This order is left out of planning and cannot be dispatched or completed until it is put right: {sortedDefects(penCase).map((x) => defectLabel(x.code)).join(', ')}. <a href={href('pen/' + penCase.case_key)}>See why and how to fix it</a></div>}
+      {penCase && <div className="callout" role="status"><b>In the holding pen.</b> This order is left out of planning and cannot be dispatched or completed until it is put right: {sortedDefects(penCase).map((x) => defectLabel(x.code)).join(', ')}. <a href={href('pen/' + penCase.case_key)}>See why and how to fix it</a>{needsPo(penCase) && <div style={{ marginTop: 10 }}><MissingPo key={o.id} orderId={o.id} orderRef={o.order_ref} /></div>}</div>}
       <div className="ord-steps" role="tablist" aria-label="Order steps">{row.steps.map((s, i) => <button key={s.id} role="tab" aria-selected={section === s.id} className={`ord-step ord-${s.state}`} onClick={() => go(s.id)}><i aria-hidden="true" /><b>{STEPS[i].label}</b><span>{s.title}</span><span className="sr-only">{STATE_WORDS[s.state]}</span></button>)}</div>
       <div className="ord-two">
         <div><Panel title={SECTION_TITLE[section]}>

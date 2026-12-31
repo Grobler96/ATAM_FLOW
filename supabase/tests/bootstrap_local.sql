@@ -21,7 +21,7 @@ create table public.upcoming_orders (
   date_shipped timestamptz, date_ordered timestamptz, shipping_method text, assigned_to text, total_quantity int,
   processes text[], products text[], is_production_complete boolean, synced_at timestamptz, payment_status int,
   outstanding_balance numeric, customer_po_number text, shipping_amount numeric, shipping_address text,
-  dismissed_at timestamptz, dismissed_reason text, extra_lines jsonb, tax_amount numeric, billable_amount numeric, ship_country text);
+  dismissed_at timestamptz, dismissed_reason text, extra_lines jsonb, tax_amount numeric, billable_amount numeric, ship_country text, buyer_name text, buyer_email text);
 create table public.sales_order_lines (
   id bigint generated always as identity primary key, order_id text, line_id text, workflow_item_id text unique,
   product_name text, product_code text, sku text, option_name text, qty_required int, qty_produced int, qty_shipped int,

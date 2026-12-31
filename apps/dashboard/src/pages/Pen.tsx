@@ -4,6 +4,8 @@ import { Button, EmptyState, ErrorState, Facts, Panel, Skeleton, Status } from '
 import { DataTable, type Column, type FilterDef, type ViewDef } from '../ui/DataTable';
 import { refreshAll, useView } from '../data/store';
 import { useCtx } from '../data/context';
+import { MissingPo } from '../components/MissingPo';
+import { needsPo, NO_PO } from '../lib/poCheck';
 import { bars, readPen } from '../lib/penBoxes';
 import { setHoldList } from '../lib/designs';
 import { navigate, tableStateFromQuery, type Route } from '../router';
@@ -12,7 +14,7 @@ import { money, plural, shortDate } from '../lib/domain';
 import { defectFix, defectLabel, logFor, logLabel, penCounts, recentLog, severityTone, sortedDefects, waitText, type PenLogRow, type PenRow } from '../lib/pen';
 
 // Read-only view of the holding pen. The database decides who is in it; a held order is left out of planning and cannot be dispatched or
-// completed until the problem is fixed in DecoNetwork, and it leaves by itself after the next sync. Nothing here changes an order.
+// completed until the problem is fixed in DecoNetwork, and it leaves by itself after the next sync. The only thing dealt with here is a missing PO number.
 const orderPath = (ref: string) => 'orders/' + ref.replace('#', '');
 
 // Reads one case from the end of the address, whichever view is open behind it.
@@ -23,7 +25,7 @@ export function PenPage({ route }: { route: Route }) {
 }
 
 function PenView({ pen, log }: { pen: ReturnType<typeof useView<PenRow>>; log: ReturnType<typeof useView<PenLogRow>> }) {
-  const { senior } = useCtx(), toast = useToast(), [busy, setBusy] = useState(false), p = useMemo(() => readPen(pen.rows), [pen.rows]), [all, setAll] = useState(false);
+  const { senior } = useCtx(), toast = useToast(), [busy, setBusy] = useState(false), rules = useView<{ id: string; mode: string }>('ui_po_rules'), poOn = rules.rows[0]?.mode === 'live', p = useMemo(() => readPen(pen.rows, poOn), [pen.rows, poOn]), [all, setAll] = useState(false);
   const hold = p.boxes.find((b) => b.hold)?.rows ?? [], held = p.aside.length ? [...p.aside, ...hold] : hold, b = bars(held, all ? 500 : 8), most = b.rows[0]?.units || 1, real = p.boxes.filter((x) => !x.hold);
   const brief = pen.loading ? 'Loading…' : p.held.length === 0 ? (p.aside.length ? `Nothing is wrong with any order. ${plural(p.aside.length, 'order')} on hold ${p.aside.length === 1 ? 'is' : 'are'} in ${p.aside.length === 1 ? 'its' : 'their'} own list.` : 'Nothing is being held back.')
     : `${plural(p.held.length, 'order')} ${p.held.length === 1 ? 'is' : 'are'} held${p.boxes.length === 1 && p.held.length > 1 ? ', all for the same reason' : p.boxes.length > 1 ? `, for ${p.boxes.length} reasons` : ''}.`;
@@ -70,7 +72,7 @@ function PenList({ route, pen, log, open }: { route: Route; pen: ReturnType<type
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head"><div><h1>Holding pen, as a list</h1>
         <p>{c.total === 0 ? 'Nothing is being held back.' : `${c.total} order${c.total === 1 ? '' : 's'} held back`}{c.overdue ? ` · ${c.overdue} overdue` : ''}{c.notInFlow ? ` · ${c.notInFlow} not in ATAM_FLOW yet` : ''}</p></div><Button onClick={() => navigate('pen')}>Back to the reasons</Button></div>
-      <div className="callout soft">An order goes into the pen when something is wrong with its data. While it is held it is left out of production planning and cannot be dispatched or completed. DecoNetwork is never changed from here: put the problem right there and the order leaves the pen by itself after the next sync. This screen is read-only. It covers every order, whether third-party or in-house.</div>
+      <div className="callout soft">An order goes into the pen when something is wrong with its data. While it is held it is left out of production planning and cannot be dispatched or completed. DecoNetwork is never changed from here: put the problem right there and the order leaves the pen by itself after the next sync. This screen is read-only. The one exception is a missing PO number, which is dealt with here. It covers every order, whether third-party or in-house.</div>
       <Panel flush>
         <DataTable<PenRow> rows={pen.rows} columns={cols} rowKey={(r) => r.case_key} loading={pen.loading} error={pen.error} onRetry={() => void pen.refresh()} views={views} filters={filters} storageKey="pen" exportName="holding-pen" defaultTab="all"
           searchText={(r) => [r.order_ref, r.customer_name, r.owner, r.defects.map((d) => defectLabel(d.code)).join(' ')].join(' ')} searchPlaceholder="Search order, customer, problem…"
@@ -99,11 +101,11 @@ function PenDrawer({ row, loading, log, onClose }: { row: PenRow | null; loading
         <Facts items={[['Due', row.due_date ? shortDate(row.due_date) : 'No date'], ['Units', row.units == null ? '—' : row.units.toLocaleString('en-GB')], ['Value', money(row.order_value)], ['DecoNetwork status code', row.source_status == null ? '—' : String(row.source_status)],
           ['Shipping method', row.shipping_method ?? '—'], ['Delivery address', row.ship_address ?? 'None on the order'], ['Held since', dateTime(row.first_seen_at)], ['Owner', row.owner ?? 'Nobody yet']]} />
         <section className="stack"><h3>Why it is held</h3>
-          {row.defects.length === 0 ? <p className="dim">No open problems are listed.</p> : sortedDefects(row).map((d) => <div key={d.code} className="callout soft stack" style={{ gap: 4 }}><div className="row wrap" style={{ gap: 10 }}><Status tone={severityTone(d.severity)}>{defectLabel(d.code)}</Status><span className="dim">{d.severity}</span></div>{d.detail && <div>{d.detail}</div>}<div className="dim">{defectFix(d.code)}</div></div>)}</section>
+          {row.defects.length === 0 ? <p className="dim">No open problems are listed.</p> : sortedDefects(row).map((d) => <div key={d.code} className="callout soft stack" style={{ gap: 4 }}><div className="row wrap" style={{ gap: 10 }}><Status tone={severityTone(d.severity)}>{defectLabel(d.code)}</Status><span className="dim">{d.severity}</span></div>{d.detail && <div>{d.detail}</div>}<div className="dim">{defectFix(d.code)}</div>{d.code === NO_PO && row.order_id && <MissingPo orderId={row.order_id} orderRef={row.order_ref} />}</div>)}</section>
         {row.waived.length > 0 && <section className="stack"><h3>Problems waived on this order</h3>{row.waived.map((w) => <div key={w.defect} className="callout soft"><b className="callout-h">{defectLabel(w.defect)}</b><div>{w.reason}</div><div className="dim">By {w.by} on {dateTime(w.at)}</div></div>)}</section>}
         {row.note && <section className="stack"><h3>Note</h3><div className="callout soft">{row.note}<div className="dim">{row.note_by ?? 'Someone'}{row.note_at ? ` on ${dateTime(row.note_at)}` : ''}</div></div></section>}
         <section className="stack"><h3>History</h3>{mine.length === 0 ? <p className="dim">Nothing recorded yet.</p> : mine.map((l) => <div key={l.id} className="row wrap" style={{ gap: 12 }}><span className="dim" style={{ minWidth: 130 }}>{dateTime(l.at)}</span><Status>{logLabel(l.kind)}</Status><span className="dim grow">{l.detail ?? ''}{l.actor ? ` · ${l.actor}` : ''}</span></div>)}</section>
-        <p className="dim" style={{ margin: 0 }}>Assigning an owner, adding a note and waiving a problem are not available on this screen yet.</p>
+        {!needsPo(row) && <p className="dim" style={{ margin: 0 }}>Assigning an owner, adding a note and waiving a problem are not available on this screen yet.</p>}
         <div className="row">{row.in_flow && <Button variant="primary" onClick={() => navigate(orderPath(row.order_ref))}>Open the order</Button>}<Button variant="ghost" onClick={onClose}>Close</Button></div>
       </div>
     </Drawer>
