@@ -10,18 +10,19 @@ import { wayOf, type Way } from './sending';
 export type StepId = 'stock' | 'artwork' | 'prep' | 'make' | 'send';
 // you = someone here has to act; wait = it is with a supplier, printer, machine or decorator; go = everything before it is finished; todo = not yet; skip = this order does not need it
 export type StepState = 'done' | 'you' | 'wait' | 'go' | 'todo' | 'skip';
-export type Act = 'match' | 'po' | 'bookin' | 'release' | 'artwork' | 'logo' | 'prints' | 'production' | 'send' | 'movements' | 'qc' | 'dispatch' | 'packed' | 'pen' | 'open';
+export type Act = 'match' | 'po' | 'bookin' | 'release' | 'artwork' | 'logo' | 'prints' | 'production' | 'send' | 'movements' | 'qc' | 'dispatch' | 'packed' | 'pen' | 'shelf' | 'open';
+export type ShelfState = 'check' | 'found' | 'missing';   // DecoNetwork says the stock is in: nobody has looked, it is there, or it is not
 // soft = worth doing, but the order can be made without it
 export interface Step { id: StepId; state: StepState; title: string; sub: string; act: Act; soft?: boolean }
 export interface Next { at: StepId; bucket: 'you' | 'wait' | 'go'; title: string; sub: string; act: Act; others: number }
 
 export const STEPS: { id: StepId; label: string }[] = [{ id: 'stock', label: 'Stock' }, { id: 'artwork', label: 'Artwork' }, { id: 'prep', label: 'Logo prep' }, { id: 'make', label: 'Make' }, { id: 'send', label: 'Send' }];
 export const STATE_WORDS: Record<StepState, string> = { done: 'done', you: 'needs you', wait: 'waiting', go: 'ready', todo: 'not yet', skip: 'not needed' };
-export const ACT_LABEL: Record<Act, string> = { match: 'Link supplier', po: 'Create PO', bookin: 'Book in', release: 'Open order', artwork: 'Check artwork', logo: 'Check the logo', prints: 'Open prints', production: 'Open production', send: 'Send to decorator', movements: 'Open consignment', qc: 'Record the check', dispatch: 'Pack', packed: 'See where it is', pen: 'See why', open: 'Open order' };
+export const ACT_LABEL: Record<Act, string> = { match: 'Link supplier', po: 'Create PO', bookin: 'Book in', release: 'Open order', artwork: 'Check artwork', logo: 'Check the logo', prints: 'Open prints', production: 'Open production', send: 'Send to decorator', movements: 'Open consignment', qc: 'Record the check', dispatch: 'Pack', packed: 'See where it is', pen: 'See why', shelf: 'Check the shelf', open: 'Open order' };
 
 export interface OrderFacts {
   scope: string; buying?: BuyingRow; noSupplier: number; po?: { expected: string | null; late: boolean } | null;
-  art?: ArtworkStatusRow; prep?: PreprodRow | null; logosToReview: number; swatchesOut: number; tp?: TpOrderRow | null; inPen: boolean;
+  art?: ArtworkStatusRow; prep?: PreprodRow | null; logosToReview: number; swatchesOut: number; tp?: TpOrderRow | null; inPen: boolean; shelf?: ShelfState;
   sending?: Pick<QueueRow, 'stage' | 'is_collection' | 'shipping_method' | 'parcels' | 'parcels_printed'>;
 }
 export type BoardOrder = Pick<OrderRow, 'order_status' | 'decoration_methods' | 'units_needed' | 'units_short' | 'status_reason'>;
@@ -32,6 +33,7 @@ const items = (n: number) => plural(n, 'item');
 
 function stock(o: BoardOrder, f: OrderFacts): Omit<Step, 'id'> {
   const b = f.buying, in_: Omit<Step, 'id'> = { state: 'done', title: 'Stock is in', sub: '', act: 'open' };
+  if (f.shelf === 'check') return { state: 'you', title: 'Check the shelf', sub: 'DecoNetwork says this is in stock', act: 'shelf', soft: true };   // it can be made without an answer
   if (PAST_STOCK.includes(o.order_status) || o.order_status === 'stock_allocated') return in_;
   const status = b?.buying_status ?? (o.units_short > 0 ? 'requires_po' : o.units_needed > 0 ? 'received' : 'awaiting');
   if (status === 'requires_po') {
@@ -39,6 +41,7 @@ function stock(o: BoardOrder, f: OrderFacts): Omit<Step, 'id'> {
     const n = b?.units_to_buy || o.units_short; return { state: 'you', title: 'Stock not ordered', sub: n > 0 ? `${items(n)} to buy` : 'Needs a purchase order', act: 'po' };
   }
   if (status === 'received') return o.order_status === 'awaiting_stock' ? { state: 'you', title: 'Stock is here', sub: 'DecoNetwork still says it is waiting', act: 'release' } : in_;
+  if (f.shelf === 'missing' && b && b.units_on_order === 0) return { state: 'you', title: 'Has it come in?', sub: 'Say when it is on the shelf', act: 'open' };
   const when = f.po?.expected ? (f.po.late ? `Late, was due ${day(f.po.expected)}` : `Expected ${day(f.po.expected)}`) : 'No delivery date yet';
   return { state: 'wait', title: status === 'partial' ? 'Part of the stock is here' : 'Waiting for stock', sub: status === 'partial' && b ? `${b.units_on_hand} of ${b.units_needed} in. ${when}` : when, act: 'bookin' };
 }
@@ -104,6 +107,7 @@ export function nextFor(o: BoardOrder, f: OrderFacts, steps: Step[] = stepsFor(o
   if (f.inPen) return { at: 'stock', bucket: 'you', title: 'In the holding pen', sub: 'Something has to be put right first', act: 'pen', others: 0 };
   if (o.order_status === 'on_hold' || o.order_status === 'blocked') return { at: 'stock', bucket: 'you', title: o.order_status === 'on_hold' ? 'On hold' : 'Blocked', sub: o.status_reason ?? 'No reason is recorded', act: 'open', others: 0 };
   const send = steps[4], made = steps[3];
+  if (steps[0].act === 'shelf' && (made.state === 'go' || made.state === 'todo' || made.state === 'skip' || o.order_status === 'ready_for_dispatch')) return say(steps[0]);   // before anyone starts it
   if (o.order_status === 'ready_for_dispatch') return say(send);
   if (made.state === 'you' || made.state === 'wait' || made.state === 'go') return say(made);
   const s = mine[0] ?? steps.find((x) => x.state === 'go') ?? steps.find((x) => x.state === 'wait');

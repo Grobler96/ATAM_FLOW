@@ -27,6 +27,17 @@ describe('the five steps and the next thing to do', () => {
     expect(nextFor(o(), f({ art: art(2, 'missing_artwork, not_approved') })).others).toBe(0);   // checked by a person, so the artwork is not holding it up
     expect(nextFor(o(), f({ buying: buy('awaiting'), art: art(2, 'missing_artwork, not_approved'), prep: prep('amber') })).title).toBe('Artwork missing');
   });
+  it('asks someone to look when only DecoNetwork says the stock is in', () => {
+    const made = o({ order_status: 'ready_for_production', units_short: 0 });
+    expect(nextFor(made, f({ shelf: 'check' }))).toMatchObject({ at: 'stock', bucket: 'you', title: 'Check the shelf', act: 'shelf' });
+    expect(nextFor(made, f({ shelf: 'found' })).title).not.toBe('Check the shelf');
+    expect(stepsFor(made, f({ shelf: 'check' }))[3].state).toBe(stepsFor(made, f({ shelf: 'found' }))[3].state);   // asking does not stop it being made
+    expect(nextFor(o({ order_status: 'ready_for_dispatch', decoration_methods: [] }), f({ shelf: 'check' })).act).toBe('shelf');
+    expect(nextFor(o({ order_status: 'in_production' }), f({ shelf: 'check' })).title).toBe('Being made');
+    expect(nextFor(o(), f({ shelf: 'missing' }))).toMatchObject({ title: 'Stock not ordered', act: 'po' });
+    expect(nextFor(o(), f({ shelf: 'missing', buying: buy('awaiting', { units_to_buy: 0, units_on_order: 10 }) })).title).toBe('Waiting for stock');
+    expect(nextFor(o(), f({ shelf: 'missing', buying: buy('awaiting', { units_to_buy: 0 }) })).title).toBe('Has it come in?');
+  });
   it('spots stock that is here while DecoNetwork says waiting', () => expect(nextFor(o(), f({ buying: buy('received') }))).toMatchObject({ title: 'Stock is here', act: 'release' }));
   it('does not call stock in when there is no buying record and nothing is known', () => {
     expect(stepsFor(o({ units_needed: 0, units_short: 0 }), f({ buying: undefined }))[0].state).toBe('wait');
