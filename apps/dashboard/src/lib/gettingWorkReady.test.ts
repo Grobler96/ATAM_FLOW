@@ -84,6 +84,10 @@ describe('the holding pen by reason', () => {
     const p = readPen([pen({ on_hold: true, set_aside: true }), pen({ case_key: 's:2', on_hold: true, set_aside: true, defects: [{ code: 'not_synced', severity: 'critical', detail: null }, { code: 'no_address', severity: 'high', detail: null }] })]);
     expect(p.aside).toHaveLength(1); expect(p.held.map((r) => r.case_key)).toEqual(['s:2']);
   });
+  it('gives a missing PO its own box, and only says nobody needs one when that check is on', () => {
+    const p = readPen([pen({ defects: [{ code: 'no_po', severity: 'high', detail: null }] })], true); expect(p.boxes[0]).toMatchObject({ id: 'no_po', title: 'No PO number: 1 order', hold: false });
+    expect(readPen([]).clear).not.toContain('No PO number'); expect(readPen([], true).clear).toContain('No PO number');
+  });
   it('shows the biggest first', () => expect(bars([pen({ units: 1 }), pen({ units: 9 }), pen({ units: null })], 1)).toMatchObject({ units: 10, top: 9, rest: [{ units: 1 }, { units: null }] }));
 });
 
