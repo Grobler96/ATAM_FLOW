@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { inSeason, isTheNight } from './season';
+import { greetingDue, inSeason, isTheNight, markGreeted } from './season';
 import { lastSent, type SentOrder } from './NewYear';
 
 afterEach(() => vi.restoreAllMocks());
@@ -17,5 +17,11 @@ describe('the New Year look', () => {
     const rows = [o('open', null, 'ready_for_production'), o('odd', null), ...Array.from({ length: 12 }, (_, i) => o(`s${i}`, `2026-12-${10 + i}T10:00:00Z`))];
     expect(lastSent(rows).map((x) => x.id)).toEqual(['s11', 's10', 's9', 's8', 's7', 's6', 's5', 's4', 's3']);
     expect(lastSent([o('a', '2026-12-20T10:00:00Z', 'dispatched', 260)])).toEqual([{ id: 'a', units: 260 }]);
+  });
+  it('greets each login once, from New Year\'s Day to the end of January', () => {
+    const kept = new Map<string, string>(); vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
+    expect([at(2026, 12, 31, 23), at(2027, 1, 1, 0), at(2027, 1, 31, 23), at(2027, 2, 1, 0)].map((t) => greetingDue('a', t))).toEqual([false, true, true, false]);
+    markGreeted('a'); expect([greetingDue('a', at(2027, 1, 2)), greetingDue('b', at(2027, 1, 2))]).toEqual([false, true]);
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); } }); expect(greetingDue('a', at(2027, 1, 2))).toBe(false); vi.unstubAllGlobals();
   });
 });

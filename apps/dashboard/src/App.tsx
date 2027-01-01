@@ -5,6 +5,7 @@ import { clearCache } from './data/store';
 import { Login } from './components/Login';
 import { AppShell } from './shell/AppShell';
 import { UpdateWatcher } from './components/UpdateWatcher';
+import { NewYearGreeting } from './newyear/Greeting';
 import { BootIntro, installPointerEffects } from './ui/motion';
 
 export function App() {
@@ -16,6 +17,6 @@ export function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') clearCache(); setSession(s); });
     return () => sub.subscription.unsubscribe();
   }, []);
-  const page = !ready ? <div className="state" role="status" style={{ minHeight: '100vh' }}>Loading…</div> : !session ? <Login /> : <AppShell session={session} />;
+  const page = !ready ? <div className="state" role="status" style={{ minHeight: '100vh' }}>Loading…</div> : !session ? <Login /> : <><AppShell session={session} /><NewYearGreeting who={session.user.id} /></>;
   return <>{page}<UpdateWatcher /><BootIntro /></>;
 }

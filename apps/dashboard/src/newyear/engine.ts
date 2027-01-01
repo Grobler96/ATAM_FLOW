@@ -210,7 +210,7 @@ export function startNewYear(host: NyHost): NyEngine {
     // At midnight, only on a screen nobody has touched for a minute.
     if (!showing && Date.now() > NY - 11_000 && Date.now() < NY + 6_000 && T() - touched > 60_000 && !windowOpen()) void open('count');
     if (showing && kind === 'count' && l.s <= 0) note.textContent = 'Happy New Year. Any key takes you back.';
-    if (Date.now() >= LOOK_BACK && skyEl && seen && !showing && !yearShown() && !windowOpen() && T() - touched > 1200) void open('year');
+    if (Date.now() >= LOOK_BACK && skyEl && seen && !showing && !document.documentElement.dataset.hny && !yearShown() && !windowOpen() && T() - touched > 1200) void open('year');
     if (!showing && skyEl && seen) { if (mayMove()) go(); else drawSky(T()); }
   });
 
