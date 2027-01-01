@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { Button, ErrorState, Kpi, Segmented, Skeleton } from '../ui/primitives';
 import { useView } from '../data/store';
+import { useHolidaysWaiting } from '../data/holidays';
 import { useRpcList } from '../data/useRpcList';
 import { RANGES, useCtx } from '../data/context';
 import { navigate } from '../router';
@@ -70,7 +71,8 @@ export function Home() {
   const unmatched = useMemo(() => { const ids = new Set(rows.filter((r) => jobOf(r) === 'match').map((r) => r.o.id)); return new Set(buy.rows.filter((l) => !l.supplier_id && ids.has(l.order_id)).map((l) => l.sku)).size; }, [buy.rows, rows]);
   const penned = pen.rows.filter((r) => !r.set_aside).length;   // orders on hold in their own list are not a problem to fix
   const waitingPo = pen.rows.filter((r) => !r.set_aside && onlyPo(r)).length;
-  const jobs = useMemo(() => jobsFor(rows, { exceptions: ex.rows, latePos: chaseList(pos.rows).filter((c) => c.kind === 'late').length, pen: penned - waitingPo, noPo: waitingPo, unmatched }), [rows, ex.rows, pos.rows, penned, waitingPo, unmatched]);
+  const holidays = useHolidaysWaiting();
+  const jobs = useMemo(() => jobsFor(rows, { exceptions: ex.rows, latePos: chaseList(pos.rows).filter((c) => c.kind === 'late').length, pen: penned - waitingPo, noPo: waitingPo, holidays: holidays.map((h) => h.name), unmatched }), [holidays, rows, ex.rows, pos.rows, penned, waitingPo, unmatched]);
 
   const [lens, setLensNow] = useState<Lens>(() => LENSES.find((l) => l.id === read(LENS))?.id ?? ''), [off, setOffNow] = useState<JobId[]>(() => putOff(read(OFF), local(new Date()))), [at, setAt] = useState<StepId | null>(null), [day, setDay] = useState<string | null>(null), [why, setWhy] = useState(false);
   const setLens = (l: Lens) => { setLensNow(l); write(LENS, l); }, setOff = (ids: JobId[]) => { setOffNow(ids); write(OFF, JSON.stringify({ day: local(new Date()), ids })); };

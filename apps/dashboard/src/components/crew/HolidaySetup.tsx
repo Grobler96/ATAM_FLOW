@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react';
+import { Button } from '../../ui/primitives';
+import { call, Face } from './shared';
+import { supabase } from '../../lib/api';
+import { WEEKDAYS } from '../../lib/crew';
+import { dayWords, type HolPerson } from '../../lib/holidays';
+import type { HolProps } from '../../pages/Holidays';
+
+interface Login { user_id: string; name: string; senior: boolean }
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2027, i, 1).toLocaleDateString('en-GB', { month: 'long' }));
+
+// Who is on the list, how many days they get, who says yes, how many people each team needs, and the days ATAM is closed.
+export function HolidaySetup({ p, busy, run }: HolProps) {
+  const [logins, setLogins] = useState<Login[]>([]), [edit, setEdit] = useState<string | null>(null), [day, setDay] = useState(''), [name, setName] = useState(''), [takes, setTakes] = useState(true);
+  useEffect(() => { void supabase.rpc('hol_logins').then(({ data }) => setLogins(Array.isArray(data) ? (data as Login[]) : [])); }, []);
+  const setup = (kind: string, v: Record<string, unknown>) => call('hol_setup', { p_kind: kind, p: v }), says = p.people.filter((x) => x.approves), unset = p.people.filter((x) => x.days == null).length, team = (c: string) => p.teams?.find((t) => t.code === c)?.name ?? c;
+  return <>
+    <section className="panel rdy-panel" aria-label="People"><div className="rdy-row"><div><h2>People</h2><p className="sub">{says.length ? `${says.map((x) => x.name).join(' and ')} ${says.length === 1 ? 'says' : 'say'} yes or no.` : 'Any manager or admin can say yes or no. To change that, open a person and tick it.'}{unset ? ` ${unset} still ${unset === 1 ? 'needs' : 'need'} their number of days.` : ''}</p></div><Button variant="primary" onClick={() => setEdit(edit === 'new' ? null : 'new')}>Add a person</Button></div>
+      {edit === 'new' && <PersonForm logins={logins} p={p} busy={busy} run={run} onDone={() => setEdit(null)} />}
+      <div className="hol-people">{p.people.map((x, i) => edit === x.id ? <div key={x.id} style={{ gridColumn: '1 / -1' }}><PersonForm who={x} logins={logins} p={p} busy={busy} run={run} onDone={() => setEdit(null)} /></div> : <section key={x.id} className="panel hol-person" aria-label={x.name}><header><Face name={x.name} i={i} /><div><h3>{x.name}</h3><p className="sub">{team(x.team)}{x.approves ? ', says yes or no' : ''}</p></div><Button onClick={() => setEdit(x.id)}>Change</Button></header>
+        <p>{x.days == null ? <span className="warn">Days not set</span> : `${x.left} left of ${x.days}`}<span className="sub">{x.user_id ? 'Can ask for their own days' : 'No login linked, so a manager adds their days'}</span></p>{x.days ? <div className="hol-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, ((x.days - (x.left ?? 0)) / x.days) * 100))}%` }} /></div> : null}</section>)}</div></section>
+    <div className="hol-two">
+      <section className="panel rdy-panel" aria-label="Fewest people in"><div><h2>Fewest people you need in</h2><p className="sub">Flow warns when a day would go below this. It never stops you.</p></div>
+        <div className="hol-mine">{p.teams?.map((t) => <div key={t.code}><b>{t.name}</b><Button aria-label={`One fewer for ${t.name}`} disabled={busy || t.min_in <= 0} onClick={() => void run(() => setup('team', { code: t.code, n: t.min_in - 1 }), `${t.name} needs ${t.min_in - 1} in`)}>−</Button><span className="num" aria-label={`${t.name} needs`}>{t.min_in}</span><Button aria-label={`One more for ${t.name}`} disabled={busy || t.min_in >= 50} onClick={() => void run(() => setup('team', { code: t.code, n: t.min_in + 1 }), `${t.name} needs ${t.min_in + 1} in`)}>+</Button></div>)}</div>
+        <label>The holiday year starts on the 1st of<select className="select" value={p.year.month} disabled={busy} onChange={(e) => { const n = Number(e.target.value); void run(() => setup('year', { n }), `The holiday year starts in ${MONTHS[n - 1]}`); }}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label></section>
+      <section className="panel rdy-panel" aria-label="Days you are closed"><div><h2>Days you are closed</h2><p className="sub">Nobody needs to ask for these. Bank holidays for England are in already. A shutdown can come out of everyone's days.</p></div>
+        <form className="hol-form" onSubmit={(e) => { e.preventDefault(); void run(() => setup('closed', { day, name, takes_day: takes }), `Closed on ${dayWords(day)}`).then((ok) => { if (ok) { setDay(''); setName(''); } }); }}><label>Day<input className="input" type="date" min={p.year_start} value={day} onChange={(e) => setDay(e.target.value)} /></label><label>What for<input className="input" value={name} maxLength={80} placeholder="Christmas shutdown" onChange={(e) => setName(e.target.value)} /></label><label className="tick full"><input type="checkbox" checked={takes} onChange={(e) => setTakes(e.target.checked)} />Comes out of everyone's days</label><Button type="submit" disabled={busy || !day || name.trim().length < 2}>Add this day</Button></form>
+        <div className="hol-mine">{p.closed.filter((c) => c.day >= p.today && c.day < `${Number(p.next_start.slice(0, 4)) + 1}`).map((c) => <div key={c.day}><b>{dayWords(c.day)} {c.day.slice(0, 4)}</b><span className="sub">{c.name}{c.takes_day ? ', out of their days' : ''}</span><Button aria-label={`Open on ${dayWords(c.day)}`} disabled={busy} onClick={() => void run(() => setup('open', { day: c.day }), `Open on ${dayWords(c.day)}`, () => () => setup('closed', { ...c }))}>We are open</Button></div>)}</div></section>
+    </div></>;
+}
+
+function PersonForm({ who, logins, p, busy, run, onDone }: HolProps & { who?: HolPerson; logins: Login[]; onDone: () => void }) {
+  const [name, setName] = useState(who?.name ?? ''), [team, setTeam] = useState(who?.team ?? ''), [days, setDays] = useState(who?.days == null ? '' : String(who.days)), [login, setLogin] = useState(who?.user_id ?? ''), [says, setSays] = useState(!!who?.approves), [work, setWork] = useState<number[]>(who?.work_days ?? [1, 2, 3, 4, 5]), [leave, setLeave] = useState(false);
+  const taken = new Set(p.people.filter((x) => x.id !== who?.id).map((x) => x.user_id)), senior = logins.some((l) => l.user_id === login && l.senior), number = days.trim() === '' ? null : Number(days), bad = number !== null && !(number >= 0 && number <= 100 && number * 2 === Math.trunc(number * 2));
+  const save = (active: boolean) => run(() => call('hol_person_save', { p_id: who?.id ?? null, p_name: name.trim(), p_team: team, p_days: number, p_user: login || null, p_approves: says && senior, p_work_days: work, p_active: active }), active ? `${name.trim()} is saved` : `${name.trim()} is off the list`).then((ok) => { if (ok) onDone(); });
+  return <form className="hol-form hol-note plain" aria-label={who ? `Change ${who.name}` : 'Add a person'} onSubmit={(e) => { e.preventDefault(); void save(true); }}>
+    <label>Name<input className="input" value={name} disabled={who?.worker} title={who?.worker ? 'Change their name on the Crew page' : undefined} onChange={(e) => setName(e.target.value)} /></label>
+    <label>Team<select className="select" value={team} onChange={(e) => setTeam(e.target.value)}><option value="">Choose</option>{p.teams?.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
+    <label>Days a year, on top of bank holidays<input className="input" inputMode="decimal" value={days} placeholder="Not set" onChange={(e) => setDays(e.target.value)} /></label>
+    <label>Their Flow login<select className="select" value={login} onChange={(e) => setLogin(e.target.value)}><option value="">None, a manager adds their days</option>{logins.filter((l) => !taken.has(l.user_id)).map((l) => <option key={l.user_id} value={l.user_id}>{l.name}</option>)}</select></label>
+    <div className="full"><span>Days they work</span><div className="cq-days" role="group" aria-label="Days they work" style={{ marginTop: 6 }}>{WEEKDAYS.map((d, i) => <Button key={d} type="button" aria-pressed={work.includes(i + 1)} onClick={() => setWork(work.includes(i + 1) ? work.filter((x) => x !== i + 1) : [...work, i + 1].sort())}>{d}</Button>)}</div></div>
+    <label className="tick full"><input type="checkbox" checked={says && senior} disabled={!senior} onChange={(e) => setSays(e.target.checked)} />Says yes or no to holidays{senior ? '. Once anybody is ticked, only they can answer or change this page.' : ' (needs a manager or admin login)'}</label>
+    {bad && <p className="hol-note bad full">Days can be whole or half days, up to 100.</p>}
+    <div className="row wrap full"><Button variant="primary" type="submit" disabled={busy || bad || name.trim().length < 2 || !team || work.length === 0}>Save</Button><Button type="button" onClick={onDone}>Cancel</Button>
+      {who && !who.worker && (leave ? <><span>Take {who.name} off the list? Their coming holidays are cancelled.</span><Button type="button" variant="danger" disabled={busy} onClick={() => void save(false)}>Yes, take them off</Button></> : <Button type="button" variant="ghost" onClick={() => setLeave(true)}>They have left</Button>)}{who?.worker && <span className="sub">A production worker who leaves is taken off on the Crew page.</span>}</div></form>;
+}
