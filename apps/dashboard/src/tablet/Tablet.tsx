@@ -1,3 +1,4 @@
+import { NewYearGreeting } from '../newyear/Greeting';
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/api';
@@ -28,7 +29,7 @@ export function Tablet() {
   }, []);
   if (!ready) return <div className="state" role="status" style={{ minHeight: '100vh' }}>Loading…</div>;
   if (!session) return <Login />;
-  return <Signed session={session} />;
+  return <><Signed session={session} /><NewYearGreeting who={session.user.id} /></>;
 }
 
 function Signed({ session }: { session: Session }) {

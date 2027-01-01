@@ -106,6 +106,7 @@ const purchasingReply = (body, st) => {
 };
 async function newPage(browser, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1440, height: 900 }, deviceScaleFactor: o.dsf || 1, acceptDownloads: true });
+  await ctx.addInitScript(() => { try { for (const k of ['u1', 'u2']) localStorage.setItem('atamflow.hny2027.' + k, '1'); } catch { /* none */ } });   // the one-time New Year greeting has its own checks
   if (!o.focusDefault) await ctx.addInitScript(() => { try { if (localStorage.getItem('atamflow.focus') === null) localStorage.setItem('atamflow.focus', 'off'); } catch { /* none */ } });   // older checks look at every order
   if (!o.stockDefault) await ctx.addInitScript(() => { try { if (localStorage.getItem('atamflow.stock.layout') === null) localStorage.setItem('atamflow.stock.layout', 'table'); } catch { /* none */ } });   // older checks read the stock table; the size grid has its own
   if (!o.ordersDefault) await ctx.addInitScript(() => { try { if (localStorage.getItem('atamflow.orders.layout') === null) localStorage.setItem('atamflow.orders.layout', 'table'); } catch { /* none */ } });   // older checks read the orders table; the cards have their own
@@ -382,7 +383,7 @@ try {
     await ps.waitForFunction(() => location.hash.startsWith('#/producers/movement/TP-2026-00006')); ok(true, 'a hardware scanner works anywhere without opening the window');
     await goto(ps, '#/tp/TP-2026-00007'); await ps.waitForFunction(() => location.hash.startsWith('#/producers/movement/TP-2026-00007')); ok(true, 'the link inside a printed QR code opens the consignment'); await cs.close(); }
   { const b2 = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-    try { const ctx2 = await b2.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'] }); const p2 = await ctx2.newPage(); const errs = []; p2.on('pageerror', (e) => errs.push(e.message));
+    try { const ctx2 = await b2.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'] }); await ctx2.addInitScript(() => localStorage.setItem('atamflow.hny2027.u1', '1')); const p2 = await ctx2.newPage(); const errs = []; p2.on('pageerror', (e) => errs.push(e.message));
       await p2.route(`${SB}/**`, (r) => r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: '[]' }));
       await p2.goto(APP); ok(true, 'camera test page loads (sign-in expected)'); await ctx2.close(); } finally { await b2.close(); } }
 
