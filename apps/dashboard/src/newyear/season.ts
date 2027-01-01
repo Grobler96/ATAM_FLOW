@@ -15,3 +15,8 @@ export const seasonOver = () => { window.dispatchEvent(new Event(KEY)); };
 
 const listen = (f: () => void) => { window.addEventListener(KEY, f); window.addEventListener('storage', f); return () => { window.removeEventListener(KEY, f); window.removeEventListener('storage', f); }; };
 export const useNewYearOn = () => useSyncExternalStore(listen, () => inSeason() && isOn());
+
+// The one-time greeting: from New Year's Day to the end of January, so people who were away over the holidays get it too.
+const GREETED = 'atamflow.hny2027.', GREET_UNTIL = new Date(2027, 1, 1).getTime();
+export const greetingDue = (who: string, now = Date.now()) => { if (now < NEW_YEAR || now >= GREET_UNTIL) return false; try { return localStorage.getItem(GREETED + who) === null; } catch { return false; } };   // nowhere to remember it: never shown, rather than every time
+export const markGreeted = (who: string) => { try { localStorage.setItem(GREETED + who, '1'); } catch { /* storage unavailable */ } };

@@ -16,6 +16,7 @@ let failures = 0; const ok = (c, m) => { if (c) console.log('  ok  ' + m); else 
 
 async function open(browser, time, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport ?? { width: 1440, height: 900 }, deviceScaleFactor: o.dsf ?? 1, reducedMotion: o.reducedMotion ?? 'no-preference', timezoneId: 'Europe/London' }), page = await ctx.newPage(), errors = [], asked = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (r) => asked.push(r.url()));
+  if (!o.greet) await ctx.addInitScript(() => localStorage.setItem('atamflow.hny2027.u1', '1'));   // the one-time greeting has its own part below
   if (o.off) await ctx.addInitScript(() => localStorage.setItem('atamflow.newyear', 'off'));
   if (time) await page.clock.install({ time: new Date(time) });
   const st = { orders: [...F.orders.filter((x) => x.order_status !== 'dispatched'), ...(o.sent ?? sent)] };
@@ -72,6 +73,15 @@ const parts = {
   async 'the first days back'() {
     const { page, ctx, errors } = await open(browser, '2027-01-04T08:30:00Z', { wait: 1500 }), show = page.getByRole('dialog', { name: 'New Year' }); await show.waitFor({ timeout: 8000 }); await page.waitForTimeout(3500); await shot(page, 'ny-8-year'); ok((await show.innerText()).includes('2,699 orders sent to 356 customers. August was the biggest month.'), 'the year in stitches opens with the real totals');
     await page.getByRole('button', { name: 'Close', exact: true }).click(); await page.reload(); await page.locator('.cc-brief').waitFor(); await page.waitForTimeout(4000); ok((await show.count()) === 0, 'it opens by itself only once'); await page.locator('.ny-clock').click(); await show.waitFor(); ok(true, 'and can be opened again'); ok(errors.length === 0, 'no errors ' + errors.join()); await ctx.close();
+  },
+  async 'the one-time greeting'() {
+    const on = { greet: true, wait: 0 }, hello = (p) => p.getByRole('dialog', { name: 'Happy New Year 2027' });
+    const a = await open(browser, '2027-01-04T08:30:00Z', { ...on, dsf: 2 }), g = hello(a.page); await g.waitFor({ timeout: 8000 }); ok(true, 'it opens after signing in'); await a.page.waitForTimeout(5500); await shot(a.page, 'ny-9-greeting');
+    await g.waitFor({ state: 'detached', timeout: 40_000 }); ok(true, 'it goes by itself'); await a.page.waitForTimeout(2500); ok((await a.page.getByRole('dialog').count()) === 0, 'the year in stitches does not open straight after it');
+    await a.page.locator('.sidebar a, .sidebar button').nth(3).click(); await a.page.reload(); await a.page.locator('.sidebar').waitFor(); await a.page.waitForTimeout(2000); ok((await g.count()) === 0, 'it never comes back for that login'); ok(a.errors.length === 0, 'no errors ' + a.errors.join()); await a.ctx.close();
+    const b = await open(browser, '2027-01-20T08:30:00Z', { ...on, viewport: { width: 390, height: 844 } }), gb = hello(b.page); await gb.waitFor({ timeout: 8000 }); ok(true, 'somebody back later in January still gets it'); await b.page.waitForTimeout(5500); await shot(b.page, 'ny-10-greeting-phone'); await b.page.keyboard.press('g'); await gb.waitFor({ state: 'detached' }); await b.page.keyboard.press('s'); await b.page.waitForTimeout(200); ok(!(await b.page.evaluate(() => location.hash)).includes('stock'), 'any key skips it and does nothing else'); await b.ctx.close();
+    const c = await open(browser, '2027-01-02T08:30:00Z', { ...on, reducedMotion: 'reduce' }), gc = hello(c.page), still = () => c.page.evaluate(() => document.querySelector('.hny canvas').toDataURL()); await gc.waitFor({ timeout: 8000 }); await c.page.waitForTimeout(1200); const s = await still(); await c.page.waitForTimeout(700); ok(s === await still(), 'it is a still picture for people who ask for less motion'); await shot(c.page, 'ny-11-greeting-still'); await c.page.getByRole('button', { name: 'Close', exact: true }).click(); await gc.waitFor({ state: 'detached' }); ok(true, 'with a Close button'); await c.ctx.close();
+    for (const [when, why, o] of [['2026-12-31T10:00:00Z', 'not before New Year', {}], ['2027-02-01T10:00:00Z', 'not after January', {}], ['2027-01-04T08:30:00Z', 'not where the New Year look is turned off', { off: true }]]) { const d = await open(browser, when, { ...on, ...o, wait: 2200 }); ok((await hello(d.page).count()) === 0 && !d.asked.some((u) => /burst/.test(u)), why); await d.ctx.close(); }
   },
   async 'after 5 January'() {
     const { page, ctx, asked } = await open(browser, '2027-01-06T08:00:00Z'); ok((await page.locator('.ny-clock, .ny-cloth, .ny-sky').count()) === 0, 'it has taken itself down'); ok(!asked.some((u) => /engine|alfa-slab/.test(u)), 'and nothing of it is loaded'); await ctx.close();
