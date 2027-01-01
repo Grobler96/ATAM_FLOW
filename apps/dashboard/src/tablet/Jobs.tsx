@@ -35,7 +35,7 @@ export function JobTiles() {
   </div>;
 }
 
-function Due({ iso }: { iso: string | null }) { const d = dueWords(iso); return <b className={`tablet-due${d.late ? ' late' : ''}`}>{iso ? (d.late ? `Late, ${d.text}` : `Due ${d.text}`) : d.text}</b>; }
+export function Due({ iso }: { iso: string | null }) { const d = dueWords(iso); return <b className={`tablet-due${d.late ? ' late' : ''}`}>{iso ? (d.late ? `Late, ${d.text}` : `Due ${d.text}`) : d.text}</b>; }
 
 function Row({ job, base }: { job: TabletJob; base: string }) {
   const g = job.garments[0];

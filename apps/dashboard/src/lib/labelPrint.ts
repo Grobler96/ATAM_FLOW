@@ -23,7 +23,7 @@ export async function labelHtml(l: LabelRow, format: PrintFormat): Promise<strin
   const lines = labelLines(l.label_type, p).filter(([, v]) => v !== '' && v != null).map(([k, v]): [string, string] => [k, ukDate(v)]);
   const bar = barcodeSvg(l.label_code);
   const head = labelHeadline(p, l.label_code);
-  return `<section class="lbl ${format}"><header><span class="type">${esc(labelTypeName(l.label_type))}</span><span class="v">v${l.version}${l.print_count > 0 ? ' · REPRINT' : ''}</span></header>
+  return `<section class="lbl ${format}"><header><span class="type">${esc(l.label_type === 'pick' && p.picked != null ? p.title : labelTypeName(l.label_type))}</span><span class="v">v${l.version}${l.print_count > 0 ? ' · REPRINT' : ''}</span></header>
 <div class="big">${esc(head)}</div>
 <div class="body"><dl>${lines.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${qr ? `<img class="qr" alt="QR code" src="${qr}">` : ''}</div>
 <footer>${bar}<span class="code">${esc(l.label_code)}</span></footer></section>`;

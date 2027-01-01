@@ -11,9 +11,11 @@ import { Button } from '../ui/primitives';
 import { DtfBookInList, DtfBookInPage } from '../pages/DtfBookIn';
 import { GoodsInPage } from '../pages/GoodsIn';
 import { JobList, JobPage, JobTiles } from './Jobs';
+import { PickList, PickPage, PickTile } from './Pick';
 
 // A stripped-down app for the warehouse tablet: no menu, just the jobs the warehouse does. Same sign-in and permissions as the main app.
 //   tablet.html#/            the buttons
+//   tablet.html#/pick        orders to pick from stock (add /<order number> for one order)
 //   tablet.html#/embroidery  embroidery jobs (add /<order number> for one job)
 //   tablet.html#/press       DTF jobs to press (add /<order number> for one job)
 //   tablet.html#/dtf         DTF orders waiting to be booked in
@@ -44,15 +46,17 @@ function Frame({ email }: { email: string }) {
         <Button variant="ghost" onClick={() => void supabase.auth.signOut()}>Sign out</Button></header>
       <main className="tablet-main">
         {page === '' && <div className="stack" style={{ gap: 16 }}><div className="page-head"><div><h1>What are you doing?</h1></div></div>
+          <PickTile />
           <JobTiles />
           <a className="panel tablet-big" href="#/dtf"><b>Book in DTF prints</b><span className="dim">Prints back from the printer</span></a>
           <a className="panel tablet-big" href="#/goods-in"><b>Goods in</b><span className="dim">A delivery against a purchase order</span></a></div>}
+        {page === 'pick' && (id ? <PickPage key={id} orderRef={id} /> : <PickList />)}
         {page === 'embroidery' && (id ? <JobPage key={id} craft="embroidery" orderRef={id} /> : <JobList craft="embroidery" />)}
         {page === 'press' && (id ? <JobPage key={id} craft="dtf" orderRef={id} /> : <JobList craft="dtf" />)}
         {page === 'dtf' && !id && <DtfBookInList base="#/dtf" />}
         {page === 'dtf' && id && <DtfBookInPage batchId={id} back="#/dtf" />}
         {page === 'goods-in' && <GoodsInPage key={id ?? ''} tablet startPo={id} />}
-        {!['', 'dtf', 'goods-in', 'embroidery', 'press'].includes(page) && <div className="state"><h3>Page not found</h3><a href="#/">Back</a></div>}
+        {!['', 'dtf', 'goods-in', 'embroidery', 'press', 'pick'].includes(page) && <div className="state"><h3>Page not found</h3><a href="#/">Back</a></div>}
       </main>
     </div>
   );

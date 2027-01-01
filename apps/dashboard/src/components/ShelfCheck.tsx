@@ -5,6 +5,7 @@ import { refreshAll, useView } from '../data/store';
 import { useCtx } from '../data/context';
 import { supabase } from '../lib/api';
 import type { ShelfState } from '../lib/orderBoard';
+import type { PickedRow } from '../lib/picking';
 
 export interface ShelfRow { order_id: string; order_ref: string; state: ShelfState; answered_at: string | null }
 
@@ -29,12 +30,13 @@ export function ShelfButtons({ orderId, orderRef }: { orderId: string; orderRef:
 
 // Under the order's next step: what was said, and the way to change it.
 export function ShelfNote({ orderId, orderRef }: { orderId: string; orderRef: string }) {
-  const s = useShelf(), r = s.of(orderId);
-  if (!r || r.state === 'check') return null;
+  const s = useShelf(), r = s.of(orderId), picks = useView<PickedRow>('ui_stock_picks'), p = picks.rows.find((x) => x.order_id === orderId && x.picked > 0);
+  const half = p && p.to_come > 0 ? <div className="callout" role="status" data-testid="pick-note"><b>Half picked.</b> {p.picked.toLocaleString('en-GB')} picked from stock and put to one side, {p.to_come.toLocaleString('en-GB')} still to come.</div> : null;
+  if (!r || r.state === 'check') return half ?? (p?.kind === 'waiting' ? <div className="callout soft" role="status" data-testid="pick-note"><b>Picked from stock.</b> Everything for this order is together.</div> : null);
   const missing = r.state === 'missing';
-  return (
-    <div className={'callout row wrap' + (missing ? '' : ' soft')} role="status" data-testid="shelf-note"><span className="grow"><b>{missing ? 'Not on the shelf.' : 'Stock checked on the shelf.'}</b>{missing ? ' DecoNetwork said this was in stock, but it isn’t there. It has to be bought before it can be made.' : ''}</span>
-      {s.canAct && <Button size={missing ? undefined : 'sm'} disabled={s.busy} onClick={() => void s.answer(orderId, orderRef, missing)}>{missing ? 'It’s here now' : 'It isn’t there'}</Button>}</div>
+  return (<>{half}
+    <div className={'callout row wrap' + (missing ? '' : ' soft')} role="status" data-testid="shelf-note"><span className="grow"><b>{missing ? (half ? 'Some of it was not on the shelf.' : 'Not on the shelf.') : p ? 'Picked from stock.' : 'Stock checked on the shelf.'}</b>{missing ? (half ? ' DecoNetwork said it was all in stock. The missing ones have to be bought before this can be made.' : ' DecoNetwork said this was in stock, but it isn’t there. It has to be bought before it can be made.') : ''}</span>
+      {s.canAct && <Button size={missing ? undefined : 'sm'} disabled={s.busy} onClick={() => void s.answer(orderId, orderRef, missing)}>{missing ? 'It’s here now' : 'It isn’t there'}</Button>}</div></>
   );
 }
 

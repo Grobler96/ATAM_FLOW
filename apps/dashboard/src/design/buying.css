@@ -38,3 +38,6 @@
 @media (max-width: 860px) { .goods-two, .sup-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 620px) { .buy .buy-card h2 { font-size: 24px; } .buy-card, .buy-days, .stk-main, .goods-count { padding: 16px; } .stk-name { min-width: 140px; } .stk-name .garment { display: none; } }
 @media (prefers-reduced-motion: reduce) { .buy-box { transition: none; } }
+
+/* Counts to put right */
+.stk-wrong { display: grid; gap: 12px; padding: 16px 18px; border-color: #c98a35; } .stk-wrong h2, .stk-wrong p { margin: 0; } .stk-wrong p { color: var(--text-2); } .stk-wrong ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; } .stk-wrong li { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-top: 8px; border-top: 1px solid var(--border); } .stk-wrong li > span { flex: 1 1 260px; min-width: 0; } .stk-wrong small { display: block; color: var(--text-2); overflow-wrap: anywhere; }

@@ -105,6 +105,6 @@ Daniel's suggestion. Migration `20261128000093_flow_dtf_delivery.sql` (applied 2
 - **One logo, one button:** the same file in the same place, with the same size, position and threads, is one logo with the garments that carry it. A garment that needs the work but has no file is shown too.
 - **Size:** the production sheet's size first, then the file's own (called Print file size for DTF, because a print file can have empty space round it).
 - **Position:** the production sheets Flow has read so far give no measurements, so the page says the picture is only a guide.
-- **Not built:** picking from stock on the tablet, and anything that marks a job started or finished there.
+- **Not built:** anything that marks a job started or finished there.
 - **Sheet rows listed twice:** a production sheet often lists the same design twice. `matchWorksheetDesign` now treats identical rows as one, so the threads and size are found (here and on the printed worksheet). Rows that differ are still left unmatched.
 - **Wrong-file warning:** if the `.dst` is clearly a different size from the sheet (over 5 mm and over 10%), the page says to check the file.

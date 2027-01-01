@@ -18,7 +18,9 @@ export function labelLines(type: string, p: Record<string, any> | null): [string
   const bins = (p.bins ?? []).map((b: any) => `${b.bin_code} (${b.units})`).join(', ');
   switch (type) {
     case 'order': case 'dispatch': return [['Customer', p.customer], ['Due', p.due_date], ['Units', p.total_units], ['Priority', p.priority], ['Decoration', (p.methods ?? []).join(' + ')], ['Shipping', p.shipping_method], ['Bin', bins], ['Notes', p.notes]];
-    case 'pick': return [['Customer', p.customer], ['Due', p.due_date], ['Units', p.total_units], ['Bin', bins], ...((p.lines ?? []) as any[]).slice(0, 14).map((l): [string, string] => [l.sku ?? l.product, `${l.qty} × ${[l.colour, l.size].filter(Boolean).join(' ')}`])];
+    // Once an order has been picked from, the label says what is here and what is still to come.
+    case 'pick': if (p.picked != null) return [['Customer', p.customer], ['Due', p.due_date], ['Here', `${p.picked} of ${p.total_units}`], ...(p.to_come ? [['To come', p.to_come] as [string, string]] : []), ['Decoration', (p.methods ?? []).join(' + ')], ...((p.lines ?? []) as any[]).filter((l) => l.picked > 0).slice(0, 10).map((l): [string, string] => ['Picked', `${l.picked} × ${[l.product, l.colour, l.size].filter(Boolean).join(' ')}`])];
+      return [['Customer', p.customer], ['Due', p.due_date], ['Units', p.total_units], ['Bin', bins], ...((p.lines ?? []) as any[]).slice(0, 14).map((l): [string, string] => [l.sku ?? l.product, `${l.qty} × ${[l.colour, l.size].filter(Boolean).join(' ')}`])];
     case 'bin': return [['Zone', p.zone], ['Type', String(p.location_type ?? '').replace(/_/g, ' ')], ['Capacity', p.capacity_units ?? 'No limit']];
     case 'stock': return [['Product', p.product], ['Colour', p.colour], ['Size', p.size], ['Brand', p.brand], ['Supplier', p.supplier], ['Location', p.location]];
     case 'producer': return [['Producer', p.producer], ['Orders', (p.orders ?? []).join(', ')], ['Units', p.total_units], ['Contents', p.contents], ['Decoration', p.decoration], ['Due back', p.due_back], ['Priority', p.priority], ['Notes', p.special_instructions]];
