@@ -57,7 +57,7 @@ export function factsOf(d: Design): string {
   return `${d.area}${size}${st}. Used ${d.times === 1 ? 'once' : `${d.times.toLocaleString('en-GB')} times`} across ${n(d)}.`;
 }
 // Where the design sits on the garment picture.
-export const spot = (area: string): 'back' | 'right-sleeve' | 'left-sleeve' | 'right' | 'left' | 'middle' => (/back|long/i.test(area) ? 'back' : /right.*sleeve/i.test(area) ? 'right-sleeve' : /sleeve/i.test(area) ? 'left-sleeve' : /right/i.test(area) ? 'right' : /chest|left|pocket/i.test(area) ? 'left' : 'middle');
+export const spot = (area: string): 'back' | 'right-sleeve' | 'left-sleeve' | 'right' | 'left' | 'middle' => (/right.*sleeve/i.test(area) ? 'right-sleeve' : /sleeve/i.test(area) ? 'left-sleeve' : /back|long/i.test(area) ? 'back' : /right/i.test(area) ? 'right' : /chest|left|pocket/i.test(area) ? 'left' : 'middle');
 
 async function rpc(name: string, args: Record<string, unknown>): Promise<ActionResult> { const { data, error } = await supabase.rpc(name, args); return error ? { ok: false, error: error.message } : (data as ActionResult); }
 export const answerDesign = (key: string, answer: Answer, note?: string) => rpc('design_answer', { p_key: key, p_answer: answer, p_note: note ?? null });

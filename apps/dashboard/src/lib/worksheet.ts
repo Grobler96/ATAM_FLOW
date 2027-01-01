@@ -19,7 +19,7 @@ export interface Worksheet { ref: string; customer: string; po: string | null; d
 
 const cm = (mm: number): string => `${(mm / 10).toFixed(2).replace(/\.?0+$/, '')}`;
 // the file name as the customer's file was called: Flow stores Drive files as <drive id>-order-<n>-...; the id in front is dropped
-const fileName = (path: string | null): string => { const n = fileNameOf(path); const m = n.match(/^.+?-(order-\d+-.*)$/); return m ? m[1] : n; };
+export const fileName = (path: string | null): string => { const n = fileNameOf(path); const m = n.match(/^.+?-(order-\d+-.*)$/); return m ? m[1] : n; };
 const designOf = (f: ArtworkFileRow, sheet: WorksheetDesignRow[] = [], pics: Record<string, string> = {}): WsDesign => {
   const w = matchWorksheetDesign(f, sheet);   // what DecoNetwork's own production sheet says about this design, when Flow has read it
   const sheetSize = w && w.width_mm && w.height_mm ? `${mmToCm(w.width_mm)} x ${mmToCm(w.height_mm)} cm` : null;

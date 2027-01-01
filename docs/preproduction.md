@@ -97,3 +97,14 @@ Daniel's suggestion. Migration `20261128000093_flow_dtf_delivery.sql` (applied 2
 - **Migration (applied 3 Dec 2026, `20261203000099_flow_tablet_booking_in.sql`):** `dtf_items.qty_received`, `dtf_batches.links` (the 14-day file links, kept so a shortage email can carry them), `flow.dtf_receive_qty` / `public.flow_dtf_receive_qty` (books a quantity per print; cannot exceed what was ordered; `p_flag_shortage` queues an email to the printer, in the normal layout, listing only what is still missing; nothing is sent from the database), `ui_dtf_items.qty_received`, `supplier_discrepancies.issue_note` filled from the goods-in line's `issue` and printed in the supplier discrepancy email. Test: `supabase/tests/tablet_booking_in_test.sql`.
 - **n8n:** the DTF actions workflow (`4sk2X0uSf6szUB8H`) has a new action `receive_qty` (admin, manager, production, warehouse), published 3 Dec 2026.
 - If the file links are older than 13 days the shortage email says "Same file as the original order" instead of a download link.
+
+## Embroidery and DTF jobs on the tablet (1 Jan 2027; pages only, no database or workflow change)
+
+- **Pages:** `tablet.html#/embroidery` and `#/press` (lists), with `/<order number>` for one job. `#/dtf` is still booking prints in. Code: `src/tablet/Jobs.tsx`, rules in `src/lib/tabletJobs.ts`. Read-only, for every signed-in role.
+- **Which orders:** every open production step for embroidery or DTF in `ui_production_queue`. Ready means the step is `ready` and, for embroidery, every logo has a stored `.dst`; for DTF, every print in `ui_dtf_items` is booked in. Anything else is under Not ready yet with its reasons.
+- **One logo, one button:** the same file in the same place, with the same size, position and threads, is one logo with the garments that carry it. A garment that needs the work but has no file is shown too.
+- **Size:** the production sheet's size first, then the file's own (called Print file size for DTF, because a print file can have empty space round it).
+- **Position:** the production sheets Flow has read so far give no measurements, so the page says the picture is only a guide.
+- **Not built:** picking from stock on the tablet, and anything that marks a job started or finished there.
+- **Sheet rows listed twice:** a production sheet often lists the same design twice. `matchWorksheetDesign` now treats identical rows as one, so the threads and size are found (here and on the printed worksheet). Rows that differ are still left unmatched.
+- **Wrong-file warning:** if the `.dst` is clearly a different size from the sheet (over 5 mm and over 10%), the page says to check the file.
