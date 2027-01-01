@@ -16,7 +16,7 @@ export interface UpdateEntry { v: string; date: string; status: UpdateStatus; pr
 export interface PlannedItem { title: string; areas: string[]; detail: string }
 
 export const UPDATES: UpdateEntry[] = [
-  { v: 'v152', date: '2027-01-01', status: 'built', areas: ['Everywhere', 'Warehouse'], title: 'Happy New Year 2027, with fireworks',
+  { v: 'v152', date: '2027-01-01', status: 'built', pr: 215, areas: ['Everywhere', 'Warehouse'], title: 'Happy New Year 2027, with fireworks',
     summary: 'The first time anybody opens Flow in 2027, fireworks fill the screen and sparks fly together into a big gold 2027.',
     changes: ['It plays once for each login, for about twelve seconds, then goes by itself. Any key, a click or the Skip button ends it sooner.', 'Some of the fireworks are T-shirts.', 'It works on computers, phones and the warehouse iPad page.', 'It is ready until the end of January, so anybody still on holiday gets it when they come back.', 'A slow computer gets fewer sparks, and anybody who asks their computer for less motion gets a still picture.'],
     watch: 'It is remembered on each device, so somebody who uses two computers sees it once on each. It does not play where the New Year look has been turned off.' },
