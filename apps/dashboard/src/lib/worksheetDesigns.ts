@@ -14,7 +14,11 @@ const isEmb = (p: string | null | undefined): boolean => (p ?? '').toLowerCase()
 const hasWord = (hay: string, needle: string): boolean => needle !== '' && (` ${hay} `).includes(` ${needle} `);
 
 export function matchWorksheetDesign(file: FileKey, designs: WorksheetDesignRow[]): WorksheetDesignRow | null {
-  const cands = designs.filter((d) => d.order_ref === file.order_ref && (d.deco_line_id ?? '') === (file.deco_line_id ?? '') && isEmb(d.process) === isEmb(file.process));
+  // A sheet often lists the same design twice (once in each part of the sheet). Two rows that say exactly the same are one design; rows that differ in anything stay apart.
+  const said = new Set<string>(), cands = designs.filter((d) => {
+    if (d.order_ref !== file.order_ref || (d.deco_line_id ?? '') !== (file.deco_line_id ?? '') || isEmb(d.process) !== isEmb(file.process)) return false;
+    const k = JSON.stringify([norm(d.location), norm(d.process), d.width_mm, d.height_mm, d.top_mm, d.left_mm, d.stitch_count, d.thread_colours, d.image_colours]); if (said.has(k)) return false; said.add(k); return true;
+  });
   if (cands.length === 0) return null;
   const area = norm(file.area);
   const exact = cands.filter((d) => norm(d.location) === area); if (exact.length === 1) return exact[0];
