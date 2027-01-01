@@ -1,6 +1,7 @@
 import { AlternativesSection, OffersSection, ShortageAdvice } from '../components/SupplierPanels';
 import { useMemo, useState } from 'react';
 import { StockGrid } from '../components/buying/StockGrid';
+import { WrongCounts } from '../components/buying/WrongCounts';
 import { isDecoration } from '../lib/deliveries';
 import { Panel, Segmented, Status, EmptyState, Facts, Tag, Skeleton } from '../ui/primitives';
 import { Drawer } from '../ui/overlay';
@@ -56,6 +57,7 @@ export function StockPage({ route }: { route: Route }) {
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head"><div><h1>Stock</h1>{layout === 'table' && <p>Every SKU, where it is and who holds it. “Available” already counts goods booked in here that DecoNetwork has not recorded yet.</p>}</div>
         <Segmented label="Layout" value={layout} options={[{ id: 'grid', label: 'By size' }, { id: 'table', label: 'Table' }]} onChange={setLayout} /></div>
+      <WrongCounts />
       {layout === 'grid' ? <StockGrid stock={stock} /> : <Panel flush><DataTable<StockVM> rows={rows} columns={cols} rowKey={(s) => s.stock_item_id} loading={stock.loading} error={stock.error} onRetry={() => void stock.refresh()} views={views} filters={filters} storageKey="stock" exportName="stock"
         searchText={(s) => [s.sku, s.product_name, s.colour, s.size, s.garment_type, s.storage_location].join(' ')} searchPlaceholder="Search SKU, product, colour, size…" onRowClick={(s) => navigate('stock/' + encodeURIComponent(s.sku))}
         activeKey={open ? rows.find((s) => s.sku === open)?.stock_item_id : null} rowTone={(s) => (s.is_out_of_stock ? 'high' : '')} defaultSort={{ col: 'sku', dir: 1 }} initial={tableStateFromQuery(route)} /></Panel>}

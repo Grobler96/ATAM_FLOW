@@ -48,3 +48,15 @@ DecoNetwork takes stock for an order the moment it is placed if its own count sa
 - **Buying:** the allocation engine leaves these orders alone on purpose, because the count it would allocate from is the one that was wrong. A Flow purchase order raised for the order takes it off the buying list and still counts once received. A purchase order raised in DecoNetwork is not matched to it.
 - **It's here now:** a person says so; it goes back to Ready to produce and its jobs are freed.
 - **Not done:** nothing is written to DecoNetwork and nobody is notified. Test: `supabase/tests/shelf_check_test.sql`.
+
+## Picking from stock (1 Jan 2027)
+The warehouse iPad (`tablet.html#/pick`) lists orders that use something already on the shelf. Code: `src/tablet/Pick.tsx`, rules in `src/lib/picking.ts`. Database: migration `20270101000141_pick_from_stock.sql`.
+- **Which orders:** `public.ui_pick_list`, one row per item per order. Kind `waiting` is an order DecoNetwork says is waiting for stock, where some of it is in the count. Kind `taken` is an order DecoNetwork took the stock for when it was placed (the same ones Check the shelf asks about). Customer-supplied garments and bought-in decoration are left out.
+- **Who gets it:** what the allocation engine has reserved for an order stays with it. The rest goes to the order due first. This is separate from the engine on purpose: the engine only reserves when it can cover at least half an order, and a half-picked order is often less than that.
+- **Saving:** taps stay in the browser until Finish. `public.pick_finish(order, items)` then saves all of it or none of it, and refuses if the list has changed since it was opened. Roles: warehouse, production, manager, admin. Audited as `stock_picked` / `stock_pick_undone`.
+- **Waiting orders:** what was picked becomes a manual reservation, so the buying list only asks for the rest. Trigger `flow.orders_pick_keep` releases it when DecoNetwork takes the stock itself or the order closes, so it is not counted twice.
+- **Taken orders:** all found is the same as answering It's there. Any missing is the same as It isn't there, except that what was picked comes off the buying list (`flow.picked_off_shelf`). Somebody then answering It isn't there for the whole order overrules the pick.
+- **Wrong counts:** when fewer are found than needed, that item is not offered to another order, and the engine will not promise it, until its count changes (`flow.stock_doubted`, `public.ui_wrong_counts`, shown on the Stock page).
+- **Bays:** racking, shelf, spot, such as `B-A-12`, kept in `stock_items.storage_location` by `public.pick_set_bay`. The drawing is a guide, because Flow does not know how big the racking is.
+- **Label:** the existing pick label, titled HALF PICKED or PICKED once something has been picked.
+- **Not done:** nothing is written to DecoNetwork and nobody is notified. An order that was waiting for stock still has to be released when it is all picked. Tests: `supabase/tests/pick_from_stock_test.sql`, `e2e/picking.e2e.mjs`.
